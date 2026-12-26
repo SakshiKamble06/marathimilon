@@ -8451,6 +8451,21 @@ Object.assign(App, {
             </div>
 
             <!-- Live In-Room Chat Feed (Yo style) -->
+            <!-- Private Room Activities (Games) & Soft Background Music Bar -->
+            ${(() => {
+              const bgmOn = !!State.roomBgmPlaying;
+              return `
+                <div class="mx-3 sm:mx-4 mb-1.5 px-2.5 py-1.5 rounded-xl bg-white/10 border border-white/10 flex items-center gap-1.5 text-[10px]">
+                  <button type="button" onclick="App.openRoomGamesModal('${pr.id}')" class="shrink-0 px-2.5 py-1 rounded-full bg-saffron-500/90 hover:bg-saffron-400 text-brand-950 font-extrabold shadow">
+                    <i class="fa-solid fa-gamepad mr-1"></i>${isMr() ? 'गेम्स खेळा' : 'Games'}
+                  </button>
+                  <button type="button" onclick="App.toggleRoomBgMusic('${pr.id}')" class="shrink-0 px-2.5 py-1 rounded-full font-bold transition ${bgmOn ? 'bg-emerald-500 text-white' : 'bg-white/15 hover:bg-white/25 text-white border border-white/20'}">
+                    <i class="fa-solid ${bgmOn ? 'fa-volume-high' : 'fa-music'} mr-1"></i>${bgmOn ? (isMr() ? 'संगीत सुरू' : 'Music ON') : (isMr() ? 'संगीत' : 'Music')}
+                  </button>
+                </div>
+              `;
+            })()}
+
             <div id="priv-room-feed-${pr.id}" class="mx-3 sm:mx-4 mb-2 rounded-2xl bg-black/30 border border-white/10 p-2.5 sm:p-3 space-y-1.5 flex-1 min-h-[100px] max-h-40 sm:max-h-36 overflow-y-auto text-xs">
               ${msgs.map(m => m.from === 'system'
                 ? `<div class="text-[10px] text-saffron-300 bg-saffron-500/10 rounded-lg px-2 py-1"><i class="fa-solid fa-shield-halved mr-1"></i>${esc(m.text)}</div>`
@@ -8859,32 +8874,6 @@ Object.assign(App, {
               `;
             })()}
 
-            <!-- Room Activities (Games) & Soft Background Music Bar -->
-            ${(() => {
-              const canManage = this.canManagePublicRoom(r);
-              const gamesOn = r.gamesEnabled !== false;
-              const bgmOn = !!State.roomBgmPlaying;
-              return `
-                <div class="mx-3 sm:mx-4 mb-1.5 px-2.5 py-1.5 rounded-xl bg-white/10 border border-white/10 flex items-center justify-between gap-2 text-[10px]">
-                  <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
-                    ${gamesOn ? `
-                      <button type="button" onclick="App.openRoomGamesModal('${r.id}')" class="shrink-0 px-2.5 py-1 rounded-full bg-saffron-500/90 hover:bg-saffron-400 text-brand-950 font-extrabold shadow">
-                        <i class="fa-solid fa-gamepad mr-1"></i>${isMr() ? 'गेम्स खेळा' : 'Games'}
-                      </button>
-                    ` : `<span class="shrink-0 text-white/50 font-semibold"><i class="fa-solid fa-ban mr-1"></i>${isMr() ? 'गेम्स बंद आहेत' : 'Games Off'}</span>`}
-                    <button type="button" onclick="App.toggleRoomBgMusic('${r.id}')" class="shrink-0 px-2.5 py-1 rounded-full font-bold transition ${bgmOn ? 'bg-emerald-500 text-white' : 'bg-white/15 hover:bg-white/25 text-white border border-white/20'}">
-                      <i class="fa-solid ${bgmOn ? 'fa-volume-high' : 'fa-music'} mr-1"></i>${bgmOn ? (isMr() ? 'संगीत सुरू' : 'Music ON') : (isMr() ? 'संगीत' : 'Music')}
-                    </button>
-                  </div>
-                  ${canManage ? `
-                    <button type="button" onclick="App.toggleRoomGamesEnabled('${r.id}')" class="shrink-0 px-2 py-0.5 rounded-full text-[9px] font-bold border ${gamesOn ? 'border-emerald-300/60 text-emerald-200' : 'border-rose-300/60 text-rose-200'}">
-                      ${gamesOn ? (isMr() ? 'गेम्स बंद करा' : 'Disable Games') : (isMr() ? 'गेम्स सुरू करा' : 'Enable Games')}
-                    </button>
-                  ` : ''}
-                </div>
-              `;
-            })()}
-
             <!-- Live In-Room Chat Feed -->
             <div id="pub-room-feed-${r.id}" class="mx-3 sm:mx-4 mb-2 rounded-2xl bg-black/30 border border-white/10 p-2.5 sm:p-3 space-y-1.5 flex-1 min-h-[110px] max-h-40 sm:max-h-36 overflow-y-auto text-xs">
               ${msgs.map(m => m.from === 'system'
@@ -9200,6 +9189,24 @@ Object.assign(App, {
           (coHost && (coHost === myName || coHost === myNameEn))
         );
       },
+      _reopenAnyRoom(roomId) {
+        if (DBService.getPrivateRooms().some(x => x.id === roomId)) {
+          this.openPrivateRoom(roomId);
+        } else {
+          this.openPublicVoiceRoom(roomId, true);
+        }
+      },
+      _postGameMsgToRoom(roomId, text) {
+        const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+        if (pr) {
+          const senderInfo = this._getActiveVoiceRoomSender();
+          const messages = Array.isArray(pr.messages) ? [...pr.messages] : [];
+          messages.push({ from: senderInfo.id, sender: senderInfo.name, text });
+          DBService.updatePrivateRoom(roomId, { messages: messages.slice(-25) });
+          return;
+        }
+        this.sendPublicRoomMsg(roomId, text, true);
+      },
       toggleRoomGamesEnabled(roomId) {
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
         if (!r || !this.canManagePublicRoom(r)) return;
@@ -9217,7 +9224,7 @@ Object.assign(App, {
           } catch (e) {}
           State.roomBgmPlaying = false;
           toast(isMr() ? 'बॅकग्राउंड म्युझिक बंद केले.' : 'Background music stopped.', 'info');
-          this.openPublicVoiceRoom(roomId, true);
+          this._reopenAnyRoom(roomId);
           return;
         }
         try {
@@ -9254,19 +9261,21 @@ Object.assign(App, {
           State.roomBgmPlaying = false;
           toast(isMr() ? 'या ब्राउझरमध्ये संगीत सुरू करता आले नाही.' : 'Could not start audio in this browser.', 'warn');
         }
-        this.openPublicVoiceRoom(roomId, true);
+        this._reopenAnyRoom(roomId);
       },
       openRoomGamesModal(roomId) {
-        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
-        if (!r || r.gamesEnabled === false) return;
+        const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+        const r = pr || DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || (!pr && r.gamesEnabled === false)) return;
+        const roomTitle = pr ? pr.title : (isMr() ? r.titleMr : r.titleEn);
         openModal(`
           <div class="p-5 space-y-4 max-w-md mx-auto">
             <div class="flex items-center justify-between border-b pb-3">
               <div>
                 <h3 class="font-extrabold text-brand-900 text-base"><i class="fa-solid fa-gamepad text-saffron-600 mr-1.5"></i>${isMr() ? 'रूम गेम्स व मनोरंजन' : 'Room Games & Activities'}</h3>
-                <p class="text-[11px] text-gray-500">${esc(isMr() ? r.titleMr : r.titleEn)}</p>
+                <p class="text-[11px] text-gray-500">${esc(roomTitle || '')}</p>
               </div>
-              <button type="button" onclick="App.openPublicVoiceRoom('${r.id}', true)" class="w-8 h-8 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
+              <button type="button" onclick="App._reopenAnyRoom('${r.id}')" class="w-8 h-8 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-bold">
               <button type="button" onclick="App.playSpinWheel('${r.id}')" class="p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-left space-y-1">
@@ -9291,7 +9300,7 @@ Object.assign(App, {
               </button>
             </div>
             <div id="room-game-result" class="hidden p-3 rounded-xl bg-brand-900 text-white text-xs font-semibold"></div>
-            <button type="button" onclick="App.openPublicVoiceRoom('${r.id}', true)" class="w-full py-2 rounded-xl bg-gray-100 text-gray-700 text-xs font-bold">${isMr() ? 'रूममध्ये परत जा' : 'Back to Room'}</button>
+            <button type="button" onclick="App._reopenAnyRoom('${r.id}')" class="w-full py-2 rounded-xl bg-gray-100 text-gray-700 text-xs font-bold">${isMr() ? 'रूममध्ये परत जा' : 'Back to Room'}</button>
           </div>
         `);
       },
@@ -9302,7 +9311,7 @@ Object.assign(App, {
         const pick = prompts[Math.floor(Math.random() * prompts.length)];
         const box = document.getElementById('room-game-result');
         if (box) { box.classList.remove('hidden'); box.innerHTML = `🎡 ${esc(pick)}`; }
-        this.sendPublicRoomMsg(roomId, `🎡 [Spin the Wheel]: ${pick}`, true);
+        this._postGameMsgToRoom(roomId, `🎡 [Spin the Wheel]: ${pick}`);
       },
       playMatchQuiz(roomId) {
         const qs = isMr()
@@ -9311,7 +9320,7 @@ Object.assign(App, {
         const pick = qs[Math.floor(Math.random() * qs.length)];
         const box = document.getElementById('room-game-result');
         if (box) { box.classList.remove('hidden'); box.innerHTML = `💞 ${esc(pick)}`; }
-        this.sendPublicRoomMsg(roomId, `💞 [Match Quiz]: ${pick}`, true);
+        this._postGameMsgToRoom(roomId, `💞 [Match Quiz]: ${pick}`);
       },
       playTwoTruths(roomId) {
         const msg = isMr()
@@ -9319,7 +9328,7 @@ Object.assign(App, {
           : '🤫 [Two Truths & A Lie]: Share 2 truths and 1 lie — everyone guess the lie in chat!';
         const box = document.getElementById('room-game-result');
         if (box) { box.classList.remove('hidden'); box.innerHTML = esc(msg); }
-        this.sendPublicRoomMsg(roomId, msg, true);
+        this._postGameMsgToRoom(roomId, msg);
       },
       openTicTacToeModal(roomId) {
         State.tttBoard = ['', '', '', '', '', '', '', '', ''];
@@ -9348,7 +9357,7 @@ Object.assign(App, {
             </div>
             <div class="flex gap-2">
               <button type="button" onclick="App.openTicTacToeModal('${roomId}')" class="flex-1 py-2 rounded-xl bg-saffron-500 text-brand-950 text-xs font-bold">${isMr() ? 'पुन्हा खेळा' : 'Reset'}</button>
-              <button type="button" onclick="App.openPublicVoiceRoom('${roomId}', true)" class="flex-1 py-2 rounded-xl bg-gray-100 text-gray-700 text-xs font-bold">${isMr() ? 'रूममध्ये जा' : 'Back to Room'}</button>
+              <button type="button" onclick="App._reopenAnyRoom('${roomId}')" class="flex-1 py-2 rounded-xl bg-gray-100 text-gray-700 text-xs font-bold">${isMr() ? 'रूममध्ये जा' : 'Back to Room'}</button>
             </div>
           </div>
         `);
@@ -9360,7 +9369,7 @@ Object.assign(App, {
         for (const [a, b, c] of wins) {
           if (State.tttBoard[a] && State.tttBoard[a] === State.tttBoard[b] && State.tttBoard[a] === State.tttBoard[c]) {
             State.tttWinner = State.tttBoard[a];
-            this.sendPublicRoomMsg(roomId, `🎉 [Tic-Tac-Toe]: ${State.tttWinner} ${isMr() ? 'जिंकला!' : 'won the game!'}`, true);
+            this._postGameMsgToRoom(roomId, `🎉 [Tic-Tac-Toe]: ${State.tttWinner} ${isMr() ? 'जिंकला!' : 'won the game!'}`);
             this._renderTicTacToe(roomId);
             return;
           }
