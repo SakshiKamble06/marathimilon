@@ -4897,6 +4897,33 @@ Object.assign(App, {
             toast(isMr() ? 'यशस्वीरित्या लॉगिन झाले! (Supabase Auth)' : 'Signed in securely! (Supabase Auth)', 'success');
             this.render();
           }).catch((err) => {
+            // Fallback for Agent-registered or locally password-updated users when exact local password matches
+            const normIn = userId.replace(/\s+/g, '').toLowerCase();
+            const inDigits = cleanMob.length >= 10 ? cleanMob.slice(-10) : '';
+            const localMatch = DBService.getUsers().find(u => {
+              const mx = (val) => val && String(val).replace(/\s+/g, '').toLowerCase() === normIn;
+              const mm = (val) => {
+                if (!inDigits || !val) return false;
+                const d = String(val).replace(/\D/g, '');
+                return d.length >= 10 && d.slice(-10) === inDigits;
+              };
+              return mx(u.loginId) || mx(u.phone) || mx(u.mobile) || mx(u.email)
+                || mx(u.supabaseUserId) || mm(u.loginId) || mm(u.phone) || mm(u.mobile);
+            });
+            const localPwd = localMatch ? (localMatch.loginPassword || localMatch.password || '') : '';
+            if (localMatch && localPwd && password === localPwd) {
+              if (localMatch.isBlocked) {
+                toast(isMr() ? 'तुमचे खाते ब्लॉक केलेले आहे.' : 'Your account has been blocked.', 'error');
+                return;
+              }
+              if (savePass) {
+                localStorage.setItem('mm_saved_login_v1', JSON.stringify({ userId, password, remember: true }));
+              } else {
+                localStorage.removeItem('mm_saved_login_v1');
+              }
+              this.loginAs('user', localMatch.id);
+              return;
+            }
             toast((isMr() ? 'लॉगिन अयशस्वी: ' : 'Login failed: ') + (err?.message || 'Invalid credentials'), 'error');
           });
           return;
@@ -9399,7 +9426,7 @@ Object.assign(App, {
                   });
                 }
               } else {
-                sb.invokeEdgeFunction('admin-reset-password', { targetUserId: targetSbId, newPassword: newPass })
+                sb.invokeEdgeFunction('bright-task', { targetUserId: targetSbId, newPassword: newPass })
                   .then((res) => {
                     if (res && res.ok) {
                       toast(isMr() ? '✔ सदस्याचा पासवर्ड Supabase मध्ये बदलला!' : '✔ Member password updated in Supabase Auth!', 'success');
@@ -13523,7 +13550,7 @@ Object.assign(App, {
                       <div class="text-[11px] text-amber-900">${isMr() ? 'जुना पासवर्ड:' : 'Old Password:'} <b class="font-mono select-all">${esc(oldPwd)}</b> ${r.note ? `• ${esc(r.note)}` : ''}</div>
                     </div>
                     <div class="flex gap-1.5 shrink-0">
-                      ${u ? `<button onclick="const np=prompt('${isMr() ? 'नवीन पासवर्ड टाका (किमान ६ अक्षरे):' : 'Enter new password (min 6 chars):'}',''); if(np&&np.trim().length>=6){const p=np.trim(); DBService.updateUser('${u.id}',{loginPassword:p,password:p}); DBService.resolvePasswordResetRequest('${r.id}','resolved'); DBService.logActivity('Admin reset password for ${esc(u.name)}'); if(typeof DBService.isSupabaseActive==='function'&&DBService.isSupabaseActive()){const sbId='${esc(u.supabaseUserId || (u.id.includes('-') ? u.id : ''))}'; if(sbId){DBService.getSupabase().invokeEdgeFunction('admin-reset-password',{targetUserId:sbId,newPassword:p}).catch(()=>{});}} App.render(); toast('${isMr() ? 'नवीन पासवर्ड सेट केला!' : 'New password set!'}','success');}else if(np){toast('${isMr() ? 'पासवर्ड किमान ६ अक्षरांचा असावा.' : 'Password must be at least 6 characters.'}','error');}" class="px-2.5 py-1.5 rounded-lg bg-brand-800 text-white font-bold text-[11px]">${isMr() ? 'रीसेट करा' : 'Reset Password'}</button>` : ''}
+                      ${u ? `<button onclick="const np=prompt('${isMr() ? 'नवीन पासवर्ड टाका (किमान ६ अक्षरे):' : 'Enter new password (min 6 chars):'}',''); if(np&&np.trim().length>=6){const p=np.trim(); DBService.updateUser('${u.id}',{loginPassword:p,password:p}); DBService.resolvePasswordResetRequest('${r.id}','resolved'); DBService.logActivity('Admin reset password for ${esc(u.name)}'); if(typeof DBService.isSupabaseActive==='function'&&DBService.isSupabaseActive()){const sbId='${esc(u.supabaseUserId || (u.id.includes('-') ? u.id : ''))}'; if(sbId){DBService.getSupabase().invokeEdgeFunction('bright-task',{targetUserId:sbId,newPassword:p}).catch(()=>{});}} App.render(); toast('${isMr() ? 'नवीन पासवर्ड सेट केला!' : 'New password set!'}','success');}else if(np){toast('${isMr() ? 'पासवर्ड किमान ६ अक्षरांचा असावा.' : 'Password must be at least 6 characters.'}','error');}" class="px-2.5 py-1.5 rounded-lg bg-brand-800 text-white font-bold text-[11px]">${isMr() ? 'रीसेट करा' : 'Reset Password'}</button>` : ''}
                       <button onclick="DBService.resolvePasswordResetRequest('${r.id}','resolved'); App.render();" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-[11px]">${isMr() ? 'पूर्ण' : 'Done'}</button>
                     </div>
                   </div>`;
