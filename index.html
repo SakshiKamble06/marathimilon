@@ -13723,7 +13723,7 @@ Object.assign(App, {
         const occF = (State.memberOcc || '').toLowerCase();
         const planF = State.memberPlan || '';
         const kycF = State.memberKyc || '';
-        return DBService.getUsers().map((u, idx) => ({ u, mmId: `MM1002${idx + 1}` })).filter(({ u, mmId }) => {
+        return DBService.getUsers().map((u, idx) => ({ u, mmId: String(u.memberCode || (`MM1002${idx + 1}`)) })).filter(({ u }) => { const idTxt = String(u.name || u.nameEn || u.email || '').toLowerCase(); return u.role !== 'admin' && !idTxt.includes('sujatagaikwad6187'); }).filter(({ u, mmId }) => {
           const matchQ = !q || [u.name, u.nameEn, u.id, mmId, u.phone, u.mobile, u.city, u.cityEn, u.education, u.occupation].some(v => (v || '').toLowerCase().includes(q));
           const matchCity = !cityF || u.cityEn === cityF || u.city === cityF;
           const matchGender = !genderF || u.gender === genderF;
