@@ -40,7 +40,7 @@
       }
     };
 
-</script>
+  </script>
   <style>
     body {
       background: #fdf7ee;
@@ -50,6 +50,13 @@
       overflow-x: hidden;
     }
     .safe-bottom { padding-bottom: max(0.25rem, env(safe-area-inset-bottom)); }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 1.25rem;
+    }
     .gold-glow {
       box-shadow: 0 12px 30px -10px rgba(217, 154, 30, 0.38), 0 0 0 2px #d99a1e;
     }
@@ -69,18 +76,27 @@
     }
     .animate-slide-up { animation: slideUp 0.25s ease-out; }
     @keyframes floatReaction {
-      0% { transform: translateY(0) scale(0.8); opacity: 1; }
-      70% { opacity: 1; }
-      100% { transform: translateY(-96px) scale(1.35); opacity: 0; }
+      0% { transform: translate3d(0, 0, 0) scale(0.55) rotate(-8deg); opacity: 0; }
+      14% { transform: translate3d(var(--rx-drift, 8px), -22px, 0) scale(1.22) rotate(6deg); opacity: 1; }
+      45% { transform: translate3d(calc(var(--rx-drift, 8px) * -0.8), -66px, 0) scale(1.08) rotate(-6deg); opacity: 0.98; }
+      75% { transform: translate3d(var(--rx-drift, 8px), -108px, 0) scale(1.28) rotate(8deg); opacity: 0.85; }
+      100% { transform: translate3d(calc(var(--rx-drift, 8px) * -0.5), -148px, 0) scale(1.42) rotate(-4deg); opacity: 0; }
     }
     .float-reaction {
       position: absolute;
-      bottom: 8px;
+      bottom: 10px;
       pointer-events: none;
-      font-size: 1.4rem;
-      animation: floatReaction 1.3s ease-out forwards;
-      z-index: 20;
+      font-size: 1.65rem;
+      animation: floatReaction 1.6s cubic-bezier(0.22, 0.9, 0.32, 1) forwards;
+      z-index: 25;
+      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.4));
+      will-change: transform, opacity;
     }
+    .reaction-pill-btn {
+      transition: transform 0.14s ease, background-color 0.14s ease;
+    }
+    .reaction-pill-btn:hover { transform: translateY(-2px) scale(1.06); }
+    .reaction-pill-btn:active { transform: scale(0.88); }
     @keyframes voiceWave {
       0%, 100% { height: 4px; }
       50% { height: 12px; }
@@ -102,7 +118,59 @@
     .gift-banner-anim {
       animation: giftPop 2.4s ease-in-out forwards;
     }
+    .no-screenshot {
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .no-screenshot img {
+      pointer-events: none;
+      -webkit-user-drag: none;
+      user-drag: none;
+    }
+    .mm-screenshot-shield-active .no-screenshot-target {
+      filter: blur(22px) brightness(0.4) !important;
+      transition: filter 0.12s ease;
+    }
+    .mm-screenshot-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(25, 10, 14, 0.88);
+      backdrop-filter: blur(18px);
+      color: #fff;
+      text-align: center;
+      padding: 24px;
+    }
+    .mm-screenshot-shield-active .mm-screenshot-overlay {
+      display: flex;
+    }
+    .mm-watermark {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+    }
+    .mm-watermark span {
+      transform: rotate(-28deg);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.42);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
     @media print {
+      .no-screenshot, .no-screenshot-target { display: none !important; }
       body * { visibility: hidden !important; }
       #printable-invoice, #printable-invoice *,
       #printable-welcome, #printable-welcome * { visibility: visible !important; }
@@ -123,7 +191,7 @@
       .no-print { display: none !important; }
     }
 
-</style>
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -187,6 +255,9 @@
 
   <!-- Modal Container -->
   <div id="modal-root" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"></div>
+
+  <!-- Minimized Voice Room Floating Bar -->
+  <div id="voice-mini-bar" class="hidden fixed bottom-20 sm:bottom-5 right-3 sm:right-5 z-40 max-w-[330px] w-[calc(100%-1.5rem)]"></div>
 
   <!-- Core Modules -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -327,7 +398,7 @@
       }
     };
 
-</script>
+  </script>
   <script>
     /* =====================================================================
      * 2. DEFAULT SEED DATA (Matches SPEC.md exactly)
@@ -552,7 +623,7 @@
       deletionRequests: []
     };
 
-</script>
+  </script>
   <script>
     /* =====================================================================
      * 3. CENTRALIZED DBService (Phase 1: localStorage | Phase 2: Supabase)
@@ -737,11 +808,11 @@
         p.status = 'refunded';
         p.refundedAt = new Date().toISOString();
         // SPEC.md: Refunds automatically adjust/deduct related commission
-        const ledgerItem = this._data.commissionLedger.find(c => c.paymentId === paymentId && c.amount > 0);
-        if (ledgerItem) {
+        const ledgerItems = this._data.commissionLedger.filter(c => c.paymentId === paymentId && c.amount > 0 && c.status !== 'refund_adjusted');
+        ledgerItems.forEach((ledgerItem, idx) => {
           ledgerItem.status = 'refund_adjusted';
           this._data.commissionLedger.unshift({
-            id: 'c_adj_' + Date.now(),
+            id: 'c_adj_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
             agentId: ledgerItem.agentId,
             paymentId,
             itemLabel: 'Refund Deduction (' + paymentId + ')',
@@ -749,16 +820,14 @@
             status: 'deducted',
             createdAt: new Date().toISOString()
           });
-        }
+        });
         this.save();
         return true;
       },
       getCommissionLedger() { return this._data.commissionLedger; },
       getUnlockRequests() { return this._data.unlockRequests; },
       addUnlockRequest(req) {
-        this._data.unlockRequests.unshift(req
-  
-        );
+        this._data.unlockRequests.unshift(req);
         this.save();
       },
       updateUnlockRequest(id, status) {
@@ -946,6 +1015,22 @@
           this.save();
         }
       },
+      deleteVoiceRoom(roomId) {
+        const r = this._data.voiceRooms.find(x => x.id === roomId);
+        if (!r) return false;
+        this._data.voiceRooms = this._data.voiceRooms.filter(x => x.id !== roomId);
+        this.logActivity(`Deleted voice room: ${r.titleEn || r.titleMr || roomId}`);
+        this.save();
+        if (typeof this.isSupabaseActive === 'function' && this.isSupabaseActive()) {
+          const sb = this.getSupabase();
+          if (sb && typeof sb.deletePublicVoiceRoom === 'function') {
+            sb.deletePublicVoiceRoom(r.roomCode || r.id).catch(err => {
+              console.warn('Supabase voice_rooms delete skipped:', err?.message || err);
+            });
+          }
+        }
+        return true;
+      },
       addVoiceRoom(room) {
         this._data.voiceRooms.unshift(room);
         this.logActivity('Created voice room: ' + room.titleEn);
@@ -953,7 +1038,9 @@
         if (typeof this.isSupabaseActive === 'function' && this.isSupabaseActive()) {
           const sb = this.getSupabase();
           if (sb && typeof sb.upsertPublicVoiceRoom === 'function') {
-            sb.upsertPublicVoiceRoom(room).catch(err => console.warn('Supabase voice_rooms sync skipped:', err?.message || err));
+            sb.upsertPublicVoiceRoom(room).catch(err => {
+              console.warn('Supabase voice_rooms sync skipped:', err?.message || err);
+            });
           }
         }
       },
@@ -1105,7 +1192,7 @@
       },
       logActivity(action, actor = 'Super Admin') {
         const log = this.getActivityLog();
-        log.unshift({ id: 'act_' + Date.now(), action, actor, time: new Date().toISOString() });
+        log.unshift({ id: 'act_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), action, actor, time: new Date().toISOString() });
         if (log.length > 50) log.pop();
       },
       getBroadcasts() {
@@ -1176,6 +1263,22 @@
             updatedAt: ''
           };
         }
+        if (this._data.supabaseConfig && this._data.supabaseConfig.disabled) {
+          return {
+            url: '',
+            anonKey: '',
+            emailFunctionName: 'send-notification-email',
+            fcmFunctionName: 'send-fcm-push',
+            enableLiveEmail: false,
+            enableLiveFcm: false,
+            firebaseVapidKey: '',
+            turnUrl: '',
+            turnUsername: '',
+            turnCredential: '',
+            disabled: true,
+            updatedAt: this._data.supabaseConfig.updatedAt || ''
+          };
+        }
         return {
           url: DEFAULT_URL,
           anonKey: DEFAULT_ANON,
@@ -1196,13 +1299,13 @@
         if (patch && typeof patch.anonKey === 'string' && patch.anonKey.trim().startsWith('sb_secret_')) {
           throw new Error('Never paste a service_role or sb_secret_ key in the browser.');
         }
-        this._data.supabaseConfig = { ...this.getSupabaseConfig(), ...patch, updatedAt: new Date().toISOString() };
+        this._data.supabaseConfig = { ...this.getSupabaseConfig(), ...patch, disabled: false, updatedAt: new Date().toISOString() };
         if (typeof SupabaseAdapter !== 'undefined') SupabaseAdapter.resetClient();
         this.logActivity('Updated Supabase URL & Anon Key settings');
         this.save();
       },
       clearSupabaseConfig() {
-        this._data.supabaseConfig = { url: '', anonKey: '', updatedAt: '' };
+        this._data.supabaseConfig = { url: '', anonKey: '', disabled: true, updatedAt: new Date().toISOString() };
         if (typeof SupabaseAdapter !== 'undefined') SupabaseAdapter.resetClient();
         this.logActivity('Cleared Supabase settings (reverted to localStorage)');
         this.save();
@@ -1215,7 +1318,7 @@
       }
     };
 
-</script>
+  </script>
   <script>
     /* =====================================================================
      * SUPABASE DUAL-MODE ADAPTER (Phase 2)
@@ -1392,64 +1495,6 @@
           .maybeSingle();
         if (error) throw error;
         return data;
-      },
-
-      async fetchMyInterests(userId) {
-        const sb = this.getClient();
-        if (!sb || !userId) return [];
-        const { data, error } = await sb
-          .from('interests')
-          .select('from_user_id, to_user_id, status, created_at, updated_at')
-          .or(`from_user_id.eq.${userId},to_user_id.eq.${userId}`);
-        if (error) throw error;
-        return data || [];
-      },
-
-      async upsertInterest(fromUserId, toUserId, status = 'sent') {
-        const sb = this.getClient();
-        if (!sb || !fromUserId || !toUserId) return null;
-        const { data, error } = await sb
-          .from('interests')
-          .upsert({
-            from_user_id: fromUserId,
-            to_user_id: toUserId,
-            status,
-            updated_at: new Date().toISOString()
-          }, { onConflict: 'from_user_id,to_user_id' })
-          .select()
-          .single();
-        if (error) throw error;
-        return data;
-      },
-
-      async fetchMySavedProfiles(userId) {
-        const sb = this.getClient();
-        if (!sb || !userId) return [];
-        const { data, error } = await sb
-          .from('saved_profiles')
-          .select('user_id, target_user_id, created_at')
-          .eq('user_id', userId);
-        if (error) throw error;
-        return data || [];
-      },
-
-      async toggleSavedProfile(userId, targetUserId, save = true) {
-        const sb = this.getClient();
-        if (!sb || !userId || !targetUserId) return null;
-        if (save) {
-          const { error } = await sb
-            .from('saved_profiles')
-            .upsert({ user_id: userId, target_user_id: targetUserId }, { onConflict: 'user_id,target_user_id' });
-          if (error) throw error;
-          return true;
-        }
-        const { error } = await sb
-          .from('saved_profiles')
-          .delete()
-          .eq('user_id', userId)
-          .eq('target_user_id', targetUserId);
-        if (error) throw error;
-        return false;
       },
 
       async updateProfile(userId, patch) {
@@ -1632,8 +1677,11 @@
       async uploadKycDocument(userId, docType, file) {
         const sb = this.getClient();
         if (!sb) throw new Error('Supabase is not configured.');
-        const ext = (file.name || 'pdf').split('.').pop();
-        const path = `${userId}/${docType}-${Date.now()}.${ext}`;
+        const rawExt = String((file && file.name) || 'pdf').split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '');
+        const allowedExts = new Set(['pdf', 'jpg', 'jpeg', 'png', 'webp']);
+        const ext = allowedExts.has(rawExt) ? rawExt : 'pdf';
+        const safeDocType = String(docType || 'doc').replace(/[^a-zA-Z0-9_-]/g, '');
+        const path = `${userId}/${safeDocType}-${Date.now()}.${ext}`;
         const { error: upErr } = await sb.storage.from('kyc-documents').upload(path, file, { upsert: false });
         if (upErr) throw upErr;
         const { data, error } = await sb
@@ -1888,6 +1936,176 @@
         if (error) throw error;
       },
 
+      // --- Interests (Like / Interest Sent & Received) & Saved Profiles (Shortlist) ---
+      async fetchMyInterests(userId) {
+        const sb = this.getClient();
+        if (!sb || !userId) return [];
+        const { data, error } = await sb
+          .from('interests')
+          .select('from_user_id, to_user_id, status, created_at, updated_at')
+          .or(`from_user_id.eq.${userId},to_user_id.eq.${userId}`);
+        if (error) throw error;
+        return data || [];
+      },
+
+      async fetchProfileLikeCounts() {
+        const sb = this.getClient();
+        if (!sb) return {};
+        const { data, error } = await sb.rpc('get_profile_like_counts');
+        if (error) throw error;
+        const map = {};
+        if (Array.isArray(data)) {
+          data.forEach(row => {
+            if (row && row.profile_id) {
+              map[row.profile_id] = Number(row.like_count) || 0;
+            }
+          });
+        }
+        return map;
+      },
+
+      async upsertInterest(fromUserId, toUserId, status = 'sent') {
+        const sb = this.getClient();
+        if (!sb || !fromUserId || !toUserId) return null;
+        const { data, error } = await sb
+          .from('interests')
+          .upsert({
+            from_user_id: fromUserId,
+            to_user_id: toUserId,
+            status,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'from_user_id,to_user_id' })
+          .select()
+          .single();
+        if (error) throw error;
+        return data;
+      },
+
+      async fetchMySavedProfiles(userId) {
+        const sb = this.getClient();
+        if (!sb || !userId) return [];
+        const { data, error } = await sb
+          .from('saved_profiles')
+          .select('user_id, target_user_id, created_at')
+          .eq('user_id', userId);
+        if (error) throw error;
+        return data || [];
+      },
+
+      async toggleSavedProfile(userId, targetUserId, save = true) {
+        const sb = this.getClient();
+        if (!sb || !userId || !targetUserId) return null;
+        if (save) {
+          const { error } = await sb
+            .from('saved_profiles')
+            .upsert({ user_id: userId, target_user_id: targetUserId }, { onConflict: 'user_id,target_user_id' });
+          if (error) throw error;
+          return true;
+        }
+        const { error } = await sb
+          .from('saved_profiles')
+          .delete()
+          .eq('user_id', userId)
+          .eq('target_user_id', targetUserId);
+        if (error) throw error;
+        return false;
+      },
+
+      // --- Check Duplicate Mobile on Server (best-effort alongside Auth email uniqueness) ---
+      async checkMobileExistsRemote(mobile) {
+        const sb = this.getClient();
+        const digits = String(mobile || '').replace(/\D/g, '').slice(-10);
+        if (!sb || digits.length < 10) return false;
+        try {
+          const { data, error } = await sb
+            .from('profile_private_contacts')
+            .select('user_id')
+            .or(`phone.ilike.%${digits}%,whatsapp.ilike.%${digits}%`)
+            .limit(1);
+          if (error) return false;
+          return Array.isArray(data) && data.length > 0;
+        } catch (e) {
+          return false;
+        }
+      },
+
+      // --- Private 2-Seat Voice Rooms (Persistent across devices / offline host) ---
+      async _hashSecret(raw) {
+        const str = String(raw || '').trim();
+        if (!str) return '';
+        if (str.startsWith('sha256:')) return str;
+        try {
+          if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mm_pr_v1:' + str));
+            const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+            return 'sha256:' + hex;
+          }
+        } catch (e) {}
+        return str;
+      },
+
+      async upsertPrivateRoomRemote(room) {
+        const sb = this.getClient();
+        if (!sb || !room || !room.id) return null;
+        const code = String(room.roomCode || room.id.slice(-5)).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        const row = {
+          id: room.id,
+          room_code: code,
+          title: room.title || 'Private Room',
+          host_id: room.hostId,
+          invited_id: room.invitedId || '',
+          invited_ids: Array.isArray(room.invitedIds) ? room.invitedIds : [],
+          invite_status: room.inviteStatus || {},
+          invite_expires_at: room.inviteExpiresAt || {},
+          is_permanent: room.isPermanent !== false,
+          host_muted: !!room.hostMuted,
+          partner_joined: !!room.partnerJoined,
+          messages: Array.isArray(room.messages) ? room.messages.slice(-25) : [],
+          updated_at: new Date().toISOString()
+        };
+        if (room.passwordHash !== undefined || room.password !== undefined) {
+          row.password_hash = await this._hashSecret(room.passwordHash || room.password || '');
+        }
+        const { data, error } = await sb
+          .from('private_rooms')
+          .upsert(row, { onConflict: 'id' })
+          .select()
+          .single();
+        if (error) throw error;
+        return data;
+      },
+
+      async findPrivateRoomByCodeRemote(rawCode) {
+        const sb = this.getClient();
+        const code = String(rawCode || '').trim().replace(/^#/, '').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        if (!sb || !code) return null;
+        const { data, error } = await sb
+          .from('private_rooms')
+          .select('*')
+          .or(`room_code.eq.${code},id.ilike.${code}`)
+          .limit(1)
+          .maybeSingle();
+        if (error || !data) return null;
+        const storedPwd = data.password_hash || '';
+        return {
+          id: data.id,
+          roomCode: data.room_code,
+          title: data.title,
+          hostId: data.host_id,
+          invitedId: data.invited_id || '',
+          invitedIds: Array.isArray(data.invited_ids) ? data.invited_ids : [],
+          inviteStatus: data.invite_status || {},
+          inviteExpiresAt: data.invite_expires_at || {},
+          password: storedPwd.startsWith('sha256:') ? '' : storedPwd,
+          passwordHash: storedPwd,
+          isPermanent: data.is_permanent !== false,
+          hostMuted: !!data.host_muted,
+          partnerJoined: !!data.partner_joined,
+          messages: Array.isArray(data.messages) ? data.messages : [],
+          createdAt: data.created_at
+        };
+      },
+
       // --- Public Voice Rooms (cross-device live sync) ---
       async fetchPublicVoiceRooms() {
         const sb = this.getClient();
@@ -1937,6 +2155,17 @@
         return true;
       },
 
+      async deletePublicVoiceRoom(roomCode) {
+        const sb = this.getClient();
+        if (!sb || !roomCode) return null;
+        const { error } = await sb
+          .from('voice_rooms')
+          .delete()
+          .eq('room_code', String(roomCode));
+        if (error) throw error;
+        return true;
+      },
+
       // --- Authenticated Edge Function Invocation (matches hardened Step 2 functions) ---
       async invokeEdgeFunction(functionName, payload) {
         const sb = this.getClient();
@@ -1947,7 +2176,7 @@
       }
     };
 
-</script>
+  </script>
   <script>
     /* =====================================================================
      * WebRTC REAL-TIME VOICE ENGINE (Zero-dependency P2P Mesh + Supabase Signaling)
@@ -1960,7 +2189,34 @@
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' }
       ],
+      _ephemeralIceServers: null,
+      _ephemeralFetchedAt: 0,
+      async ensureIceServers() {
+        // Cache ephemeral TURN credentials for 10 minutes
+        if (this._ephemeralIceServers && (Date.now() - this._ephemeralFetchedAt < 600000)) {
+          return this._ephemeralIceServers;
+        }
+        try {
+          if (typeof DBService !== 'undefined' && DBService.isSupabaseActive()) {
+            const sb = DBService.getSupabase();
+            if (sb && typeof sb.invokeEdgeFunction === 'function') {
+              const res = await sb.invokeEdgeFunction('get-turn-credentials', {});
+              if (res && Array.isArray(res.iceServers) && res.iceServers.length) {
+                this._ephemeralIceServers = [...this.ICE_SERVERS, ...res.iceServers];
+                this._ephemeralFetchedAt = Date.now();
+                return this._ephemeralIceServers;
+              }
+            }
+          }
+        } catch (e) {
+          // Edge function optional — fall back to configured TURN or default STUN
+        }
+        return this.getIceServers();
+      },
       getIceServers() {
+        if (this._ephemeralIceServers && (Date.now() - this._ephemeralFetchedAt < 600000)) {
+          return this._ephemeralIceServers;
+        }
         const list = [...this.ICE_SERVERS];
         try {
           if (typeof DBService !== 'undefined' && typeof DBService.getSupabaseConfig === 'function') {
@@ -2087,7 +2343,7 @@
         };
 
         pc.onconnectionstatechange = () => {
-          if (pc.connectionState === 'failed' || pc.connectionState === 'closed' || pc.connectionState === 'disconnected') {
+          if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
             this._cleanupPeer(remoteId);
             this._emit();
           }
@@ -2125,13 +2381,14 @@
       },
 
       async joinRoom(roomId, peerId, onChange) {
-        if (this._roomId && this._roomId !== roomId) {
+        if (this._roomId) {
           this.leaveRoom();
         }
         this._onChange = onChange || null;
         this._roomId = roomId;
         this._peerId = peerId || ('peer_' + Math.random().toString(36).slice(2, 9));
         await this._startMic();
+        await this.ensureIceServers();
 
         if (typeof DBService !== 'undefined' && DBService.isSupabaseActive()) {
           const sb = DBService.getSupabase().getClient();
@@ -2145,21 +2402,31 @@
               })
               .on('broadcast', { event: 'offer' }, async ({ payload }) => {
                 if (!payload || payload.to !== this._peerId) return;
-                const pc = this._createPeer(payload.from, false);
-                await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-                const answer = await pc.createAnswer();
-                await pc.setLocalDescription(answer);
-                this._channel.send({
-                  type: 'broadcast',
-                  event: 'answer',
-                  payload: { from: this._peerId, to: payload.from, sdp: pc.localDescription }
-                });
+                try {
+                  const pc = this._createPeer(payload.from, false);
+                  await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+                  const answer = await pc.createAnswer();
+                  await pc.setLocalDescription(answer);
+                  if (this._channel) {
+                    this._channel.send({
+                      type: 'broadcast',
+                      event: 'answer',
+                      payload: { from: this._peerId, to: payload.from, sdp: pc.localDescription }
+                    });
+                  }
+                } catch (err) {
+                  console.warn('WebRTC offer handling failed:', err);
+                }
               })
               .on('broadcast', { event: 'answer' }, async ({ payload }) => {
                 if (!payload || payload.to !== this._peerId) return;
                 const pc = this._peers.get(payload.from);
                 if (pc && !pc.currentRemoteDescription) {
-                  await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+                  try {
+                    await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+                  } catch (err) {
+                    console.warn('WebRTC answer handling failed:', err);
+                  }
                 }
               })
               .on('broadcast', { event: 'ice' }, async ({ payload }) => {
@@ -2225,7 +2492,7 @@
       }
     };
 
-</script>
+  </script>
   <script>
     /* =====================================================================
      * 4. STATE & UTILITIES
@@ -2237,10 +2504,16 @@
       currentAgentId: 'ag1',
       view: 'landing', // landing | login | register | matches | profile | chat | plans | dashboard | agent | admin | privacy
       selectedProfileId: null,
+      profileLikeCounts: {},
       adminTab: 'subscriptions', // kyc | unlocks | subscriptions | account
       adminSubTab: 'plans', // plans | commissions | coupons | users | payments | reports
       searchQuery: '',
-      micListening: false
+      micListening: false,
+      raisedHands: {},
+      pubRoomMuted: {},
+      pubRoomSeated: {},
+      pubRoomSeatNo: {},
+      minimizedVoiceRoom: null
     };
 
     function t(key) {
@@ -2278,6 +2551,7 @@
     }
     function toast(msg, type = 'success') {
       const root = document.getElementById('toast-root');
+      if (!root) return;
       const colors = {
         success: 'bg-emerald-700 text-white',
         error: 'bg-rose-700 text-white',
@@ -2293,8 +2567,16 @@
     function getAvatarInitials(name) {
       return (name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('');
     }
+    function isSafeUrl(url) {
+      const s = String(url || '').trim();
+      if (!s) return false;
+      if (/^(https?:|blob:|data:image\/)/i.test(s)) return true;
+      if (s.startsWith('/') && !s.startsWith('//')) return true;
+      if (s.startsWith('./') || s.startsWith('../')) return true;
+      return false;
+    }
     function getUserPhoto(u) {
-      if (u && u.photoUrl) return u.photoUrl;
+      if (u && u.photoUrl && isSafeUrl(u.photoUrl)) return u.photoUrl;
       const fallbackById = {
         u1: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80',
         u2: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=600&q=80',
@@ -2305,16 +2587,30 @@
       };
       return fallbackById[u?.id] || '';
     }
-    function profilePhotoHtml(u, heightCls = 'h-56') {
+    function shouldBlurMatchPhoto(viewer, target) {
+      if (!viewer || (typeof State !== 'undefined' && (State.role === 'admin' || State.role === 'agent'))) return false;
+      if (target && viewer.id === target.id) return false;
+      return (viewer.planId || 'free') === 'free';
+    }
+    function profilePhotoHtml(u, heightCls = 'h-56', opts = {}) {
       const url = getUserPhoto(u);
+      const blur = !!opts.blur;
       const initials = esc(getAvatarInitials(isMr() ? u.name : u.nameEn));
-      const fallback = `<div class="w-full h-full bg-gradient-to-br from-brand-800 via-brand-700 to-saffron-600 flex items-center justify-center text-white text-4xl font-extrabold">${initials}</div>`;
-      if (!url) return `<div class="relative w-full ${heightCls} overflow-hidden rounded-t-2xl">${fallback}</div>`;
+      const fallback = `<div class="w-full h-full bg-gradient-to-br from-brand-800 via-brand-700 to-saffron-600 flex items-center justify-center text-white text-4xl font-extrabold${blur ? ' blur-md scale-105 select-none' : ''}">${initials}</div>`;
+      const lockOverlay = blur
+        ? `<div class="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-950/75 text-saffron-300 border border-saffron-400/40 text-[11px] font-bold shadow backdrop-blur-sm">
+               <i class="fa-solid fa-lock"></i>${isMr() ? 'अपग्रेड करा' : 'Upgrade'}
+             </span>
+           </div>`
+        : '';
+      if (!url) return `<div class="relative w-full ${heightCls} overflow-hidden rounded-t-2xl">${fallback}${lockOverlay}</div>`;
       return `
         <div class="relative w-full ${heightCls} overflow-hidden rounded-t-2xl bg-brand-900">
-          <img src="${esc(url)}" alt="${esc(isMr() ? u.name : u.nameEn)}" class="w-full h-full object-cover object-top"
+          <img src="${esc(url)}" alt="${esc(isMr() ? u.name : u.nameEn)}" class="w-full h-full object-cover object-top${blur ? ' blur-md scale-105 select-none pointer-events-none' : ''}"
             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
           <div style="display:none" class="w-full h-full bg-gradient-to-br from-brand-800 via-brand-700 to-saffron-600 items-center justify-center text-white text-4xl font-extrabold">${initials}</div>
+          ${lockOverlay}
         </div>
       `;
     }
@@ -2334,6 +2630,25 @@
     }
     function getWhoLikedMe(userId) {
       return DBService.getUsers().filter(u => u.id !== userId && Array.isArray(u.likedIds) && u.likedIds.includes(userId));
+    }
+    function getProfileLikeCount(userId) {
+      if (!userId) return 0;
+      const localCount = getWhoLikedMe(userId).length;
+      const countsMap = (State && State.profileLikeCounts && typeof State.profileLikeCounts === 'object') ? State.profileLikeCounts : null;
+      if (countsMap) {
+        if (typeof countsMap[userId] === 'number') {
+          return Math.max(countsMap[userId], localCount);
+        }
+        const u = DBService.getUser(userId);
+        if (u && u.supabaseUserId && typeof countsMap[u.supabaseUserId] === 'number') {
+          return Math.max(countsMap[u.supabaseUserId], localCount);
+        }
+      }
+      const u = DBService.getUser(userId);
+      if (u && typeof u.likesCount === 'number') {
+        return Math.max(u.likesCount, localCount);
+      }
+      return localCount;
     }
     function calcCompatibility(me, target) {
       if (!me || !target) return 75;
@@ -2434,6 +2749,7 @@
       }
       const rec = MicManager._rec;
       try { rec.abort(); } catch (e) {}
+      State.micListening = true;
       toast(t('voiceListening'), 'info');
       rec.onresult = (event) => {
         const transcript = event.results[0][0].transcript;
@@ -2453,10 +2769,20 @@
         toast((isMr() ? 'नोंदवले: ' : 'Captured: ') + transcript, 'success');
       };
       rec.onerror = (e) => {
+        State.micListening = false;
         if (e && e.error === 'not-allowed') localStorage.setItem(MIC_KEY, 'denied');
         toast(isMr() ? 'व्हॉइस इनपुट अयशस्वी झाले.' : 'Voice input failed.', 'error');
       };
-      rec.start();
+      rec.onend = () => {
+        State.micListening = false;
+      };
+      try {
+        rec.start();
+      } catch (e) {
+        setTimeout(() => {
+          try { rec.start(); } catch (err) { State.micListening = false; }
+        }, 150);
+      }
     }
 
     function openModal(html) {
@@ -2471,7 +2797,7 @@
       root.innerHTML = '';
     }
 
-</script>
+  </script>
   <script>
 /* -------------------------------------------------------------------------
  * Maharashtra Districts (36), Talukas & Villages/Cities Cascading Selector
@@ -3222,7 +3548,7 @@
   };
 })();
 
-</script>
+  </script>
   <script>
 /* -------------------------------------------------------------------------
  * Maharashtra Education (शिक्षण) Dropdown Options & Helper
@@ -3429,7 +3755,7 @@
   };
 })();
 
-</script>
+  </script>
   <script>
 /* -------------------------------------------------------------------------
  * Maharashtra Caste / Community (जात / समाज) Dropdown Options & Helper
@@ -3672,7 +3998,7 @@
   };
 })();
 
-</script>
+  </script>
   <script>
     /* =====================================================================
      * 5. APPLICATION CONTROLLER & RENDERERS
@@ -3680,6 +4006,9 @@
     const App = {
       init() {
         DBService.init();
+        if (typeof this.initScreenshotProtection === 'function') {
+          this.initScreenshotProtection();
+        }
         try {
           const params = new URLSearchParams(window.location.search || '');
           const ref = (params.get('ref') || '').trim();
@@ -3697,6 +4026,90 @@
         this.render();
         this.startLiveRoomTicker();
         this.restoreSupabaseSession();
+        if (typeof this.initInviteRealtimeListener === 'function') this.initInviteRealtimeListener();
+      },
+      _screenshotShieldTimer: null,
+      _ensureScreenshotOverlay() {
+        let el = document.getElementById('mm-screenshot-overlay');
+        if (!el) {
+          el = document.createElement('div');
+          el.id = 'mm-screenshot-overlay';
+          el.className = 'mm-screenshot-overlay';
+          el.innerHTML = `<div class="max-w-xs space-y-2">
+            <div class="w-12 h-12 mx-auto rounded-full bg-rose-600/20 border border-rose-400/50 flex items-center justify-center text-rose-300 text-xl"><i class="fa-solid fa-shield-halved"></i></div>
+            <div class="font-extrabold text-base">${isMr() ? 'स्क्रीनशॉट-प्रतिबंधित प्रोफाइल' : 'Screenshot Protected Profile'}</div>
+            <div class="text-xs text-rose-100/90">${isMr() ? 'सदस्यांच्या गोपनीयतेसाठी स्क्रीनशॉट, कॉपी आणि फोटो सेव्ह करण्यास प्रतिबंध आहे.' : 'Screenshots, copying, and saving photos are restricted for member privacy.'}</div>
+          </div>`;
+          document.body.appendChild(el);
+        }
+        return el;
+      },
+      triggerScreenshotShield(durationMs = 2200, message = '') {
+        if (State.view !== 'profile') return;
+        this._ensureScreenshotOverlay();
+        document.body.classList.add('mm-screenshot-shield-active');
+        try { navigator.clipboard?.writeText(''); } catch (e) {}
+        if (message && typeof toast === 'function') toast(message, 'warn');
+        if (this._screenshotShieldTimer) clearTimeout(this._screenshotShieldTimer);
+        if (durationMs > 0) {
+          this._screenshotShieldTimer = setTimeout(() => {
+            document.body.classList.remove('mm-screenshot-shield-active');
+          }, durationMs);
+        }
+      },
+      initScreenshotProtection() {
+        if (this._ssProtectBound) return;
+        this._ssProtectBound = true;
+        const warnMsg = () => isMr()
+          ? '🔒 गोपनीयतेसाठी या प्रोफाइलवर स्क्रीनशॉट / कॉपी प्रतिबंधित आहे.'
+          : '🔒 Screenshots and copying are restricted on this profile.';
+        const isProtectedEl = (el) => !!(el && el.closest && el.closest('.no-screenshot'));
+
+        document.addEventListener('contextmenu', (e) => {
+          if (isProtectedEl(e.target)) {
+            e.preventDefault();
+            toast(warnMsg(), 'warn');
+          }
+        });
+        document.addEventListener('dragstart', (e) => {
+          if (isProtectedEl(e.target)) {
+            e.preventDefault();
+          }
+        });
+        document.addEventListener('copy', (e) => {
+          if (State.view === 'profile' || isProtectedEl(e.target)) {
+            e.preventDefault();
+            toast(warnMsg(), 'warn');
+          }
+        });
+        document.addEventListener('keydown', (e) => {
+          if (State.view !== 'profile') return;
+          const k = (e.key || '').toLowerCase();
+          const isPrintScreen = e.key === 'PrintScreen' || e.keyCode === 44;
+          const isSnipCombo = (e.metaKey || e.ctrlKey) && e.shiftKey && ['s', '3', '4', '5'].includes(k);
+          const isPrintCombo = (e.metaKey || e.ctrlKey) && k === 'p';
+          if (isPrintScreen || isSnipCombo || isPrintCombo) {
+            e.preventDefault();
+            this.triggerScreenshotShield(2500, warnMsg());
+          }
+        });
+        window.addEventListener('blur', () => {
+          if (State.view === 'profile') {
+            this._ensureScreenshotOverlay();
+            document.body.classList.add('mm-screenshot-shield-active');
+          }
+        });
+        window.addEventListener('focus', () => {
+          document.body.classList.remove('mm-screenshot-shield-active');
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && State.view === 'profile') {
+            this._ensureScreenshotOverlay();
+            document.body.classList.add('mm-screenshot-shield-active');
+          } else if (!document.hidden) {
+            document.body.classList.remove('mm-screenshot-shield-active');
+          }
+        });
       },
       _mapSupabaseProfile(p, authUser = null) {
         if (!p || !p.id) return null;
@@ -3739,7 +4152,8 @@
           agentId: p.agent_id || p.referred_by_agent_id || '',
           referredBy: p.referred_by || '',
           usage: { matchesUsed: 0, interestsUsed: 0, viewsUsed: 0, boostsLeft: p.boosts_remaining || 0 },
-          likedIds: []
+          likedIds: [],
+          savedIds: []
         };
       },
       _mergeSupabaseUser(mapped, onlineFallback = null) {
@@ -3774,7 +4188,8 @@
             bioEn: mapped.bioEn || existing.bioEn || '',
             photoUrl: mapped.photoUrl || existing.photoUrl || '',
             usage: existing.usage || mapped.usage,
-            likedIds: existing.likedIds || mapped.likedIds || []
+            likedIds: Array.isArray(existing.likedIds) ? existing.likedIds : (Array.isArray(mapped.likedIds) ? mapped.likedIds : []),
+            savedIds: Array.isArray(existing.savedIds) ? existing.savedIds : (Array.isArray(mapped.savedIds) ? mapped.savedIds : [])
           };
           DBService.updateUser(existing.id, merged);
           return merged;
@@ -3801,6 +4216,76 @@
                   if (!u) return;
                   this._mergeSupabaseUser(u, null);
                 });
+              }
+            }
+            // Sync interests (sent & received) and saved/shortlisted profiles from Supabase
+            if (sb && typeof sb.fetchMyInterests === 'function') {
+              try {
+                const rows = await sb.fetchMyInterests(currentProfile.id);
+                if (Array.isArray(rows)) {
+                  const activeSent = [];
+                  const activeReceivedFrom = new Set();
+                  rows.forEach(row => {
+                    if (!row || row.status === 'withdrawn' || row.status === 'declined') return;
+                    if (row.from_user_id === currentProfile.id && row.to_user_id) {
+                      if (!activeSent.includes(row.to_user_id)) activeSent.push(row.to_user_id);
+                    } else if (row.to_user_id === currentProfile.id && row.from_user_id) {
+                      activeReceivedFrom.add(row.from_user_id);
+                    }
+                  });
+                  const meLocal = DBService.getUser(currentProfile.id);
+                  if (meLocal) {
+                    DBService.updateUser(meLocal.id, { likedIds: activeSent });
+                  }
+                  // Ensure senders of received interests reflect currentUserId in their likedIds
+                  DBService.getUsers().forEach(u => {
+                    if (u.id === currentProfile.id) return;
+                    const arr = Array.isArray(u.likedIds) ? [...u.likedIds] : [];
+                    const shouldHave = activeReceivedFrom.has(u.id);
+                    const hasNow = arr.includes(currentProfile.id);
+                    if (shouldHave && !hasNow) {
+                      arr.push(currentProfile.id);
+                      DBService.updateUser(u.id, { likedIds: arr });
+                    } else if (!shouldHave && hasNow) {
+                      DBService.updateUser(u.id, { likedIds: arr.filter(id => id !== currentProfile.id) });
+                    }
+                  });
+                }
+              } catch (intErr) {
+                console.warn('Supabase interests sync skipped:', intErr?.message || intErr);
+              }
+            }
+            if (sb && typeof sb.fetchProfileLikeCounts === 'function') {
+              try {
+                const countsMap = await sb.fetchProfileLikeCounts();
+                if (countsMap && typeof countsMap === 'object') {
+                  State.profileLikeCounts = { ...countsMap };
+                  DBService.getUsers().forEach(u => {
+                    const key = u.supabaseUserId || u.id;
+                    if (typeof countsMap[key] === 'number') {
+                      DBService.updateUser(u.id, { likesCount: countsMap[key] });
+                    }
+                  });
+                }
+              } catch (cntErr) {
+                console.warn('Supabase profile like counts sync skipped:', cntErr?.message || cntErr);
+              }
+            }
+            if (sb && typeof sb.fetchPublicVoiceRooms === 'function') {
+              try { await this.syncPublicVoiceRoomsFromSupabase(); } catch (vrErr) {}
+            }
+            if (sb && typeof sb.fetchMySavedProfiles === 'function') {
+              try {
+                const savedRows = await sb.fetchMySavedProfiles(currentProfile.id);
+                if (Array.isArray(savedRows)) {
+                  const savedIds = savedRows.map(r => r.target_user_id).filter(Boolean);
+                  const meLocal = DBService.getUser(currentProfile.id);
+                  if (meLocal) {
+                    DBService.updateUser(meLocal.id, { savedIds });
+                  }
+                }
+              } catch (savErr) {
+                console.warn('Supabase saved_profiles sync skipped:', savErr?.message || savErr);
               }
             }
           }
@@ -3927,7 +4412,7 @@
                   const mapped = {
                     id: ss.id,
                     loginId: ss.login_id || ss.contact || ss.id,
-                    password: ss.password_hash || 'staff@123',
+                    password: ss.password_hash || '',
                     name: ss.name,
                     role: ss.role || 'Agent',
                     district: ss.district || '',
@@ -4192,7 +4677,7 @@
 
             <div class="space-y-1.5 text-xs">
               <label class="font-semibold text-gray-700">${isMr() ? 'कोणासाठी शेअर करत आहात?' : 'Sharing For:'}</label>
-              <select id="share-for-select" onchange="App.updateShareProfilePreview('${u.id}', this.value)" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs">
+              <select id="share-for-select" onchange="App.updateShareProfilePreview('${esc(u.id)}', this.value)" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs">
                 <option value="self">${isMr() ? 'स्वतःसाठी (For Myself)' : 'For Myself'}</option>
                 <option value="brother">${isMr() ? 'भावासाठी (For Brother)' : 'For Brother'}</option>
                 <option value="sister">${isMr() ? 'बहिणीसाठी (For Sister)' : 'For Sister'}</option>
@@ -4242,6 +4727,7 @@
         this._liveTimer = setInterval(() => {
           const rooms = DBService.getVoiceRooms();
           rooms.forEach(r => {
+            if (r.active === false) return;
             const delta = Math.random() < 0.5 ? -1 : 1;
             r.listeners = Math.max(8, Math.min(65, (r.listeners || 18) + delta));
           });
@@ -4344,7 +4830,9 @@
             this.render();
             return;
           }
-          const target = (targetUserId && allUsers.find(u => u.id === targetUserId)) || allUsers.find(u => u.id === State.currentUserId) || allUsers[0];
+          const target = (targetUserId && allUsers.find(u => u.id === targetUserId))
+            || allUsers.find(u => u.id === State.currentUserId)
+            || allUsers[0];
           State.currentUserId = target.id;
           State.view = 'home';
           DBService.updateUser(target.id, { online: true });
@@ -4373,6 +4861,10 @@
         }
         State.role = 'guest';
         State.view = 'landing';
+        State.supabaseUser = null;
+        State.supabaseProfile = null;
+        State.selectedProfileId = null;
+        State._adminVisited = false;
         toast(
           dueToIdle
             ? (isMr() ? '५ मिनिटे निष्क्रिय राहिल्यामुळे सुरक्षिततेसाठी Admin ऑटो-लॉगआउट झाले.' : 'Admin auto-logged out after 5 minutes of inactivity.')
@@ -4620,7 +5112,7 @@
       },
     };
 
-</script>
+  </script>
 
   <!-- View Modules -->
   <script>
@@ -5368,7 +5860,7 @@ Object.assign(App, {
             (a.id && a.id.toLowerCase() === loginNorm)
           ) : null;
           const matched = matchedStaff || matchedAgent;
-          if (!matched && loginNorm !== 'agent') {
+          if (!matched) {
             toast(isMr() ? 'Staff / Agent Login ID किंवा मोबाईल नंबर चुकीचा आहे.' : 'Invalid Staff / Agent Login ID or mobile number.', 'error');
             return;
           }
@@ -5377,15 +5869,18 @@ Object.assign(App, {
             return;
           }
           if (matchedStaff) {
-            const expectedPw = matchedStaff.password || 'staff@123';
-            const pwOk = !password && !matchedStaff.password ? false : (password === expectedPw || (!matchedStaff.password && (password === 'agent123' || password === matchedStaff.contact)));
-            if (!pwOk) {
+            if (!password || !matchedStaff.password || password !== matchedStaff.password) {
+              toast(isMr() ? 'पासवर्ड चुकीचा आहे! (Admin कडून पासवर्ड तपासा.)' : 'Incorrect password! Please check with Admin.', 'error');
+              return;
+            }
+          } else if (matchedAgent) {
+            if (!password || !matchedAgent.password || password !== matchedAgent.password) {
               toast(isMr() ? 'पासवर्ड चुकीचा आहे! (Admin कडून पासवर्ड तपासा.)' : 'Incorrect password! Please check with Admin.', 'error');
               return;
             }
           }
           if (savePass) {
-            localStorage.setItem('mm_saved_admin_login_v1', JSON.stringify({ role: 'agent', adminId: loginId, password, remember: true }));
+            localStorage.setItem('mm_saved_admin_login_v1', JSON.stringify({ role: 'agent', adminId: loginId, remember: true }));
           } else {
             localStorage.removeItem('mm_saved_admin_login_v1');
           }
@@ -5435,12 +5930,16 @@ Object.assign(App, {
           toast(isMr() ? 'अ‍ॅडमिन ईमेल किंवा मोबाईल नंबर चुकीचा आहे.' : 'Invalid Admin email or mobile number.', 'error');
           return;
         }
-        if (ap.password && password !== ap.password) {
+        if (!ap.password) {
+          toast(isMr() ? 'कृपया आधी Supabase Admin Email + Password ने लॉगिन करा किंवा Admin पासवर्ड सेट करा.' : 'Please sign in with your Supabase Admin Email & Password first.', 'error');
+          return;
+        }
+        if (password !== ap.password) {
           toast(isMr() ? 'अ‍ॅडमिन पासवर्ड चुकीचा आहे.' : 'Incorrect Admin password.', 'error');
           return;
         }
         if (savePass) {
-          localStorage.setItem('mm_saved_admin_login_v1', JSON.stringify({ role: 'admin', adminId: loginId, password, remember: true }));
+          localStorage.setItem('mm_saved_admin_login_v1', JSON.stringify({ role: 'admin', adminId: loginId, remember: true }));
         } else {
           localStorage.removeItem('mm_saved_admin_login_v1');
         }
@@ -5548,7 +6047,7 @@ Object.assign(App, {
                       <input id="reg-birthplace" type="text" placeholder="${mr ? 'उदा. पुणे / सातारा' : 'e.g. Pune / Satara'}" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white" />
                     </div>
                   </div>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
                       <label class="text-xs font-semibold text-gray-600">${mr ? 'उंची *' : 'Height *'}</label>
                       <select id="reg-height" required class="mt-1 w-full px-2.5 py-2.5 rounded-xl border border-gray-300 text-sm bg-white">
@@ -5731,6 +6230,24 @@ Object.assign(App, {
                     <div>
                       <label class="text-xs font-semibold text-gray-600">${mr ? 'ईमेल आयडी (पर्यायी)' : 'Email ID (Optional)'}</label>
                       <input id="reg-email" type="email" placeholder="name@example.com" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white" />
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- SECTION 2: जोडीदाराबद्दलच्या अपेक्षा (Partner Preferences) -->
+              <section class="rounded-2xl border border-rose-200 bg-rose-50/40 p-4 sm:p-5 space-y-3">
+                <div class="flex items-center gap-2 border-b border-rose-200 pb-2.5">
+                  <span class="w-7 h-7 rounded-lg bg-brand-700 text-white text-xs font-extrabold flex items-center justify-center">२</span>
+                  <h3 class="font-extrabold text-brand-900 text-sm sm:text-base">${mr ? 'जोडीदाराबद्दलच्या अपेक्षा (Partner Preferences)' : 'Partner Preferences'}</h3>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="text-xs font-semibold text-gray-600">${mr ? 'अपेक्षित वयोगट (उदा. २४ ते ३० वर्षे)' : 'Expected Age Range'}</label>
+                    <div class="flex items-center gap-2 mt-1">
+                      <input id="reg-pref-age-min" type="number" min="18" max="75" placeholder="${mr ? 'किमान' : 'Min'}" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white" />
+                      <span class="text-xs font-bold text-gray-500">${mr ? 'ते' : 'to'}</span>
+                      <input id="reg-pref-age-max" type="number" min="18" max="75" placeholder="${mr ? 'कमाल' : 'Max'}" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white" />
                     </div>
                   </div>
                   <div>
@@ -6174,7 +6691,7 @@ Object.assign(App, {
         if (msgEl) { msgEl.className = 'text-[10px] mt-0.5 text-emerald-700 font-bold'; msgEl.textContent = isMr() ? `✔ गणना केलेले वय: ${age} वर्षे` : `✔ Calculated age: ${age} yrs`; }
         return { ok: true, age, dobISO, dobDisplay: formatted };
       },
-      handleRegister(e) {
+      async handleRegister(e) {
         e.preventDefault();
         const name = document.getElementById('reg-name').value.trim();
         const gender = document.getElementById('reg-gender').value;
@@ -6254,12 +6771,25 @@ Object.assign(App, {
           toast(check.msg, 'error');
           return;
         }
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.checkMobileExistsRemote === 'function') {
+            const existsRemote = await sb.checkMobileExistsRemote(check.mobile || mobile);
+            if (existsRemote) {
+              toast(isMr() ? 'हा मोबाईल नंबर आधीच नोंदणीकृत आहे! कृपया लॉगिन करा.' : 'This mobile number is already registered! Please log in.', 'error');
+              return;
+            }
+          }
+        }
 
         const loginId = check.mobile || ('MM' + String(Date.now()).slice(-6));
         const loginPassword = '123456';
         const refCode = State.pendingRefCode || localStorage.getItem('mm_pending_ref_v1') || '';
+        const uniqueId = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
+          ? 'u_' + crypto.randomUUID()
+          : 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
         const newUser = {
-          id: 'u_' + Date.now(),
+          id: uniqueId,
           loginId,
           loginPassword,
           name, nameEn: name, gender, maritalStatus, age, dob, dobDisplay: dobCheck.dobDisplay,
@@ -6513,7 +7043,7 @@ Object.assign(App, {
       }
 });
 
-</script>
+  </script>
   <script>
 Object.assign(App, {
       /* -------------------------------------------------------------------
@@ -7024,6 +7554,8 @@ Object.assign(App, {
 
       activateBoost() {
         const user = DBService.getUser(State.currentUserId);
+        if (!user) return;
+        user.usage = user.usage && typeof user.usage === 'object' ? { ...user.usage } : { matchesUsed: 0, interestsUsed: 0, viewsUsed: 0, boostsLeft: 0 };
         if (!user.usage.boostsLeft || user.usage.boostsLeft <= 0) {
           toast(isMr() ? 'बूस्ट शिल्लक नाहीत. कृपया ७-दिवस बूस्ट घ्या.' : 'No boosts left. Purchase a 7-Day Boost add-on.', 'warn');
           return;
@@ -7089,7 +7621,7 @@ Object.assign(App, {
       },
 });
 
-</script>
+  </script>
   <script>
 Object.assign(App, {
       /* -------------------------------------------------------------------
@@ -7548,7 +8080,7 @@ Object.assign(App, {
                   : whoLiked.map(u => `
                     <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-cream border border-saffron-500/15">
                       <div class="flex items-center gap-3 min-w-0">
-                        <img src="${esc(getUserPhoto(u))}" alt="" class="w-12 h-12 rounded-xl object-cover object-top shrink-0 ${canSeeLikes ? '' : 'blur-[3px]'}" />
+                        <img src="${esc(getUserPhoto(u))}" alt="" class="w-12 h-12 rounded-xl object-cover object-top shrink-0 ${canSeeLikes ? '' : 'blur-md scale-105 select-none pointer-events-none'}" />
                         <div class="min-w-0">
                           <div class="font-bold text-sm text-brand-900 truncate">${canSeeLikes ? esc(isMr() ? u.name : u.nameEn) : (isMr() ? 'सदस्य (अपग्रेड करा)' : 'Member (Upgrade)')}</div>
                           <div class="text-[11px] text-gray-600 truncate">${u.age} ${isMr() ? 'वर्षे' : 'yrs'} • ${esc(isMr() ? u.city : u.cityEn)}</div>
@@ -7609,7 +8141,7 @@ Object.assign(App, {
                   const sender = DBService.getUser(m.fromId);
                   return `
                     <button onclick="App.navigate('chat')" class="w-full py-2.5 flex items-center gap-3 text-left hover:bg-cream/60 rounded-xl px-1 transition">
-                      <img src="${esc(getUserPhoto(sender))}" alt="" class="w-10 h-10 rounded-full object-cover object-top border border-saffron-400/50 shrink-0" />
+                      <img src="${esc(getUserPhoto(sender))}" alt="" class="w-10 h-10 rounded-full object-cover object-top border border-saffron-400/50 shrink-0${shouldBlurMatchPhoto(me, sender) ? ' blur-sm select-none pointer-events-none' : ''}" />
                       <div class="min-w-0 flex-1">
                         <div class="flex justify-between items-center gap-2">
                           <span class="font-bold text-xs text-brand-900 truncate">${esc(isMr() ? sender?.name : sender?.nameEn)}</span>
@@ -7756,7 +8288,7 @@ Object.assign(App, {
                 : profiles.map(u => `
                   <div class="bg-white rounded-2xl border border-saffron-500/25 shadow-sm overflow-hidden flex flex-col">
                     <div class="relative">
-                      ${profilePhotoHtml(u, 'h-56')}
+                      ${profilePhotoHtml(u, 'h-56', { blur: shouldBlurMatchPhoto(me, u) })}
                       <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/75 via-black/30 to-transparent"></div>
                       <span class="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-saffron-500 text-brand-950 text-[10px] font-extrabold shadow">
                         ${esc(statusLabels[u.maritalStatus] || u.maritalStatus)}
@@ -8073,7 +8605,7 @@ Object.assign(App, {
                       const statusMap = pr.inviteStatus || {};
                       const myStatus = statusMap[me.id] || (pr.partnerJoined ? 'accepted' : 'pending');
                       const partner = DBService.getUser(isHost ? (invitedList[0] || pr.invitedId) : pr.hostId);
-                      const shortId = pr.id.slice(-5).toUpperCase();
+                      const shortId = pr.roomCode || pr.id.slice(-5).toUpperCase();
                       return `
                         <div class="bg-white/10 border border-white/20 rounded-2xl p-3 space-y-2">
                           <div class="flex items-start justify-between gap-2">
@@ -8114,7 +8646,7 @@ Object.assign(App, {
             <h2 class="font-bold text-sm text-brand-900 pt-1">${isMr() ? 'सार्वजनिक समुदाय व्हॉइस रूम्स' : 'Public Community Voice Rooms'}</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               ${rooms.map(r => {
-                const handUp = !!State.raisedHands[r.id];
+                const handUp = !!(State.raisedHands && State.raisedHands[r.id]);
                 return `
                 <div class="bg-white rounded-2xl border ${r.active ? 'border-saffron-500/30' : 'border-gray-200 opacity-75'} p-5 shadow-sm flex flex-col justify-between gap-4">
                   <div class="space-y-2.5">
@@ -8182,8 +8714,10 @@ Object.assign(App, {
         const title = (e.target.title?.value || '').trim() || (partner
           ? `${me.name.split(' ')[0]} ❤️ ${partner.name.split(' ')[0]} — ${isMr() ? 'कायमस्वरूपी खाजगी रूम' : 'Permanent Private Room'}`
           : `${me.name.split(' ')[0]} — ${isMr() ? 'कायमस्वरूपी खाजगी रूम' : 'Permanent Private Room'}`);
+        const newRoomId = 'pr_' + Date.now();
         const room = DBService.addPrivateRoom({
-          id: 'pr_' + Date.now(),
+          id: newRoomId,
+          roomCode: newRoomId.slice(-5).toUpperCase(),
           title,
           hostId: me.id,
           invitedId: partner ? partner.id : '',
@@ -8195,6 +8729,13 @@ Object.assign(App, {
           partnerJoined: false,
           createdAt: new Date().toISOString()
         });
+        // Persist private room to Supabase (works even when Host goes offline later)
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.upsertPrivateRoomRemote === 'function') {
+            sb.upsertPrivateRoomRemote(room).catch(err => console.warn('private_rooms sync skipped:', err?.message || err));
+          }
+        }
         toast(isMr()
           ? `कायमस्वरूपी रूम तयार! पासवर्ड: ${roomPassword}${partner ? ` • ${partner.name} यांना निमंत्रण पाठवले.` : ''}`
           : `Permanent room created! Password: ${roomPassword}${partner ? ` • Invited ${partner.nameEn}.` : ''}`, 'success');
@@ -8210,7 +8751,7 @@ Object.assign(App, {
         if (expTs && Date.now() > expTs) {
           const nextStatus = { ...(pr.inviteStatus || {}), [me.id]: 'expired' };
           DBService.updatePrivateRoom(roomId, { inviteStatus: nextStatus });
-          toast(isMr() ? 'निमंत्रणाची १ मिनिटाची मुदत संपली आहे! कृपया पुन्हा निमंत्रण मागवा.' : 'This 1-minute room invitation has expired. Please request a new invite.', 'error');
+          toast(isMr() ? 'निमंत्रणाची ३ मिनिटांची मुदत संपली आहे! कृपया पुन्हा निमंत्रण मागवा.' : 'This 3-minute room invitation has expired. Please request a new invite.', 'error');
           this.render();
           return;
         }
@@ -8235,28 +8776,40 @@ Object.assign(App, {
           return;
         }
         const isMutual = (u) => (u.likedIds || []).includes(me.id) && (me.likedIds || []).includes(u.id);
+        const crossGenderCheck = (u) => {
+          if (typeof this._isCrossGender === 'function') return this._isCrossGender(u, me);
+          const myG = String(me.gender || '').toLowerCase();
+          const uG = String(u.gender || '').toLowerCase();
+          if (!myG || !uG) return false;
+          return myG !== uG;
+        };
         const mutualUsers = DBService.getUsers()
-          .filter(u => u.id !== me.id)
+          .filter(u => u.id !== me.id && crossGenderCheck(u))
           .sort((a, b) => Number(isMutual(b)) - Number(isMutual(a)));
+        const genderListLabel = me?.gender === 'male'
+          ? (isMr() ? 'वधू यादी (Female Profiles)' : 'Bride List (Female)')
+          : me?.gender === 'female'
+            ? (isMr() ? 'वर यादी (Male Profiles)' : 'Groom List (Male)')
+            : (isMr() ? 'क्रॉस-जेंडर सदस्य यादी' : 'Cross-Gender Members');
         const invitedIds = Array.isArray(pr.invitedIds) ? pr.invitedIds : (pr.invitedId ? [pr.invitedId] : []);
         const statusMap = pr.inviteStatus || {};
         openModal(`
           <div class="p-5 space-y-4">
             <div class="flex items-center justify-between border-b pb-3">
               <div>
-                <h3 class="font-extrabold text-brand-900 text-base">${isMr() ? 'प्रोफाइलला निमंत्रित करा (सर्व सदस्य)' : 'Invite Profile (All Members)'}</h3>
+                <h3 class="font-extrabold text-brand-900 text-base">${isMr() ? `निमंत्रण पाठवा — ${genderListLabel}` : `Invite — ${genderListLabel}`}</h3>
                 <p class="text-[11px] text-gray-500">${esc(pr.title)} • ID: <b class="font-mono">${esc(pr.id.slice(-5).toUpperCase())}</b></p>
               </div>
-              <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
+              <button onclick="App.openPrivateRoom('${pr.id}')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
             </div>
             ${mutualUsers.length === 0
-              ? `<div class="text-xs text-gray-600 p-4 bg-gray-50 rounded-xl text-center">${isMr() ? 'सध्या कोणतेही सदस्य उपलब्ध नाहीत.' : 'No members available yet.'}</div>`
+              ? `<div class="text-xs text-gray-600 p-4 bg-gray-50 rounded-xl text-center">${isMr() ? 'सध्या कोणतेही क्रॉस-जेंडर सदस्य उपलब्ध नाहीत.' : 'No cross-gender members available yet.'}</div>`
               : `<div class="space-y-2 max-h-72 overflow-y-auto">
                   ${mutualUsers.map(u => {
                     const already = invitedIds.includes(u.id);
                     const st = statusMap[u.id] || 'pending';
                     const expTs = Number((pr.inviteExpiresAt || {})[u.id] || 0);
-                    const leftSec = expTs ? Math.max(0, Math.ceil((expTs - Date.now()) / 1000)) : 60;
+                    const leftSec = expTs ? Math.max(0, Math.ceil((expTs - Date.now()) / 1000)) : 180;
                     const isExpired = already && st !== 'accepted' && expTs > 0 && leftSec <= 0;
                     const mut = isMutual(u);
                     return `
@@ -8274,8 +8827,77 @@ Object.assign(App, {
                       </div>`;
                   }).join('')}
                 </div>`}
+            <button type="button" onclick="App.openPrivateRoom('${pr.id}')"
+              class="w-full py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs">${isMr() ? 'रूममध्ये परत जा' : 'Back to Room'}</button>
           </div>
         `);
+      },
+      initInviteRealtimeListener() {
+        if (this._inviteChannel) return;
+        try {
+          if (typeof DBService === 'undefined' || !DBService.isSupabaseActive()) return;
+          const sb = DBService.getSupabase && DBService.getSupabase().getClient ? DBService.getSupabase().getClient() : null;
+          if (!sb) return;
+          this._inviteChannel = sb.channel('mm-room-invites', { config: { broadcast: { self: false } } });
+          this._inviteChannel
+            .on('broadcast', { event: 'private_room_invite' }, ({ payload }) => {
+              if (!payload || !payload.toUserId) return;
+              if (State.role !== 'user' || State.currentUserId !== payload.toUserId) return;
+              const room = payload.room;
+              if (room && room.id) {
+                const list = DBService.getPrivateRooms();
+                const idx = list.findIndex(x => x.id === room.id);
+                if (idx >= 0) {
+                  Object.assign(list[idx], room);
+                } else {
+                  list.unshift(room);
+                }
+                DBService.save();
+              }
+              if (payload.notification) {
+                DBService.addNotification(payload.notification);
+              }
+              if (payload.chatMessage) {
+                DBService.addChatMessage(payload.chatMessage);
+              }
+              toast(
+                isMr()
+                  ? `🎙️ ${payload.fromNameMr || 'सदस्य'} यांनी तुम्हाला खाजगी व्हॉइस रूममध्ये आमंत्रित केले आहे! (Voice Rooms / चॅट पहा)`
+                  : `🎙️ ${payload.fromName || 'Member'} invited you to a Private Voice Room! (Check Voice Rooms / Chat)`,
+                'success'
+              );
+              if (typeof this.render === 'function') this.render();
+            })
+            .on('broadcast', { event: 'private_room_lookup' }, ({ payload }) => {
+              if (!payload || !payload.code || !payload.reqId) return;
+              const reqCode = String(payload.code).trim().replace(/^#/, '').toUpperCase();
+              const reqPwd = String(payload.pwd || '').trim();
+              const match = DBService.getPrivateRooms().find(x => {
+                const rc = String(x.roomCode || '').trim().toUpperCase();
+                const full = String(x.id || '').trim().toUpperCase();
+                const tail = String(x.id || '').slice(-5).toUpperCase();
+                return (rc && rc === reqCode) || full === reqCode || tail === reqCode;
+              });
+              if (!match) return;
+              if (match.password && String(match.password).trim() !== reqPwd) return;
+              if (this._inviteChannel) {
+                this._inviteChannel.send({
+                  type: 'broadcast',
+                  event: 'private_room_lookup_reply',
+                  payload: { reqId: payload.reqId, room: match }
+                });
+              }
+            })
+            .on('broadcast', { event: 'private_room_lookup_reply' }, ({ payload }) => {
+              if (!payload || !payload.reqId || !payload.room) return;
+              const resolver = this._pendingRoomLookups && this._pendingRoomLookups.get(payload.reqId);
+              if (resolver) {
+                this._pendingRoomLookups.delete(payload.reqId);
+                resolver(payload.room);
+              }
+            })
+            .subscribe();
+        } catch (e) {}
       },
       sendPrivateRoomInvite(roomId, userId, stayInRoom = false) {
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
@@ -8286,14 +8908,16 @@ Object.assign(App, {
           toast(isMr() ? 'फक्त रूम मालक निमंत्रण पाठवू शकतो.' : 'Only the Room Owner can send invitations.', 'error');
           return;
         }
+        const expTs = Date.now() + 180000; // 3 minutes validity
         const invitedIds = Array.isArray(pr.invitedIds) ? [...pr.invitedIds] : (pr.invitedId ? [pr.invitedId] : []);
         if (!invitedIds.includes(userId)) invitedIds.push(userId);
         const statusMap = { ...(pr.inviteStatus || {}), [userId]: 'pending' };
-        const inviteExpiresAt = { ...(pr.inviteExpiresAt || {}), [userId]: Date.now() + 60000 };
+        const inviteExpiresAt = { ...(pr.inviteExpiresAt || {}), [userId]: expTs };
+        const shortCode = pr.roomCode || pr.id.slice(-5).toUpperCase();
         const messages = Array.isArray(pr.messages) ? [...pr.messages] : [];
         messages.push({
           from: 'system',
-          text: isMr() ? `${partner.name} यांना रूममध्ये निमंत्रण पाठवले गेले (१ मिनिट वैध).` : `Invitation sent to ${partner.nameEn} (valid for 1 min).`
+          text: isMr() ? `${partner.name} यांना रूममध्ये निमंत्रण पाठवले गेले (३ मिनिटे वैध).` : `Invitation sent to ${partner.nameEn || partner.name} (valid for 3 min).`
         });
         DBService.updatePrivateRoom(roomId, {
           invitedId: pr.invitedId || userId,
@@ -8302,7 +8926,66 @@ Object.assign(App, {
           inviteExpiresAt,
           messages: messages.slice(-25)
         });
-        toast(isMr() ? `${partner.name} यांना निमंत्रण पाठवले! (१ मिनिट वैध)` : `Invitation sent to ${partner.nameEn}! (Valid 1 min)`, 'success');
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.upsertPrivateRoomRemote === 'function') {
+            sb.upsertPrivateRoomRemote({ ...pr, invitedId: pr.invitedId || userId, invitedIds, inviteStatus: statusMap, inviteExpiresAt, roomCode: shortCode, messages: messages.slice(-25) })
+              .catch(err => console.warn('private_rooms invite sync skipped:', err?.message || err));
+          }
+        }
+
+        const titleMr = 'खाजगी व्हॉइस रूम निमंत्रण 🎙️';
+        const titleEn = 'Private Voice Room Invite 🎙️';
+        const msgMr = `${me.name} यांनी तुम्हाला "${pr.title}" (ID: ${shortCode}) खाजगी व्हॉइस रूममध्ये आमंत्रित केले आहे. (३ मिनिटे वैध • Voice Rooms मधून स्वीकारा)`;
+        const msgEn = `${me.nameEn || me.name} invited you to "${pr.title}" (ID: ${shortCode}) private voice room. (Valid 3 min • Accept in Voice Rooms)`;
+
+        const notifPayload = {
+          toUserId: partner.id,
+          toName: partner.nameEn || partner.name,
+          toNameMr: partner.name,
+          fromUserId: me.id,
+          fromName: me.nameEn || me.name,
+          fromNameMr: me.name,
+          type: 'voice_room_invite',
+          roomId: pr.id,
+          titleMr,
+          titleEn,
+          messageMr: msgMr,
+          messageEn: msgEn,
+          channels: { inApp: 'delivered' }
+        };
+        DBService.addNotification(notifPayload);
+
+        const chatMsg = {
+          id: 'msg_inv_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          fromId: me.id,
+          toId: partner.id,
+          text: isMr() ? `🎙️ ${msgMr}` : `🎙️ ${msgEn}`,
+          status: 'sent',
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+        DBService.addChatMessage(chatMsg);
+
+        // Realtime broadcast so the invited user receives it live on another device/tab
+        try {
+          if (typeof this.initInviteRealtimeListener === 'function') this.initInviteRealtimeListener();
+          if (this._inviteChannel) {
+            this._inviteChannel.send({
+              type: 'broadcast',
+              event: 'private_room_invite',
+              payload: {
+                toUserId: partner.id,
+                fromName: me.nameEn || me.name,
+                fromNameMr: me.name,
+                room: { ...pr, invitedIds, inviteStatus: statusMap, inviteExpiresAt, roomCode: shortCode },
+                notification: notifPayload,
+                chatMessage: chatMsg
+              }
+            });
+          }
+        } catch (e) {}
+
+        toast(isMr() ? `${partner.name} यांना चॅट व सूचनांद्वारे निमंत्रण पाठवले! (३ मिनिटे वैध)` : `Invitation sent to ${partner.nameEn || partner.name} via Chat & Notification! (Valid 3 min)`, 'success');
         if (stayInRoom) {
           this.openPrivateRoom(roomId);
         } else {
@@ -8310,18 +8993,105 @@ Object.assign(App, {
         }
         this.render();
       },
-      joinPrivateRoomByPassword(e) {
+      async _verifyRoomPassword(pr, enteredPwd) {
+        const pwd = String(enteredPwd || '').trim();
+        const storedHash = String(pr?.passwordHash || '').trim();
+        const storedPlain = String(pr?.password || '').trim();
+        if (!storedHash && !storedPlain) return true;
+        if (storedHash && storedHash.startsWith('sha256:')) {
+          const sb = typeof DBService !== 'undefined' && DBService.getSupabase ? DBService.getSupabase() : null;
+          if (sb && typeof sb._hashSecret === 'function') {
+            const candidate = await sb._hashSecret(pwd);
+            return candidate === storedHash;
+          }
+          if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mm_pr_v1:' + pwd));
+            const hex = 'sha256:' + Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+            return hex === storedHash;
+          }
+        }
+        return storedPlain === pwd || storedHash === pwd;
+      },
+      _findPrivateRoomByCode(rawCode) {
+        const code = String(rawCode || '').trim().replace(/^#/, '').toUpperCase();
+        if (!code) return null;
+        return DBService.getPrivateRooms().find(x => {
+          const rc = String(x.roomCode || '').trim().toUpperCase();
+          const full = String(x.id || '').trim().toUpperCase();
+          const tail = String(x.id || '').slice(-5).toUpperCase();
+          return (rc && rc === code) || full === code || tail === code;
+        }) || null;
+      },
+      async joinPrivateRoomByPassword(e) {
         e.preventDefault();
-        const code = (e.target.roomCode?.value || '').trim().toUpperCase();
+        const code = (e.target.roomCode?.value || '').trim().replace(/^#/, '').toUpperCase();
         const pwd = (e.target.roomPassword?.value || '').trim();
-        const pr = DBService.getPrivateRooms().find(x =>
-          x.id.toUpperCase() === code || x.id.slice(-5).toUpperCase() === code
-        );
-        if (!pr) {
-          toast(isMr() ? 'हा रूम आयडी सापडला नाही.' : 'Room ID not found.', 'error');
+        if (!code) {
+          toast(isMr() ? 'कृपया रूम आयडी टाका.' : 'Please enter Room ID.', 'warn');
           return;
         }
-        if (pr.password && pr.password !== pwd) {
+        let pr = this._findPrivateRoomByCode(code);
+        // 1) Try persistent Supabase private_rooms table (works even if Host is offline)
+        if (!pr && typeof DBService !== 'undefined' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.findPrivateRoomByCodeRemote === 'function') {
+            try {
+              pr = await sb.findPrivateRoomByCodeRemote(code);
+              if (pr && pr.id) {
+                const list = DBService.getPrivateRooms();
+                const idx = list.findIndex(x => x.id === pr.id);
+                if (idx >= 0) Object.assign(list[idx], pr);
+                else list.unshift(pr);
+                DBService.save();
+              }
+            } catch (lookupErr) {
+              console.warn('private_rooms remote lookup skipped:', lookupErr?.message || lookupErr);
+            }
+          }
+        }
+        // 2) Fallback: cross-device lookup via Supabase Realtime if table isn't migrated yet
+        if (!pr && typeof DBService !== 'undefined' && DBService.isSupabaseActive()) {
+          if (typeof this.initInviteRealtimeListener === 'function') this.initInviteRealtimeListener();
+          if (this._inviteChannel) {
+            toast(isMr() ? 'रूम शोधत आहे...' : 'Looking up room...', 'info');
+            pr = await new Promise((resolve) => {
+              const reqId = 'lk_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+              if (!this._pendingRoomLookups) this._pendingRoomLookups = new Map();
+              const timer = setTimeout(() => {
+                this._pendingRoomLookups.delete(reqId);
+                resolve(null);
+              }, 2500);
+              this._pendingRoomLookups.set(reqId, (room) => {
+                clearTimeout(timer);
+                resolve(room);
+              });
+              try {
+                this._inviteChannel.send({
+                  type: 'broadcast',
+                  event: 'private_room_lookup',
+                  payload: { reqId, code, pwd }
+                });
+              } catch (err) {
+                clearTimeout(timer);
+                this._pendingRoomLookups.delete(reqId);
+                resolve(null);
+              }
+            });
+            if (pr && pr.id) {
+              const list = DBService.getPrivateRooms();
+              const idx = list.findIndex(x => x.id === pr.id);
+              if (idx >= 0) Object.assign(list[idx], pr);
+              else list.unshift(pr);
+              DBService.save();
+            }
+          }
+        }
+        if (!pr) {
+          toast(isMr() ? 'हा रूम आयडी सापडला नाही (किंवा Host ऑनलाइन नाही).' : 'Room ID not found (or Host is offline).', 'error');
+          return;
+        }
+        const pwdOk = await this._verifyRoomPassword(pr, pwd);
+        if (!pwdOk) {
           toast(isMr() ? 'रूम पासवर्ड चुकीचा आहे.' : 'Incorrect room password.', 'error');
           return;
         }
@@ -8358,16 +9128,26 @@ Object.assign(App, {
           </div>
         `);
       },
-      verifyPrivateRoomPassword(e, roomId) {
+      async verifyPrivateRoomPassword(e, roomId) {
         e.preventDefault();
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
         if (!pr) return;
         const pwd = (e.target.password?.value || '').trim();
-        if (pr.password && pr.password !== pwd) {
+        const pwdOk = await this._verifyRoomPassword(pr, pwd);
+        if (!pwdOk) {
           toast(isMr() ? 'रूम पासवर्ड चुकीचा आहे.' : 'Incorrect room password.', 'error');
           return;
         }
-        this.acceptPrivateRoomInvite(roomId);
+        const me = DBService.getUser(State.currentUserId);
+        if (me && me.id !== pr.hostId) {
+          const statusMap = { ...(pr.inviteStatus || {}), [me.id]: 'accepted' };
+          const invitedIds = Array.isArray(pr.invitedIds) ? [...pr.invitedIds] : (pr.invitedId ? [pr.invitedId] : []);
+          if (!invitedIds.includes(me.id)) invitedIds.push(me.id);
+          DBService.updatePrivateRoom(pr.id, { invitedIds, inviteStatus: statusMap, partnerJoined: true });
+        }
+        toast(isMr() ? 'पासवर्ड पडताळला! खाजगी रूममध्ये स्वागत आहे.' : 'Password verified! Entering private room.', 'success');
+        this.render();
+        this.openPrivateRoom(pr.id);
       },
       openPrivateRoom(roomId) {
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
@@ -8382,7 +9162,7 @@ Object.assign(App, {
         const host = DBService.getUser(pr.hostId);
         const partner = DBService.getUser(pr.invitedId);
         const seatedCount = pr.partnerJoined ? 2 : 1;
-        const shortId = pr.id.slice(-5).toUpperCase();
+        const shortId = pr.roomCode || pr.id.slice(-5).toUpperCase();
         const invitedIds = Array.isArray(pr.invitedIds) ? pr.invitedIds : (pr.invitedId ? [pr.invitedId] : []);
         const ownerMutualUsers = isHost
           ? DBService.getUsers()
@@ -8448,7 +9228,7 @@ Object.assign(App, {
 
               <!-- Chair 2 (Invited Partner / Click empty seat to send invite link) -->
               <div class="flex flex-col items-center gap-2 w-1/2 ${!pr.partnerJoined ? 'cursor-pointer group' : ''}"
-                ${!pr.partnerJoined ? `onclick="App.openPrivateSeatInviteModal('${pr.id}')" title="${isMr() ? 'निमंत्रण लिंक पाठवण्यासाठी क्लिक करा' : 'Click to send invite link'}"` : ''}>
+                ${!pr.partnerJoined ? `onclick="App.openPrivateSeatInviteModal('${pr.id}')" title="${isMr() ? 'क्रॉस-जेंडर सदस्याला निमंत्रण पाठवण्यासाठी क्लिक करा' : 'Click to invite a cross-gender member'}"` : ''}>
                 <div class="relative">
                   ${pr.partnerJoined ? `<div class="absolute -inset-2 rounded-full border-2 border-emerald-400/60 animate-ping"></div>` : ''}
                   <div id="priv-seat-dp-${pr.id}-2" data-seat-user-id="${esc(partner?.id || '')}" class="relative w-24 h-24 rounded-full p-1 transition ${pr.partnerJoined ? 'bg-gradient-to-tr from-emerald-400 to-teal-300 shadow-[0_0_25px_rgba(52,211,153,0.4)]' : 'border-2 border-dashed border-saffron-300/60 bg-white/5 group-hover:border-saffron-400 group-hover:bg-saffron-500/15'} overflow-hidden">
@@ -8469,19 +9249,27 @@ Object.assign(App, {
               </div>
             </div>
 
-            <!-- Live In-Room Chat Feed (Yo style) -->
-            <div id="priv-room-feed-${pr.id}" class="mx-3 sm:mx-4 mb-2 rounded-2xl bg-black/30 border border-white/10 p-2.5 sm:p-3 space-y-1.5 flex-1 min-h-[100px] max-h-40 sm:max-h-36 overflow-y-auto hide-scrollbar text-xs">
-              ${msgs.map(m => m.from === 'system'
-                ? `<div class="text-[10px] text-saffron-300 bg-saffron-500/10 rounded-lg px-2 py-1"><i class="fa-solid fa-shield-halved mr-1"></i>${esc(m.text)}</div>`
-                : `<div><span class="font-bold text-saffron-400">${esc(this._resolveRoomSenderName(m))}:</span> <span class="text-white/95">${esc(m.text).replace(/(@[\p{L}\p{N}_.-]+(?:\s+[\p{L}\p{N}_.-]+)?)/gu, '<span class="px-1 rounded bg-saffron-500/30 text-saffron-200 font-bold">$1</span>')}</span></div>`
-              ).join('')}
+            <!-- Live In-Room Chat Feed (WhatsApp Style) -->
+            <div id="priv-room-feed-${pr.id}" class="glass-card mx-3 sm:mx-4 mb-2 p-2.5 sm:p-3 space-y-2 flex-1 min-h-[120px] max-h-48 sm:max-h-44 overflow-y-auto hide-scrollbar text-xs">
+              ${msgs.map(m => this._buildPrivateChatBubbleHtml(m, State.currentUserId)).join('')}
             </div>
 
-            <!-- Quick Reaction Emoji Bar -->
+            <!-- Quick Animated Icebreaker Reactions Bar -->
             <div class="px-4 pb-2 flex items-center justify-between gap-2">
-              <div class="flex gap-1.5">
-                ${['❤️', '🙏', '🌹', '👏', '😊'].map(em => `
-                  <button onclick="App.sendPrivateRoomEmoji('${pr.id}','${em}')" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/25 text-base transition active:scale-90">${em}</button>
+              <div class="flex gap-1.5 overflow-x-auto hide-scrollbar py-0.5">
+                ${[
+                  ['🙏', isMr() ? 'नमस्कार' : 'Hi'],
+                  ['😊', isMr() ? 'हसू' : 'Smile'],
+                  ['❤️', isMr() ? 'आवडले' : 'Like'],
+                  ['👏', isMr() ? 'टाळ्या' : 'Clap'],
+                  ['😂', isMr() ? 'मस्त' : 'Haha'],
+                  ['🌹', isMr() ? 'गुलाब' : 'Rose'],
+                  ['☕', isMr() ? 'चहा' : 'Chai']
+                ].map(([em, lbl]) => `
+                  <button type="button" onclick="App.sendPrivateRoomEmoji('${pr.id}','${em}')" class="reaction-pill-btn shrink-0 px-2.5 py-1 rounded-full bg-white/12 hover:bg-saffron-500/30 border border-white/15 text-xs text-white flex items-center gap-1" title="${lbl}">
+                    <span class="text-sm leading-none">${em}</span>
+                    <span class="text-[10px] font-semibold hidden sm:inline">${lbl}</span>
+                  </button>
                 `).join('')}
               </div>
               <button onclick="DBService.updatePrivateRoom('${pr.id}',{partnerJoined:!${pr.partnerJoined}}); App.render(); App.openPrivateRoom('${pr.id}');"
@@ -8510,52 +9298,37 @@ Object.assign(App, {
             </div>
           </div>
         `);
+        setTimeout(() => {
+          const feed = document.getElementById('priv-room-feed-' + pr.id);
+          if (feed) feed.scrollTop = feed.scrollHeight;
+        }, 20);
+      },
+      _buildPrivateChatBubbleHtml(m, myId) {
+        if (!m) return '';
+        if (m.from === 'system') {
+          return `<div class="flex justify-center"><div class="max-w-[90%] text-[10px] text-saffron-200/95 bg-black/40 border border-saffron-400/20 rounded-full px-3 py-1 text-center"><i class="fa-solid fa-shield-halved mr-1 text-saffron-400"></i>${esc(m.text)}</div></div>`;
+        }
+        const activeSender = this._getActiveVoiceRoomSender();
+        const isMe = m.from === myId || m.from === activeSender.id;
+        const senderName = this._resolveRoomSenderName(m);
+        const timeStr = m.time || '';
+        const textHtml = this._formatRoomMsgHtml(m.text || '');
+        const isOnlyEmoji = /^[\p{Extended_Pictographic}\uFE0F\u200D\s]{1,8}$/u.test(String(m.text || '').trim());
+        return `
+          <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+            <div class="relative max-w-[82%] px-3 py-1.5 shadow-sm ${isMe ? 'bg-[#005c4b]/95 text-white rounded-2xl rounded-tr-sm border border-emerald-400/20' : 'bg-[#202c33]/95 text-white rounded-2xl rounded-tl-sm border border-white/10'}">
+              ${!isMe ? `<div class="text-[10px] font-bold text-saffron-300 leading-tight mb-0.5">${esc(senderName)}</div>` : ''}
+              <div class="${isOnlyEmoji ? 'text-2xl leading-snug text-center py-0.5' : 'text-[12px] leading-relaxed break-words'}">${textHtml}</div>
+              <div class="mt-0.5 flex items-center justify-end gap-1 text-[9px] text-white/65 leading-none">
+                ${timeStr ? `<span>${esc(timeStr)}</span>` : ''}
+                ${isMe ? `<span class="text-sky-300 font-bold" title="Sent">✓✓</span>` : ''}
+              </div>
+            </div>
+          </div>`;
       },
       openPrivateSeatInviteModal(roomId) {
-        const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
-        if (!pr) return;
-        const base = (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin !== 'null')
-          ? (window.location.origin + window.location.pathname)
-          : 'https://marathimilan.in/';
-        const expTs = Date.now() + 60000;
-        const roomName = pr.title || pr.name || 'Personal 2-Seat Room';
-        const shortCode = pr.roomCode || pr.id.slice(-5).toUpperCase();
-        const inviteUrl = `${base}?privateRoom=${encodeURIComponent(shortCode)}&exp=${expTs}`;
-        const msg = isMr()
-          ? `नमस्कार! मराठी मिलनवरील माझ्या खाजगी 2-सीट व्हॉइस रूममध्ये सामील व्हा (⏱ ही लिंक फक्त १ मिनिट वैध आहे):\nरूम: ${roomName}\nRoom ID: ${shortCode}\nलिंक: ${inviteUrl}`
-          : `Hello! Join my private 2-seat Voice Room on Marathi Milan (⏱ valid for 1 minute only):\nRoom: ${roomName}\nRoom ID: ${shortCode}\nLink: ${inviteUrl}`;
-        const waUrl = `https://wa.me/?text=${encodeURIComponent(msg)}`;
-        openModal(`
-          <div class="p-5 space-y-4">
-            <div class="flex items-center justify-between border-b pb-3">
-              <div>
-                <h3 class="font-extrabold text-brand-900 text-base"><i class="fa-solid fa-paper-plane text-saffron-600 mr-1.5"></i>${isMr() ? 'रिकाम्या सीटसाठी आमंत्रण लिंक' : 'Send Invite Link (Seat 2)'}</h3>
-                <p class="text-[11px] text-gray-500">${esc(roomName)} • ID: <span class="font-mono font-bold">${esc(shortCode)}</span></p>
-              </div>
-              <button onclick="App.openPrivateRoom('${pr.id}')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <div class="rounded-xl bg-cream border border-saffron-500/30 p-3 space-y-2">
-              <div class="text-[11px] font-bold text-brand-900">${isMr() ? 'निमंत्रण लिंक (Invite Link)' : 'Invite Link'}</div>
-              <input readonly value="${esc(inviteUrl)}" class="w-full px-3 py-2 rounded-lg border bg-white text-[11px] font-mono text-gray-700" onclick="this.select()" />
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="navigator.clipboard?.writeText('${esc(inviteUrl)}'); toast('${isMr() ? 'आमंत्रण लिंक कॉपी केली!' : 'Invite link copied!'}','success');"
-                  class="py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-bold text-xs flex items-center justify-center gap-1.5">
-                  <i class="fa-solid fa-copy"></i>${isMr() ? 'लिंक कॉपी' : 'Copy Link'}
-                </button>
-                <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
-                  class="py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe57] text-white font-bold text-xs flex items-center justify-center gap-1.5">
-                  <i class="fa-brands fa-whatsapp text-sm"></i>${isMr() ? 'WhatsApp शेअर' : 'WhatsApp'}
-                </a>
-              </div>
-            </div>
-            <button type="button" onclick="App.openInviteMutualModal('${pr.id}')"
-              class="w-full py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow">
-              <i class="fa-solid fa-user-plus"></i>${isMr() ? 'कोणत्याही सदस्याला अ‍ॅपमधून निमंत्रण पाठवा' : 'Invite Any Member In-App'}
-            </button>
-            <button type="button" onclick="App.openPrivateRoom('${pr.id}')"
-              class="w-full py-2 rounded-xl bg-gray-100 text-gray-700 font-bold text-xs">${isMr() ? 'रूममध्ये परत जा' : 'Back to Room'}</button>
-          </div>
-        `);
+        // Invite link & WhatsApp sharing removed — show only cross-gender member list
+        this.openInviteMutualModal(roomId);
       },
       exitPrivateRoom(roomId) {
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
@@ -8575,12 +9348,103 @@ Object.assign(App, {
           Object.keys(nextSeats).forEach(k => {
             if (nextSeats[k] && nextSeats[k].userId === me.id) delete nextSeats[k];
           });
-          DBService.updateVoiceRoom(roomId, { activeSeats: nextSeats });
+          const nextReqs = (Array.isArray(r.seatRequests) ? r.seatRequests : []).filter(req => req && req.userId !== me.id);
+          DBService.updateVoiceRoom(roomId, { activeSeats: nextSeats, seatRequests: nextReqs, speakerRequests: nextReqs.length });
         }
         if (State.pubRoomSeated) State.pubRoomSeated[roomId] = false;
+        State.minimizedVoiceRoom = null;
+        this.renderVoiceMiniBar();
         if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.leaveRoom();
         closeModal();
         this.render();
+      },
+      minimizePublicVoiceRoom(roomId, canSpeak = true) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r) return;
+        State.minimizedVoiceRoom = { roomId, canSpeak: !!canSpeak };
+        closeModal();
+        this.renderVoiceMiniBar();
+        toast(isMr() ? 'व्हॉइस रूम लहान केला आहे — ऑडिओ सुरू राहील.' : 'Voice room minimized — audio stays live.', 'info');
+      },
+      restorePublicVoiceRoom() {
+        const min = State.minimizedVoiceRoom;
+        if (!min || !min.roomId) return;
+        State.minimizedVoiceRoom = null;
+        this.renderVoiceMiniBar();
+        this.openPublicVoiceRoom(min.roomId, min.canSpeak);
+      },
+      toggleMiniBarMute() {
+        const min = State.minimizedVoiceRoom;
+        if (!min || !min.roomId) return;
+        if (!min.canSpeak) {
+          toast(isMr() ? 'बोलण्यासाठी Silver+ प्लॅन आवश्यक.' : 'Upgrade to Silver+ to speak.', 'warn');
+          return;
+        }
+        State.pubRoomMuted = State.pubRoomMuted || {};
+        State.pubRoomMuted[min.roomId] = !State.pubRoomMuted[min.roomId];
+        if (typeof WebRTCAudio !== 'undefined') {
+          WebRTCAudio.setMuted(!!State.pubRoomMuted[min.roomId]);
+        }
+        this.renderVoiceMiniBar();
+      },
+      renderVoiceMiniBar() {
+        const bar = document.getElementById('voice-mini-bar');
+        if (!bar) return;
+        const min = State.minimizedVoiceRoom;
+        if (!min || !min.roomId) {
+          bar.classList.add('hidden');
+          bar.innerHTML = '';
+          return;
+        }
+        const r = DBService.getVoiceRooms().find(x => x.id === min.roomId);
+        if (!r) {
+          State.minimizedVoiceRoom = null;
+          bar.classList.add('hidden');
+          bar.innerHTML = '';
+          return;
+        }
+        const isMuted = !!(State.pubRoomMuted && State.pubRoomMuted[r.id]);
+        const rtc = (typeof WebRTCAudio !== 'undefined' && WebRTCAudio.getStatus) ? WebRTCAudio.getStatus() : { joined: false, mode: 'idle', peersCount: 0 };
+        const subText = rtc.joined
+          ? (rtc.mode === 'p2p'
+              ? (isMr() ? `लाइव्ह ऑडिओ • ${rtc.peersCount} कनेक्ट` : `Live Audio • ${rtc.peersCount} peers`)
+              : (isMr() ? 'माइक सुरू (Local)' : 'Mic Active (Local)'))
+          : (min.canSpeak
+              ? (isMr() ? 'रूम सुरू आहे (श्रोता)' : 'In room (Listener)')
+              : (isMr() ? 'श्रोता मोड' : 'Listen Only'));
+        bar.innerHTML = `
+          <div class="rounded-2xl shadow-2xl border border-saffron-400/40 text-white px-3 py-2.5 flex items-center gap-2.5 backdrop-blur-md"
+               style="background: linear-gradient(135deg, rgba(143,29,61,0.97) 0%, rgba(59,10,34,0.97) 60%, rgba(22,9,27,0.97) 100%);">
+            <button type="button" onclick="App.restorePublicVoiceRoom()" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-saffron-400 to-brand-600 flex items-center justify-center shrink-0 relative shadow">
+                <i class="fa-solid fa-microphone-lines text-brand-950 text-xs"></i>
+                <span class="w-2.5 h-2.5 rounded-full ${rtc.joined ? 'bg-emerald-400 live-dot' : 'bg-saffron-300'} border-2 border-[#3b0a22] absolute -top-1 -right-1"></span>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold truncate">${esc(isMr() ? r.titleMr : r.titleEn)}</div>
+                <div class="text-[10px] text-emerald-300 font-semibold truncate">${esc(subText)}</div>
+              </div>
+            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="App.toggleMiniBarMute()"
+                class="w-8 h-8 rounded-full flex items-center justify-center shadow transition ${isMuted || !min.canSpeak ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-emerald-500 hover:bg-emerald-400 text-white'}"
+                title="${isMuted ? (isMr() ? 'अनम्यूट करा' : 'Unmute') : (isMr() ? 'म्यूट करा' : 'Mute')}">
+                <i class="fa-solid ${isMuted || !min.canSpeak ? 'fa-microphone-slash' : 'fa-microphone'} text-xs"></i>
+              </button>
+              <button type="button" onclick="App.restorePublicVoiceRoom()"
+                class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition"
+                title="${isMr() ? 'रूम मोठा करा (Restore)' : 'Expand Room'}">
+                <i class="fa-solid fa-up-right-and-down-left-from-center text-[11px]"></i>
+              </button>
+              <button type="button" onclick="App.exitPublicVoiceRoom('${r.id}')"
+                class="w-8 h-8 rounded-full bg-white/10 hover:bg-rose-700 text-white flex items-center justify-center transition"
+                title="${isMr() ? 'रूममधून बाहेर पडा' : 'Leave Room'}">
+                <i class="fa-solid fa-xmark text-xs"></i>
+              </button>
+            </div>
+          </div>
+        `;
+        bar.classList.remove('hidden');
       },
       showPrivateSeatDpEmoji(roomId, emoji, userId = '') {
         const stage = document.getElementById('priv-room-stage-' + roomId);
@@ -8607,14 +9471,16 @@ Object.assign(App, {
         const senderInfo = this._getActiveVoiceRoomSender();
         const sender = senderInfo.name;
         const messages = Array.isArray(pr.messages) ? [...pr.messages] : [];
-        messages.push({ from: senderInfo.id, sender, text });
+        const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        const newMsg = { from: senderInfo.id, sender, text, time: timeStr };
+        messages.push(newMsg);
         DBService.updatePrivateRoom(roomId, { messages: messages.slice(-25) });
         e.target.reset();
         const feed = document.getElementById('priv-room-feed-' + roomId);
         if (feed) {
-          const row = document.createElement('div');
-          row.innerHTML = `<span class="font-bold text-saffron-400">${esc(sender)}:</span> <span class="text-white/95">${this._formatRoomMsgHtml(text)}</span>`;
-          feed.appendChild(row);
+          const wrap = document.createElement('div');
+          wrap.innerHTML = this._buildPrivateChatBubbleHtml(newMsg, State.currentUserId);
+          while (wrap.firstChild) feed.appendChild(wrap.firstChild);
           while (feed.children.length > 25) feed.removeChild(feed.firstChild);
           feed.scrollTop = feed.scrollHeight;
           return;
@@ -8627,23 +9493,20 @@ Object.assign(App, {
         const senderInfo = this._getActiveVoiceRoomSender();
         const sender = senderInfo.name;
         const messages = Array.isArray(pr.messages) ? [...pr.messages] : [];
-        messages.push({ from: senderInfo.id, sender, text: emoji });
+        const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        const newMsg = { from: senderInfo.id, sender, text: emoji, time: timeStr };
+        messages.push(newMsg);
         DBService.updatePrivateRoom(roomId, { messages: messages.slice(-25) });
         this.showPrivateSeatDpEmoji(roomId, emoji, senderInfo.id);
         const stage = document.getElementById('priv-room-stage-' + roomId);
         if (stage) {
-          const el = document.createElement('span');
-          el.className = 'float-reaction';
-          el.textContent = emoji;
-          el.style.left = (15 + Math.random() * 70) + '%';
-          stage.appendChild(el);
-          setTimeout(() => el.remove(), 1350);
+          this.spawnReactionBurstOnStage(stage, emoji, 3);
         }
         const feed = document.getElementById('priv-room-feed-' + roomId);
         if (feed) {
-          const row = document.createElement('div');
-          row.innerHTML = `<span class="font-bold text-saffron-400">${esc(sender)}:</span> <span class="text-white/95">${esc(emoji)}</span>`;
-          feed.appendChild(row);
+          const wrap = document.createElement('div');
+          wrap.innerHTML = this._buildPrivateChatBubbleHtml(newMsg, State.currentUserId);
+          while (wrap.firstChild) feed.appendChild(wrap.firstChild);
           while (feed.children.length > 25) feed.removeChild(feed.firstChild);
           feed.scrollTop = feed.scrollHeight;
           return;
@@ -8658,6 +9521,68 @@ Object.assign(App, {
         }
         this.openPublicVoiceRoom(roomId || DBService.getVoiceRooms()[0]?.id, canSpeak);
       },
+      _ensurePublicRoomRealtime(roomId) {
+        if (!roomId) return null;
+        if (!this._pubRoomChannels) this._pubRoomChannels = new Map();
+        if (this._pubRoomChannels.has(roomId)) return this._pubRoomChannels.get(roomId);
+        try {
+          if (typeof DBService === 'undefined' || !DBService.isSupabaseActive()) return null;
+          const sb = DBService.getSupabase && DBService.getSupabase().getClient ? DBService.getSupabase().getClient() : null;
+          if (!sb) return null;
+          const ch = sb.channel('mm-pub-room-' + roomId, { config: { broadcast: { self: false } } });
+          ch
+            .on('broadcast', { event: 'room_sync' }, ({ payload }) => {
+              if (!payload || payload.roomId !== roomId) return;
+              const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+              if (!r) return;
+              const patch = {};
+              if (payload.activeSeats && typeof payload.activeSeats === 'object') patch.activeSeats = payload.activeSeats;
+              if (Array.isArray(payload.seatRequests)) {
+                patch.seatRequests = payload.seatRequests;
+                patch.speakerRequests = payload.seatRequests.length;
+              }
+              if (Array.isArray(payload.messages)) patch.messages = payload.messages.slice(-30);
+              if (Object.keys(patch).length) {
+                DBService.updateVoiceRoom(roomId, patch);
+                if (document.getElementById('pub-room-stage-' + roomId)) {
+                  const canSpeak = DBService.getPlan(DBService.getUser(State.currentUserId)?.planId)?.features?.voiceRooms === 'speak';
+                  this.openPublicVoiceRoom(roomId, !!canSpeak);
+                }
+              }
+            })
+            .on('broadcast', { event: 'room_emoji' }, ({ payload }) => {
+              if (!payload || payload.roomId !== roomId || !payload.emoji) return;
+              if (document.getElementById('pub-room-stage-' + roomId)) {
+                this.spawnFloatingReaction(roomId, payload.emoji);
+                if (payload.seatNo || payload.userId) {
+                  this.showSeatDpEmoji(roomId, payload.emoji, payload.userId || '', payload.seatNo || null);
+                }
+              }
+            })
+            .subscribe();
+          this._pubRoomChannels.set(roomId, ch);
+          return ch;
+        } catch (e) {
+          return null;
+        }
+      },
+      _broadcastPublicRoomSync(roomId) {
+        try {
+          const ch = this._ensurePublicRoomRealtime(roomId);
+          const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+          if (!ch || !r) return;
+          ch.send({
+            type: 'broadcast',
+            event: 'room_sync',
+            payload: {
+              roomId,
+              activeSeats: r.activeSeats || {},
+              seatRequests: Array.isArray(r.seatRequests) ? r.seatRequests : [],
+              messages: Array.isArray(r.messages) ? r.messages.slice(-30) : []
+            }
+          });
+        } catch (e) {}
+      },
       openPublicVoiceRoom(roomId, canSpeak = true) {
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
         if (!r) return;
@@ -8666,6 +9591,9 @@ Object.assign(App, {
           toast(isMr() ? 'तुम्हाला या रूममधून कायमचे ब्लॉक (Ban) करण्यात आले आहे.' : 'You have been permanently banned from this room.', 'error');
           return;
         }
+        this._ensurePublicRoomRealtime(roomId);
+        State.minimizedVoiceRoom = null;
+        this.renderVoiceMiniBar();
         const me = DBService.getUser(State.currentUserId);
         const users = DBService.getUsers();
         State.pubRoomMuted = State.pubRoomMuted ?? {};
@@ -8751,7 +9679,8 @@ Object.assign(App, {
                   class="w-8 h-8 rounded-full bg-[#25D366]/90 hover:bg-[#25D366] text-white flex items-center justify-center shadow" title="${isMr() ? 'WhatsApp आमंत्रण' : 'Invite on WhatsApp'}">
                   <i class="fa-brands fa-whatsapp text-sm"></i>
                 </a>
-                <button onclick="App.exitPublicVoiceRoom('${r.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}"><i class="fa-solid fa-chevron-down text-xs"></i></button>
+                <button type="button" onclick="App.minimizePublicVoiceRoom('${r.id}', ${canSpeak})" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center" title="${isMr() ? 'लहान करा (Minimize)' : 'Minimize Room'}"><i class="fa-solid fa-minus text-xs"></i></button>
+                <button onclick="App.exitPublicVoiceRoom('${r.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-rose-700" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}"><i class="fa-solid fa-xmark text-xs"></i></button>
               </div>
             </div>
 
@@ -8865,7 +9794,7 @@ Object.assign(App, {
               const seatedIds = new Set(seats.map(s => s.userId).filter(Boolean));
               const audience = users.filter(u => !seatedIds.has(u.id) && !!u.online && !(Array.isArray(r.bannedIds) && r.bannedIds.includes(u.id)));
               return `
-                <div class="mx-3 sm:mx-4 mb-2 px-3 py-1.5 rounded-xl bg-black/25 border border-white/10 flex items-center justify-between gap-2 text-[10px]">
+                <div class="glass-card mx-3 sm:mx-4 mb-2 px-3 py-1.5 flex items-center justify-between gap-2 text-[10px]">
                   <div class="flex items-center gap-2 min-w-0">
                     <span class="text-rose-200 font-bold shrink-0"><i class="fa-solid fa-headphones mr-1 text-emerald-300"></i>${isMr() ? `ऑडियन्स (${audience.length})` : `Audience (${audience.length})`}</span>
                     <div class="flex -space-x-1.5 overflow-hidden">
@@ -8879,7 +9808,7 @@ Object.assign(App, {
             })()}
 
             <!-- Live In-Room Chat Feed -->
-            <div id="pub-room-feed-${r.id}" class="mx-3 sm:mx-4 mb-2 rounded-2xl bg-black/30 border border-white/10 p-2.5 sm:p-3 space-y-1.5 flex-1 min-h-[110px] max-h-40 sm:max-h-36 overflow-y-auto text-xs">
+            <div id="pub-room-feed-${r.id}" class="glass-card mx-3 sm:mx-4 mb-2 p-2.5 sm:p-3 space-y-1.5 flex-1 min-h-[110px] max-h-40 sm:max-h-36 overflow-y-auto text-xs">
               ${msgs.map(m => m.from === 'system'
                 ? `<div class="text-[10px] text-saffron-300 bg-saffron-500/10 rounded-lg px-2 py-1"><i class="fa-solid fa-shield-halved mr-1"></i>${esc(m.text)}</div>`
                 : `<div><span class="font-bold text-saffron-400">${esc(this._resolveRoomSenderName(m))}:</span> <span class="text-white/95">${esc(m.text).replace(/(@[\p{L}\p{N}_.-]+(?:\s+[\p{L}\p{N}_.-]+)?)/gu, '<span class="px-1 rounded bg-saffron-500/30 text-saffron-200 font-bold">$1</span>')}</span></div>`
@@ -8907,6 +9836,11 @@ Object.assign(App, {
             <!-- Quick Yo-Style Appreciation Gifts & Raise Hand -->
             <div class="px-4 pb-2 flex items-center justify-between gap-2">
               <div class="flex gap-1.5 overflow-x-auto hide-scrollbar">
+                <button type="button" onclick="App.toggleYoEmojiTray('${r.id}')"
+                  class="shrink-0 px-2.5 py-1 rounded-full bg-saffron-500/25 hover:bg-saffron-500/45 border border-saffron-400/50 text-[11px] font-bold text-saffron-200 flex items-center gap-1 transition active:scale-90"
+                  title="${isMr() ? 'सर्व इमोशन व स्मायली' : 'All Emotions & Smileys'}">
+                  <span>😊</span><span class="text-[9px]">${isMr() ? 'इमोजी' : 'Emotions'}</span>
+                </button>
                 ${[
                   { em: '🙏', labelMr: 'नमस्कार', labelEn: 'Namaskar' },
                   { em: '👏', labelMr: 'टाळ्या', labelEn: 'Clap' },
@@ -8924,10 +9858,81 @@ Object.assign(App, {
               </button>
             </div>
 
+            <!-- Yo Voice Chat Full Emotion & Smiley Tray (collapsible) -->
+            <div id="yo-emoji-tray-${r.id}" class="glass-card hidden mx-3 sm:mx-4 mb-2 p-2.5 max-h-48 overflow-y-auto space-y-2">
+              <div class="flex items-center justify-between text-[10px] font-bold text-saffron-300 px-1">
+                <span><i class="fa-solid fa-face-smile mr-1"></i>${isMr() ? 'Yo व्हॉइस रूम — इमोशन व स्मायली' : 'Yo Voice Room — Emotions & Smileys'}</span>
+                <button type="button" onclick="App.toggleYoEmojiTray('${r.id}')" class="w-5 h-5 rounded-full bg-white/10 hover:bg-white/25 flex items-center justify-center text-white"><i class="fa-solid fa-xmark text-[10px]"></i></button>
+              </div>
+              ${[
+                {
+                  titleMr: 'स्मायली व भावना', titleEn: 'Smileys & Emotions',
+                  items: [
+                    ['😀','आनंद'],['😄','हसरा'],['😁','मोठे हसू'],['😂','खूप हसू'],['🤣','हास्यकल्लोळ'],
+                    ['😊','छान'],['😍','आवडले'],['🥰','प्रेमळ'],['😘','फ्लाइंग किस'],['😎','कूल'],
+                    ['🤩','वाव'],['🤗','मिठी'],['😋','मस्त'],['😜','मजाक'],['🤔','विचार'],
+                    ['🙄','उदास नाही'],['😴','झोप'],['🥳','सेलिब्रेशन'],['🥺','भावनिक'],['😢','वाईट वाटले'],
+                    ['😭','रडू'],['😱','आश्चर्य'],['🤯','धमाल'],['😡','राग'],['😇','निरागस']
+                  ]
+                },
+                {
+                  titleMr: 'प्रतिक्रिया व हावभाव', titleEn: 'Reactions & Gestures',
+                  items: [
+                    ['👍','छान'],['👎','नाही'],['👏','टाळ्या'],['🙌','वावा'],['🤝','स्वागत'],
+                    ['🙏','नमस्कार'],['❤️','हृदय'],['💖','स्पेशल'],['💕','प्रेम'],['💯','१००%'],
+                    ['🔥','सुपर'],['✨','चमक'],['⭐','स्टार'],['🎉','पार्टी'],['🎊','उत्सव'],
+                    ['💃','डान्स'],['🕺','नाच'],['🫡','सॅल्यूट'],['🫶','सपोर्ट'],['🤞','शुभेच्छा'],
+                    ['✌️','विजय']
+                  ]
+                },
+                {
+                  titleMr: 'भेटवस्तू व व्हायब्स', titleEn: 'Gifts & Vibes',
+                  items: [
+                    ['🌹','गुलाब'],['💐','बुके'],['🌷','फूल'],['☕','चहा'],['🍵','कॉफी'],
+                    ['🎂','केक'],['🍫','चॉकलेट'],['👑','मुकुट'],['💎','डायमंड'],['🏆','ट्रॉफी'],
+                    ['🎵','संगीत'],['🎤','गाणे']
+                  ]
+                }
+              ].map(cat => `
+                <div>
+                  <div class="text-[9px] uppercase tracking-wide text-rose-200/75 font-bold px-1 mb-1">${isMr() ? cat.titleMr : cat.titleEn}</div>
+                  <div class="grid grid-cols-7 sm:grid-cols-9 gap-1">
+                    ${cat.items.map(([em, lbl]) => `
+                      <button type="button" onclick="App.sendYoEmoji('${r.id}','${em}','${lbl}',${canSpeak})"
+                        class="h-8 rounded-lg bg-white/10 hover:bg-saffron-500/35 active:scale-90 flex items-center justify-center text-base transition"
+                        title="${lbl}">${em}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- 1-Tap Animated Icebreaker Reactions Strip -->
+            <div class="px-3 sm:px-4 pt-2 pb-1 bg-black/30 border-t border-white/10 flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
+              ${[
+                ['🙏', isMr() ? 'नमस्कार' : 'Namaskar'],
+                ['😊', isMr() ? 'हसू' : 'Smile'],
+                ['👏', isMr() ? 'टाळ्या' : 'Clap'],
+                ['❤️', isMr() ? 'आवडले' : 'Love'],
+                ['😂', isMr() ? 'मस्त' : 'Haha'],
+                ['🎉', isMr() ? 'अभिनंदन' : 'Cheers'],
+                ['🌹', isMr() ? 'गुलाब' : 'Rose'],
+                ['☕', isMr() ? 'चहा' : 'Chai']
+              ].map(([em, lbl]) => `
+                <button type="button" onclick="App.sendQuickVoiceReaction('${r.id}','${em}')"
+                  class="reaction-pill-btn shrink-0 px-2.5 py-1 rounded-full bg-white/12 hover:bg-saffron-500/30 border border-white/15 text-white flex items-center gap-1 shadow-xs"
+                  title="${lbl}">
+                  <span class="text-sm leading-none">${em}</span>
+                  <span class="text-[10px] font-semibold whitespace-nowrap">${lbl}</span>
+                </button>
+              `).join('')}
+            </div>
+
             <!-- Bottom Floating Yo Toolbar -->
             <div class="px-3 sm:px-4 py-2.5 sm:py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-black/35 border-t border-white/10 flex items-center gap-1.5 sm:gap-2">
               <form onsubmit="event.preventDefault(); App.sendPublicRoomMsg('${r.id}', this.msg.value, ${canSpeak}); this.reset();" class="flex-1 flex gap-1.5">
                 <input id="pub-room-input-${r.id}" name="msg" required placeholder="${isMr() ? 'कमेंट लिहा...' : 'Write a message...'}" class="flex-1 px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-xs text-white placeholder-rose-200 focus:outline-none focus:ring-1 focus:ring-saffron-400" />
+                <button type="button" onclick="App.toggleYoEmojiTray('${r.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 shrink-0 text-sm" title="${isMr() ? 'इमोजी / स्मायली' : 'Emotions / Smileys'}">😊</button>
                 <button type="button" onclick="startVoiceInput('pub-room-input-${r.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 shrink-0" title="${t('voiceTyping')}"><i class="fa-solid fa-microphone-lines text-xs"></i></button>
                 <button type="submit" class="w-9 h-9 rounded-full bg-saffron-500 text-brand-950 font-bold shrink-0"><i class="fa-solid fa-paper-plane text-xs"></i></button>
               </form>
@@ -8946,15 +9951,43 @@ Object.assign(App, {
           if (feed) feed.scrollTop = feed.scrollHeight;
         }, 20);
       },
-      spawnFloatingReaction(roomId, emoji) {
+      spawnReactionBurstOnStage(stage, emoji, count = 3) {
+        if (!stage || !emoji) return;
+        const n = Math.max(1, Math.min(5, Number(count) || 3));
+        const baseLeft = 20 + Math.random() * 56;
+        for (let i = 0; i < n; i++) {
+          setTimeout(() => {
+            if (!stage.isConnected) return;
+            const el = document.createElement('span');
+            el.className = 'float-reaction';
+            el.textContent = emoji;
+            const jitter = (i - (n - 1) / 2) * (6 + Math.random() * 5);
+            el.style.left = Math.max(8, Math.min(88, baseLeft + jitter)) + '%';
+            el.style.setProperty('--rx-drift', `${(Math.random() > 0.5 ? 1 : -1) * (10 + Math.round(Math.random() * 14))}px`);
+            el.style.fontSize = (1.4 + Math.random() * 0.65).toFixed(2) + 'rem';
+            stage.appendChild(el);
+            setTimeout(() => el.remove(), 1700);
+          }, i * 110);
+        }
+      },
+      spawnFloatingReaction(roomId, emoji, burstCount = 3) {
         const stage = document.getElementById('pub-room-stage-' + roomId);
         if (!stage) return;
-        const el = document.createElement('span');
-        el.className = 'float-reaction';
-        el.textContent = emoji;
-        el.style.left = (15 + Math.random() * 70) + '%';
-        stage.appendChild(el);
-        setTimeout(() => el.remove(), 1350);
+        this.spawnReactionBurstOnStage(stage, emoji, burstCount);
+      },
+      sendQuickVoiceReaction(roomId, emoji) {
+        if (!emoji) return;
+        const me = DBService.getUser(State.currentUserId);
+        const userId = me?.id || '';
+        const seatNo = (State.pubRoomSeated && State.pubRoomSeated[roomId]) ? (State.pubRoomSeatNo?.[roomId] || null) : null;
+        this.spawnFloatingReaction(roomId, emoji, 4);
+        if (seatNo || userId) {
+          this.showSeatDpEmoji(roomId, emoji, userId, seatNo);
+        }
+        try {
+          const ch = this._ensurePublicRoomRealtime(roomId);
+          if (ch) ch.send({ type: 'broadcast', event: 'room_emoji', payload: { roomId, emoji, userId, seatNo } });
+        } catch (e) {}
       },
       showSeatDpEmoji(roomId, emoji, userId = '', seatNo = null) {
         const stage = document.getElementById('pub-room-stage-' + roomId);
@@ -9023,6 +10056,127 @@ Object.assign(App, {
           setTimeout(() => card.remove(), 2500);
         }
       },
+      async applyForPublicSeat(roomId, canSpeak, seatNo = 6) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        const me = DBService.getUser(State.currentUserId);
+        if (!r) return;
+        if (!canSpeak && !this.canManagePublicRoom(r)) {
+          toast(isMr() ? 'सीटसाठी अर्ज करण्यासाठी Silver+ प्लॅन आवश्यक आहे.' : 'Upgrade to Silver+ to apply for a speaker seat.', 'warn');
+          return;
+        }
+        // Host / Co-host / Admin can sit directly without approval
+        if (this.canManagePublicRoom(r)) {
+          await this.togglePublicSeat(roomId, true, seatNo);
+          return;
+        }
+        if (!me) {
+          toast(isMr() ? 'कृपया आधी लॉगिन करा.' : 'Please log in first.', 'warn');
+          return;
+        }
+        // Already seated on another seat -> switch directly or ask to leave first
+        if (State.pubRoomSeated && State.pubRoomSeated[roomId]) {
+          await this.togglePublicSeat(roomId, canSpeak, seatNo);
+          return;
+        }
+        const currentReqs = Array.isArray(r.seatRequests) ? [...r.seatRequests] : [];
+        const existingSame = currentReqs.find(q => q && q.userId === me.id && Number(q.seatNo) === Number(seatNo));
+        if (existingSame) {
+          const nextReqs = currentReqs.filter(q => !(q && q.userId === me.id));
+          DBService.updateVoiceRoom(roomId, { seatRequests: nextReqs, speakerRequests: nextReqs.length });
+          toast(isMr() ? `सीट ${seatNo} साठी केलेला अर्ज रद्द केला.` : `Cancelled your request for Seat ${seatNo}.`, 'info');
+          this.openPublicVoiceRoom(roomId, canSpeak);
+          return;
+        }
+        const filtered = currentReqs.filter(q => !(q && q.userId === me.id));
+        const firstName = ((me.name || (isMr() ? 'सदस्य' : 'Member')).split(' ')[0]);
+        filtered.push({
+          userId: me.id,
+          name: firstName,
+          photo: getUserPhoto(me),
+          seatNo: Number(seatNo),
+          ts: Date.now()
+        });
+        const messages = Array.isArray(r.messages) ? [...r.messages] : [];
+        messages.push({
+          from: 'system',
+          text: isMr()
+            ? `🙋 ${firstName} यांनी सीट ${seatNo} साठी अर्ज केला आहे (Host मंजुरीची प्रतीक्षा).`
+            : `🙋 ${firstName} applied for Seat ${seatNo} (waiting for Host approval).`
+        });
+        DBService.updateVoiceRoom(roomId, {
+          seatRequests: filtered,
+          speakerRequests: filtered.length,
+          messages: messages.slice(-30)
+        });
+        toast(isMr() ? `सीट ${seatNo} साठी अर्ज पाठवला! Host मंजुरीची प्रतीक्षा करा.` : `Applied for Seat ${seatNo}! Waiting for Host approval.`, 'success');
+        this._broadcastPublicRoomSync(roomId);
+        this.openPublicVoiceRoom(roomId, canSpeak);
+      },
+      approveSeatRequest(roomId, userId, seatNo) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) return;
+        const reqs = Array.isArray(r.seatRequests) ? r.seatRequests : [];
+        const req = reqs.find(q => q && q.userId === userId);
+        if (!req) return;
+        const nextSeats = { ...(r.activeSeats || {}) };
+        Object.keys(nextSeats).forEach(k => { if (nextSeats[k] && nextSeats[k].userId === userId) delete nextSeats[k]; });
+        const targetSeat = String(seatNo || req.seatNo || 6);
+        nextSeats[targetSeat] = {
+          userId: req.userId,
+          name: req.name,
+          photo: req.photo || '',
+          muted: r.autoMuteNewJoiners !== false
+        };
+        const nextReqs = reqs.filter(q => !(q && q.userId === userId));
+        const messages = Array.isArray(r.messages) ? [...r.messages] : [];
+        messages.push({
+          from: 'system',
+          text: isMr()
+            ? `✅ ${req.name} यांना सीट ${targetSeat} वर बसण्याची मंजुरी मिळाली!`
+            : `✅ ${req.name} has been approved for Seat ${targetSeat}!`
+        });
+        DBService.updateVoiceRoom(roomId, {
+          activeSeats: nextSeats,
+          seatRequests: nextReqs,
+          speakerRequests: nextReqs.length,
+          messages: messages.slice(-30)
+        });
+        toast(isMr() ? `${req.name} यांना सीट ${targetSeat} मंजूर केली!` : `Approved ${req.name} for Seat ${targetSeat}!`, 'success');
+        this._broadcastPublicRoomSync(roomId);
+        this.openHostManageRoomModal(roomId);
+      },
+      rejectSeatRequest(roomId, userId) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) return;
+        const reqs = Array.isArray(r.seatRequests) ? r.seatRequests : [];
+        const req = reqs.find(q => q && q.userId === userId);
+        const nextReqs = reqs.filter(q => !(q && q.userId === userId));
+        DBService.updateVoiceRoom(roomId, { seatRequests: nextReqs, speakerRequests: nextReqs.length });
+        toast(isMr() ? `${req ? req.name + ' यांचा ' : ''}सीट अर्ज नाकारला.` : `Rejected seat request.`, 'info');
+        this.openHostManageRoomModal(roomId);
+      },
+      approveAllSeatRequests(roomId) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) return;
+        const reqs = Array.isArray(r.seatRequests) ? r.seatRequests : [];
+        const nextSeats = { ...(r.activeSeats || {}) };
+        reqs.forEach(req => {
+          if (!req || !req.userId) return;
+          const seatKey = String(req.seatNo || 6);
+          if (!nextSeats[seatKey]) {
+            nextSeats[seatKey] = {
+              userId: req.userId,
+              name: req.name,
+              photo: req.photo || '',
+              muted: r.autoMuteNewJoiners !== false
+            };
+          }
+        });
+        DBService.updateVoiceRoom(roomId, { activeSeats: nextSeats, seatRequests: [], speakerRequests: 0 });
+        toast(isMr() ? 'सर्व Speaker विनंत्या मंजूर केल्या!' : 'All seat requests approved!', 'success');
+        this.render();
+        this.openHostManageRoomModal(roomId);
+      },
       async togglePublicSeat(roomId, canSpeak, seatNo = 6) {
         if (!canSpeak) {
           toast(isMr() ? 'सीट घेऊन बोलण्यासाठी Silver+ प्लॅन आवश्यक आहे.' : 'Upgrade to Silver+ to take a speaker seat.', 'warn');
@@ -9066,6 +10220,9 @@ Object.assign(App, {
               const el = document.getElementById('rtc-status-text');
               if (el) {
                 el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>${status.mode === 'p2p' ? `WebRTC Live (${status.peersCount})` : 'WebRTC Mic Active'}`;
+              }
+              if (State.minimizedVoiceRoom && State.minimizedVoiceRoom.roomId === roomId) {
+                this.renderVoiceMiniBar();
               }
             });
             WebRTCAudio.setMuted(!!(State.pubRoomMuted && State.pubRoomMuted[roomId]));
@@ -9604,11 +10761,41 @@ Object.assign(App, {
                 <button type="submit" class="flex-1 py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold shadow">
                   <i class="fa-solid fa-floppy-disk mr-1"></i>${isMr() ? 'सेटिंग्ज जतन करा' : 'Save Room Controls'}
                 </button>
-                <button type="button" onclick="DBService.updateVoiceRoom('${r.id}',{speakerRequests:0}); toast('${isMr() ? 'Speaker विनंत्या मंजूर केल्या!' : 'Speaker requests approved!'}','success'); App.render(); App.openHostManageRoomModal('${r.id}');" class="px-3.5 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold">
-                  <i class="fa-solid fa-hand mr-1"></i>${isMr() ? 'Speaker मंजूर' : 'Approve Speakers'} (${r.speakerRequests || 0})
+                <button type="button" onclick="App.approveAllSeatRequests('${r.id}')" class="px-3.5 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold">
+                  <i class="fa-solid fa-hand mr-1"></i>${isMr() ? 'Speaker मंजूर' : 'Approve Speakers'} (${(Array.isArray(r.seatRequests) ? r.seatRequests.length : (r.speakerRequests || 0))})
                 </button>
               </div>
             </form>
+
+            ${(() => {
+              const reqs = Array.isArray(r.seatRequests) ? r.seatRequests : [];
+              if (!reqs.length) return '';
+              return `
+                <div class="rounded-2xl border border-amber-300 bg-amber-50 p-3 space-y-2 text-xs">
+                  <div class="font-bold text-amber-900 flex items-center gap-1.5">
+                    <i class="fa-solid fa-chair text-amber-700"></i>
+                    ${isMr() ? `प्रलंबित सीट अर्ज (${reqs.length})` : `Pending Seat Requests (${reqs.length})`}
+                  </div>
+                  <div class="space-y-1.5 max-h-36 overflow-y-auto">
+                    ${reqs.map(q => `
+                      <div class="flex items-center justify-between gap-2 bg-white rounded-xl border border-amber-200 px-2.5 py-1.5">
+                        <div class="flex items-center gap-2 min-w-0">
+                          <img src="${esc(q.photo || '')}" alt="" class="w-7 h-7 rounded-full object-cover bg-amber-100 shrink-0" onerror="this.style.display='none'" />
+                          <div class="min-w-0">
+                            <div class="font-bold text-gray-900 truncate">${esc(q.name)}</div>
+                            <div class="text-[10px] text-amber-700 font-semibold">${isMr() ? `सीट ${q.seatNo} साठी अर्ज` : `Requested Seat ${q.seatNo}`}</div>
+                          </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button type="button" onclick="App.approveSeatRequest('${r.id}','${esc(q.userId)}',${Number(q.seatNo) || 6})" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">${isMr() ? 'मंजूर' : 'Approve'}</button>
+                          <button type="button" onclick="App.rejectSeatRequest('${r.id}','${esc(q.userId)}')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-bold">${isMr() ? 'नकार' : 'Reject'}</button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            })()}
 
             <div class="grid grid-cols-3 gap-2 pt-2 border-t text-[11px] font-bold">
               <button type="button" onclick="App.openRoomMembersModal('${r.id}')" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800">
@@ -9785,6 +10972,8 @@ Object.assign(App, {
         }
         const plan = DBService.getPlan(me?.planId || 'free');
         const completion = calcProfileCompletion(me);
+        const myLikesCount = getProfileLikeCount(me.id);
+        const mySentCount = Array.isArray(me.likedIds) ? me.likedIds.length : 0;
         return `
           <div class="space-y-4">
             <div class="bg-white rounded-3xl border border-saffron-500/25 overflow-hidden shadow-sm">
@@ -9801,10 +10990,36 @@ Object.assign(App, {
                     <div>
                       <h1 class="text-2xl font-extrabold text-brand-900">${esc(isMr() ? me.name : me.nameEn)}</h1>
                       <p class="text-xs text-gray-600">${me.age} ${isMr() ? 'वर्षे' : 'yrs'} • ${esc(me.height)} • ${esc(isMr() ? me.city : me.cityEn)}</p>
+                      <div class="flex flex-wrap items-center gap-2 mt-2">
+                        <button type="button" onclick="App.navigate('interests')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-bold transition">
+                          <i class="fa-solid fa-heart text-rose-600"></i>
+                          <span class="font-extrabold">${myLikesCount}</span>
+                          <span>${isMr() ? 'लाइक्स' : (myLikesCount === 1 ? 'Like' : 'Likes')}</span>
+                        </button>
+                        <button type="button" onclick="App.navigate('interests')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cream hover:bg-saffron-100 border border-saffron-500/25 text-brand-900 text-[11px] font-bold transition">
+                          <i class="fa-regular fa-paper-plane text-brand-700"></i>
+                          <span class="font-extrabold">${mySentCount}</span>
+                          <span>${isMr() ? 'पाठवले' : 'Sent'}</span>
+                        </button>
+                      </div>
                     </div>
                     <span class="px-3 py-1 rounded-full bg-saffron-100 text-brand-900 text-xs font-bold"><i class="fa-solid fa-crown mr-1 text-saffron-600"></i>${esc(isMr() ? plan.nameMr : plan.nameEn)}</span>
                   </div>
-                  <p class="text-sm text-gray-700">${esc(isMr() ? me.bioMr : me.bioEn)}</p>
+                  ${(() => {
+                    const bioText = String((isMr() ? (me.bioMr || me.bioEn) : (me.bioEn || me.bioMr)) || '').trim();
+                    return bioText
+                      ? `<div onclick="App.openBioEditorModal('${me.id}')" class="group relative rounded-2xl bg-cream/70 hover:bg-cream border border-saffron-500/20 px-3.5 py-2.5 cursor-pointer transition">
+                          <div class="flex items-start justify-between gap-2">
+                            <p class="text-sm leading-relaxed text-gray-800 whitespace-pre-line break-words flex-1">${esc(bioText)}</p>
+                            <button type="button" onclick="event.stopPropagation(); App.openBioEditorModal('${me.id}')" class="w-7 h-7 rounded-full bg-white border border-gray-200 hover:border-brand-400 text-gray-500 hover:text-brand-800 flex items-center justify-center shrink-0 shadow-xs" title="${isMr() ? 'बायो एडिट करा' : 'Edit Bio'}">
+                              <i class="fa-solid fa-pen text-[11px]"></i>
+                            </button>
+                          </div>
+                        </div>`
+                      : `<button type="button" onclick="App.openBioEditorModal('${me.id}')" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-dashed border-brand-300 bg-cream/50 hover:bg-cream text-brand-800 text-xs font-bold transition">
+                          <i class="fa-solid fa-plus text-saffron-600"></i>${isMr() ? 'बायो जोडा (Instagram सारखा)' : 'Add a short bio'}
+                        </button>`;
+                  })()}
                   <div class="grid grid-cols-2 gap-2.5 text-xs">
                     <div class="bg-cream p-2.5 rounded-xl"><span class="text-gray-500">${isMr() ? 'शिक्षण' : 'Education'}</span><div class="font-bold text-brand-900">${esc(me.education)}</div></div>
                     <div class="bg-cream p-2.5 rounded-xl"><span class="text-gray-500">${isMr() ? 'व्यवसाय' : 'Occupation'}</span><div class="font-bold text-brand-900">${esc(me.occupation)}</div></div>
@@ -10290,11 +11505,11 @@ Object.assign(App, {
                     </label>
                   </div>
                 </label>
-                <label class="block font-semibold sm:col-span-2">${isMr() ? 'माझ्याबद्दल (मराठी)' : 'Bio (Marathi)'}
-                  <textarea name="bioMr" rows="2" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300">${esc(u.bioMr || '')}</textarea>
+                <label class="block font-semibold sm:col-span-2">${isMr() ? 'माझ्याबद्दल / बायो (मराठी • कमाल १५० अक्षरे)' : 'Bio (Marathi • max 150 chars)'}
+                  <textarea name="bioMr" rows="3" maxlength="150" placeholder="${isMr() ? 'उदा. पुण्यात सॉफ्टवेअर इंजिनिअर 💻\nभटकंती • वाचन • कॉफी ☕' : 'Short multi-line bio...'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300">${esc(u.bioMr || '')}</textarea>
                 </label>
-                <label class="block font-semibold sm:col-span-2">${isMr() ? 'About Me (English)' : 'Bio (English)'}
-                  <textarea name="bioEn" rows="2" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300">${esc(u.bioEn || '')}</textarea>
+                <label class="block font-semibold sm:col-span-2">${isMr() ? 'About Me / Bio (English • max 150 chars)' : 'Bio (English • max 150 chars)'}
+                  <textarea name="bioEn" rows="3" maxlength="150" placeholder="${isMr() ? 'e.g. Software Engineer in Pune 💻\nTravel • Books • Coffee ☕' : 'Short multi-line bio...'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300">${esc(u.bioEn || '')}</textarea>
                 </label>
               </div>
               <div class="flex gap-2 pt-2">
@@ -10306,6 +11521,106 @@ Object.assign(App, {
             </form>
           </div>
         `);
+      },
+      openBioEditorModal(userId) {
+        const u = DBService.getUser(userId);
+        if (!u) return;
+        if (State.role !== 'admin' && userId !== State.currentUserId) {
+          toast(isMr() ? 'फक्त स्वतःचा बायो बदलता येतो.' : 'You can only edit your own bio.', 'error');
+          return;
+        }
+        const currentBio = String((isMr() ? (u.bioMr || u.bioEn) : (u.bioEn || u.bioMr)) || '').slice(0, 150);
+        const emojis = ['✨', '🙏', '💻', '🎵', '✈️', '📚', '☕', '🏋️', '🌿', '📸', '🎨', '🏠'];
+        openModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-start justify-between gap-2 border-b pb-3">
+              <div>
+                <h3 class="font-extrabold text-brand-900 text-base"><i class="fa-solid fa-quote-left text-saffron-600 mr-1.5"></i>${isMr() ? 'तुमचा बायो लिहा (Bio)' : 'Edit Profile Bio'}</h3>
+                <p class="text-[11px] text-gray-500">${isMr() ? 'Instagram सारखा छोटा, आकर्षक बायो — ओळी बदलून (Enter) व इमोजी वापरता येतात.' : 'Write a short, expressive bio — supports line breaks and emojis.'}</p>
+              </div>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="App.saveQuickBio(event, '${u.id}')" class="space-y-3">
+              <div>
+                <textarea id="mm-bio-input" name="bio" rows="4" maxlength="150" oninput="App.updateBioCharCount()" placeholder="${isMr() ? 'उदा.\nपुण्यात सॉफ्टवेअर इंजिनिअर 💻\nभटकंती • वाचन • कॉफी ☕\nकुटुंबप्रिय आणि सकारात्मक ✨' : 'e.g.\nSoftware Engineer in Pune 💻\nTravel • Books • Coffee ☕\nFamily-oriented & positive ✨'}" class="w-full px-3.5 py-3 rounded-2xl border border-gray-300 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/15 outline-none text-sm leading-relaxed resize-none">${esc(currentBio)}</textarea>
+                <div class="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+                  <span class="text-gray-400">${isMr() ? 'मराठी / English दोन्ही भाषेत प्रोफाइलवर दिसेल' : 'Shown across Marathi & English views'}</span>
+                  <span id="mm-bio-count" class="font-bold ${currentBio.length >= 150 ? 'text-rose-600' : currentBio.length >= 130 ? 'text-amber-600' : 'text-gray-500'}">${currentBio.length}/150</span>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${emojis.map(em => `<button type="button" onclick="App.insertBioEmoji('${em}')" class="w-8 h-8 rounded-xl bg-cream hover:bg-saffron-100 border border-saffron-500/20 text-base flex items-center justify-center transition" title="${isMr() ? 'इमोजी जोडा' : 'Insert emoji'}">${em}</button>`).join('')}
+              </div>
+              <div class="flex items-center gap-2 pt-2">
+                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold text-xs shadow">
+                  <i class="fa-solid fa-check mr-1"></i>${isMr() ? 'बायो जतन करा' : 'Save Bio'}
+                </button>
+                ${currentBio ? `<button type="button" onclick="document.getElementById('mm-bio-input').value=''; App.updateBioCharCount();" class="px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs">${isMr() ? 'काढा' : 'Clear'}</button>` : ''}
+                <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-bold text-xs">${isMr() ? 'रद्द करा' : 'Cancel'}</button>
+              </div>
+            </form>
+          </div>
+        `);
+        setTimeout(() => {
+          const ta = document.getElementById('mm-bio-input');
+          if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+        }, 60);
+      },
+      updateBioCharCount() {
+        const ta = document.getElementById('mm-bio-input');
+        const counter = document.getElementById('mm-bio-count');
+        if (!ta || !counter) return;
+        const len = ta.value.length;
+        counter.textContent = `${len}/150`;
+        counter.className = 'font-bold ' + (len >= 150 ? 'text-rose-600' : len >= 130 ? 'text-amber-600' : 'text-gray-500');
+      },
+      insertBioEmoji(emoji) {
+        const ta = document.getElementById('mm-bio-input');
+        if (!ta) return;
+        const start = ta.selectionStart ?? ta.value.length;
+        const end = ta.selectionEnd ?? ta.value.length;
+        const next = ta.value.slice(0, start) + emoji + ta.value.slice(end);
+        if (next.length > 150) {
+          toast(isMr() ? 'बायो कमाल १५० अक्षरांचा असू शकतो.' : 'Bio can be up to 150 characters.', 'warn');
+          return;
+        }
+        ta.value = next;
+        const pos = start + emoji.length;
+        ta.focus();
+        ta.setSelectionRange(pos, pos);
+        this.updateBioCharCount();
+      },
+      saveQuickBio(e, userId) {
+        e.preventDefault();
+        if (State.role !== 'admin' && userId !== State.currentUserId) {
+          toast(isMr() ? 'इतर सदस्यांचा बायो बदलण्याची परवानगी नाही.' : 'Unauthorized bio update blocked.', 'error');
+          return;
+        }
+        const raw = (e.target.bio ? e.target.bio.value : '').replace(/\r\n/g, '\n');
+        const bioText = raw.trim().slice(0, 150);
+        const updated = DBService.updateUser(userId, { bioMr: bioText, bioEn: bioText });
+        if (updated && typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          const initialTargetSbId = updated.supabaseUserId || (String(userId).includes('-') ? userId : null);
+          if (sb && typeof sb.updateProfile === 'function') {
+            (async () => {
+              let targetSbId = initialTargetSbId;
+              if (!targetSbId && State.role !== 'admin') {
+                const session = await sb.getSession();
+                targetSbId = session?.user?.id || null;
+              }
+              if (!targetSbId) return;
+              try {
+                await sb.updateProfile(targetSbId, { ...updated, bioMr: bioText, bioEn: bioText });
+              } catch (err) {
+                console.warn('Supabase bio sync warning:', err?.message || err);
+              }
+            })();
+          }
+        }
+        closeModal();
+        toast(bioText ? (isMr() ? 'बायो यशस्वीरित्या अपडेट झाला!' : 'Bio updated!') : (isMr() ? 'बायो काढला गेला.' : 'Bio cleared.'), 'success');
+        this.render();
       },
       saveMemberProfile(e, userId, isAdmin) {
         e.preventDefault();
@@ -10608,7 +11923,7 @@ Object.assign(App, {
       },
 });
 
-</script>
+  </script>
   <script>
 Object.assign(App, {
       /* -------------------------------------------------------------------
@@ -10935,15 +12250,23 @@ Object.assign(App, {
           badge.classList.toggle('hidden', ac === 0);
         }
       },
+      loadMoreMatches() {
+        State.matchPageSize = (State.matchPageSize || 24) + 24;
+        this.renderMatchesOnly();
+      },
       _buildMatchCards(users, me) {
         if (!users.length) return `<div class="col-span-full text-center py-8 text-sm text-gray-500">${isMr() ? 'जुळण्या सापडल्या नाहीत.' : 'No matching profiles found.'}</div>`;
-        return users.map(u => {
+        const limit = State.matchPageSize || 24;
+        const visible = users.slice(0, limit);
+        const remaining = users.length - visible.length;
+        const cardsHtml = visible.map(u => {
           const liked = me?.likedIds?.includes(u.id);
           const saved = me?.savedIds?.includes(u.id);
+          const likeCount = getProfileLikeCount(u.id);
           return `
             <div class="bg-white rounded-2xl border border-saffron-500/20 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col">
               <div class="relative">
-                ${profilePhotoHtml(u, 'h-56')}
+                ${profilePhotoHtml(u, 'h-56', { blur: shouldBlurMatchPhoto(me, u) })}
                 <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/75 via-black/30 to-transparent"></div>
                 <div class="absolute top-3 right-3 flex items-center gap-1.5">
                   <button type="button" onclick="App.openShareProfileModal('${u.id}')" title="${isMr() ? 'WhatsApp शेअर (Ref Code सह)' : 'Share on WhatsApp'}"
@@ -10981,8 +12304,10 @@ Object.assign(App, {
                   </div>
                 </div>
                 <div class="flex gap-2">
-                  <button onclick="App.toggleLike('${u.id}')" class="flex-1 py-2 rounded-xl text-xs font-bold border transition ${liked ? 'bg-brand-50 border-brand-200 text-brand-800' : 'border-gray-200 text-gray-700 hover:bg-cream'}">
-                    <i class="fa-${liked ? 'solid' : 'regular'} fa-heart mr-1"></i>${liked ? (isMr() ? 'पसंत' : 'Liked') : (isMr() ? 'स्वारस्य' : 'Interest')}
+                  <button onclick="App.toggleLike('${u.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1 ${liked ? 'bg-rose-50 border-rose-300 text-rose-700' : 'border-gray-200 text-gray-700 hover:bg-cream'}">
+                    <i class="fa-${liked ? 'solid text-rose-600' : 'regular'} fa-heart"></i>
+                    <span>${liked ? (isMr() ? 'पसंत' : 'Liked') : (isMr() ? 'लाइक' : 'Like')}</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none ${liked ? 'bg-rose-200/80 text-rose-800' : 'bg-gray-100 text-gray-600'}">${likeCount}</span>
                   </button>
                   ${liked && (u.likedIds || []).includes(me?.id)
                     ? `<button onclick="App.openInboxWith('${u.id}')" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold" title="Mutual Match Inbox"><i class="fa-solid fa-comment-dots mr-1"></i>${isMr() ? 'संदेश' : 'Message'}</button>`
@@ -10995,6 +12320,19 @@ Object.assign(App, {
             </div>
           `;
         }).join('');
+        if (remaining > 0) {
+          return cardsHtml + `
+            <div class="col-span-full flex flex-col items-center gap-1.5 pt-2">
+              <button type="button" onclick="App.loadMoreMatches()"
+                class="px-6 py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold shadow transition flex items-center gap-2">
+                <i class="fa-solid fa-angles-down"></i>
+                ${isMr() ? `आणखी प्रोफाइल्स पहा (+${remaining} शिल्लक)` : `Load More Profiles (+${remaining} remaining)`}
+              </button>
+              <span class="text-[11px] text-gray-500">${isMr() ? `${users.length} पैकी ${visible.length} दाखवत आहे` : `Showing ${visible.length} of ${users.length}`}</span>
+            </div>
+          `;
+        }
+        return cardsHtml;
       },
       dispatchProfileNotification(targetId, type, extraText = '') {
         const sender = DBService.getUser(State.currentUserId);
@@ -11257,6 +12595,16 @@ Object.assign(App, {
         if (already) me.likedIds = me.likedIds.filter(id => id !== targetId);
         else { me.likedIds.push(targetId); me.usage.interestsUsed = (me.usage.interestsUsed || 0) + 1; }
         DBService.updateUser(me.id, { likedIds: me.likedIds, usage: me.usage });
+        // Optimistically update aggregate profile like count
+        const targetObj = DBService.getUser(targetId);
+        const prevCount = getProfileLikeCount(targetId);
+        const nextCount = Math.max(0, prevCount + (already ? -1 : 1));
+        if (!State.profileLikeCounts || typeof State.profileLikeCounts !== 'object') State.profileLikeCounts = {};
+        State.profileLikeCounts[targetId] = nextCount;
+        if (targetObj) {
+          if (targetObj.supabaseUserId) State.profileLikeCounts[targetObj.supabaseUserId] = nextCount;
+          DBService.updateUser(targetObj.id, { likesCount: nextCount });
+        }
         toast(already ? (isMr() ? 'पसंती काढली' : 'Interest removed') : (isMr() ? 'पसंती विनंती पाठवली!' : 'Interest sent!'), 'success');
         if (!already) this.dispatchProfileNotification(targetId, 'like');
         // Persist to Supabase interests when active (use Supabase UUIDs!)
@@ -11267,9 +12615,20 @@ Object.assign(App, {
           const toSbId = (targetUser && targetUser.supabaseUserId) ? targetUser.supabaseUserId : targetId;
           const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
           if (sb && typeof sb.upsertInterest === 'function' && isUuid(fromSbId) && isUuid(toSbId)) {
-            sb.upsertInterest(fromSbId, toSbId, already ? 'withdrawn' : 'sent').catch(err => {
-              console.warn('Supabase interest sync failed:', err?.message || err);
-            });
+            sb.upsertInterest(fromSbId, toSbId, already ? 'withdrawn' : 'sent')
+              .then(() => {
+                if (typeof sb.fetchProfileLikeCounts === 'function') {
+                  return sb.fetchProfileLikeCounts().then(map => {
+                    if (map && typeof map === 'object') {
+                      State.profileLikeCounts = { ...map };
+                      this.render();
+                    }
+                  });
+                }
+              })
+              .catch(err => {
+                console.warn('Supabase interest sync failed:', err?.message || err);
+              });
           }
         }
         this.render();
@@ -11312,6 +12671,12 @@ Object.assign(App, {
         }
         const req = DBService.getUnlockRequests().find(r => r.fromUserId === State.currentUserId && r.toUserId === u.id);
         const isUnlocked = req && req.status === 'approved';
+        const meProfile = DBService.getUser(State.currentUserId);
+        const isLikedByMe = !!(meProfile && Array.isArray(meProfile.likedIds) && meProfile.likedIds.includes(u.id));
+        const isMutualLike = isLikedByMe && Array.isArray(u.likedIds) && meProfile && u.likedIds.includes(meProfile.id);
+        const profileLikeCount = getProfileLikeCount(u.id);
+        const isOwnProfile = meProfile && meProfile.id === u.id;
+        const blurProfilePhoto = shouldBlurMatchPhoto(meProfile, u);
         return `
           <div class="space-y-4">
             <div class="flex items-center justify-between gap-2">
@@ -11320,19 +12685,52 @@ Object.assign(App, {
                 <i class="fa-brands fa-whatsapp mr-1"></i>${isMr() ? 'WhatsApp शेअर (Ref Code)' : 'Share on WhatsApp (Ref)'}
               </button>
             </div>
-            <div class="bg-white rounded-2xl border border-rose-100 p-5 shadow-sm space-y-4">
-              <div class="flex items-center gap-4">
-                <img src="${esc(getUserPhoto(u))}" alt="${esc(isMr() ? u.name : u.nameEn)}" class="w-24 h-24 rounded-2xl object-cover object-top border-2 border-saffron-400 shadow shrink-0"
-                  onerror="this.style.display='none';" />
-                <div>
-                  <h2 class="text-xl font-extrabold text-brand-900">${esc(isMr() ? u.name : u.nameEn)}</h2>
-                  <p class="text-xs text-gray-600">${u.age} yrs • ${esc(u.height)} • ${esc(isMr() ? u.city : u.cityEn)}</p>
-                  <span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${u.kycStatus === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
-                    <i class="fa-solid fa-shield-check"></i> KYC ${(u.kycStatus || 'pending').toUpperCase()}
-                  </span>
+            <div class="bg-white rounded-2xl border border-rose-100 p-5 shadow-sm space-y-4 no-screenshot no-screenshot-target">
+              <div class="flex items-start justify-between gap-3 flex-wrap">
+                <div class="flex items-center gap-4 min-w-0">
+                  <div class="relative w-24 h-24 rounded-2xl overflow-hidden border-2 border-saffron-400 shadow shrink-0 no-screenshot">
+                    <img src="${esc(getUserPhoto(u))}" alt="${esc(isMr() ? u.name : u.nameEn)}" class="w-full h-full object-cover object-top${blurProfilePhoto ? ' blur-md scale-110 select-none pointer-events-none' : ''}"
+                      draggable="false" onerror="this.style.display='none';" />
+                    ${blurProfilePhoto
+                      ? `<button type="button" onclick="App.navigate('plans')" class="absolute inset-0 flex items-center justify-center bg-brand-950/35 z-10" title="${isMr() ? 'फोटो पाहण्यासाठी अपग्रेड करा' : 'Upgrade to view photo'}">
+                           <span class="w-8 h-8 rounded-full bg-brand-950/80 text-saffron-400 border border-saffron-400/50 flex items-center justify-center text-xs shadow"><i class="fa-solid fa-lock"></i></span>
+                         </button>`
+                      : `<div class="mm-watermark"><span>Marathi Milan • ${esc((meProfile && (meProfile.refCode || meProfile.id)) || 'PRIVATE')}</span></div>`}
+                  </div>
+                  <div class="min-w-0">
+                    <h2 class="text-xl font-extrabold text-brand-900">${esc(isMr() ? u.name : u.nameEn)}</h2>
+                    <p class="text-xs text-gray-600">${u.age} yrs • ${esc(u.height)} • ${esc(isMr() ? u.city : u.cityEn)}</p>
+                    <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${u.kycStatus === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+                        <i class="fa-solid fa-shield-check"></i> KYC ${(u.kycStatus || 'pending').toUpperCase()}
+                      </span>
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                        <i class="fa-solid fa-heart text-rose-600"></i> ${profileLikeCount} ${isMr() ? 'लाइक्स' : (profileLikeCount === 1 ? 'Like' : 'Likes')}
+                      </span>
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                        <i class="fa-solid fa-shield-halved text-slate-600"></i> ${isMr() ? 'स्क्रीनशॉट-प्रतिबंधित' : 'Screenshot Protected'}
+                      </span>
+                      ${isMutualLike ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-sparkles"></i> ${isMr() ? 'म्युच्युअल मॅच' : 'Mutual Match'}</span>` : ''}
+                    </div>
+                  </div>
                 </div>
+                ${!isOwnProfile ? `
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="App.toggleLike('${u.id}')" class="px-4 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 shadow-xs ${isLikedByMe ? 'bg-rose-600 hover:bg-rose-700 border-rose-600 text-white' : 'bg-white hover:bg-rose-50 border-rose-300 text-rose-700'}">
+                      <i class="fa-${isLikedByMe ? 'solid' : 'regular'} fa-heart"></i>
+                      <span>${isLikedByMe ? (isMr() ? 'लाइक केले' : 'Liked') : (isMr() ? 'लाइक करा' : 'Like')}</span>
+                      <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none ${isLikedByMe ? 'bg-white/25 text-white' : 'bg-rose-100 text-rose-800'}">${profileLikeCount}</span>
+                    </button>
+                    ${isMutualLike ? `<button type="button" onclick="App.openInboxWith('${u.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs"><i class="fa-solid fa-comment-dots mr-1"></i>${isMr() ? 'संदेश' : 'Message'}</button>` : ''}
+                  </div>
+                ` : ''}
               </div>
-              <p class="text-sm text-gray-700">${esc(isMr() ? u.bioMr : u.bioEn)}</p>
+              ${(() => {
+                const bioText = String((isMr() ? (u.bioMr || u.bioEn) : (u.bioEn || u.bioMr)) || '').trim();
+                return bioText
+                  ? `<div class="rounded-2xl bg-cream/60 border border-saffron-500/15 px-3.5 py-2.5 text-sm leading-relaxed text-gray-800 whitespace-pre-line break-words">${esc(bioText)}</div>`
+                  : '';
+              })()}
               <div class="grid grid-cols-2 gap-2.5 text-xs">
                 <div class="bg-gray-50 p-2.5 rounded-xl"><span class="text-gray-500">${isMr() ? 'शिक्षण' : 'Education'}</span><div class="font-bold">${esc(u.education)}</div></div>
                 <div class="bg-gray-50 p-2.5 rounded-xl"><span class="text-gray-500">${isMr() ? 'व्यवसाय' : 'Occupation'}</span><div class="font-bold">${esc(u.occupation)}</div></div>
@@ -11469,7 +12867,7 @@ Object.assign(App, {
                     return `
                       <button onclick="State.chatWithId='${u.id}'; App.render();" class="w-full p-3 flex items-center gap-3 text-left transition ${active ? 'bg-brand-800 text-white' : 'hover:bg-cream'}">
                         <div class="relative shrink-0">
-                          <img src="${esc(getUserPhoto(u))}" alt="" class="w-11 h-11 rounded-full object-cover object-top border ${active ? 'border-saffron-400' : 'border-gray-200'}" />
+                          <img src="${esc(getUserPhoto(u))}" alt="" class="w-11 h-11 rounded-full object-cover object-top border ${active ? 'border-saffron-400' : 'border-gray-200'}${shouldBlurMatchPhoto(me, u) ? ' blur-sm select-none pointer-events-none' : ''}" />
                           <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full status-dot ${u.online ? 'bg-emerald-500' : 'bg-gray-300'}"></span>
                         </div>
                         <div class="min-w-0 flex-1">
@@ -11488,7 +12886,7 @@ Object.assign(App, {
               <section class="lg:col-span-8 bg-white rounded-2xl border border-saffron-500/25 shadow-sm overflow-hidden flex flex-col">
                 <div class="px-4 py-3 bg-cream border-b border-saffron-500/20 flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2.5 min-w-0">
-                    <img src="${esc(getUserPhoto(partner))}" alt="" class="w-9 h-9 rounded-full object-cover object-top border border-saffron-400 shrink-0" />
+                    <img src="${esc(getUserPhoto(partner))}" alt="" class="w-9 h-9 rounded-full object-cover object-top border border-saffron-400 shrink-0${shouldBlurMatchPhoto(me, partner) ? ' blur-sm select-none pointer-events-none' : ''}" />
                     <div class="min-w-0">
                       <div class="font-bold text-brand-900 text-sm truncate">${esc(isMr() ? partner.name : partner.nameEn)}</div>
                       <div class="text-[10px] font-semibold flex items-center gap-1.5 ${partner.online ? 'text-emerald-700' : 'text-gray-500'}">
@@ -11629,7 +13027,7 @@ Object.assign(App, {
       },
 });
 
-</script>
+  </script>
   <script>
 Object.assign(App, {
       /* -------------------------------------------------------------------
@@ -13533,7 +14931,7 @@ Object.assign(App, {
       },
 });
 
-</script>
+  </script>
   <script>
 Object.assign(App, {
       /* -------------------------------------------------------------------
@@ -14546,7 +15944,13 @@ Object.assign(App, {
         const occF = (State.memberOcc || '').toLowerCase();
         const planF = State.memberPlan || '';
         const kycF = State.memberKyc || '';
-        return DBService.getUsers().map((u, idx) => ({ u, mmId: String(u.memberCode || (`MM1002${idx + 1}`)) })).filter(({ u }) => { const idTxt = String(u.name || u.nameEn || u.email || '').toLowerCase(); return u.role !== 'admin' && !idTxt.includes('sujatagaikwad6187'); }).filter(({ u, mmId }) => {
+        return DBService.getUsers().filter(u => {
+          const idTxt = String(u.name || u.nameEn || u.email || '').toLowerCase();
+          return u.role !== 'admin' && !idTxt.includes('sujatagaikwad6187');
+        }).map((u) => {
+          const mmId = String(u.memberCode || u.loginId || ('MM-' + String(u.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(-6).toUpperCase()));
+          return { u, mmId };
+        }).filter(({ u, mmId }) => {
           const matchQ = !q || [u.name, u.nameEn, u.id, mmId, u.phone, u.mobile, u.city, u.cityEn, u.education, u.occupation].some(v => (v || '').toLowerCase().includes(q));
           const matchCity = !cityF || u.cityEn === cityF || u.city === cityF;
           const matchGender = !genderF || u.gender === genderF;
@@ -15703,6 +17107,11 @@ Object.assign(App, {
                           class="px-3 py-1.5 rounded-lg text-[11px] font-bold ${r.active ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'}">
                           ${r.active ? (isMr() ? 'रूम बंद करा' : 'Close Room') : (isMr() ? 'सुरू करा' : 'Open Room')}
                         </button>
+                        <button type="button" onclick="App.deleteAdminVoiceRoom('${r.id}')"
+                          class="px-2.5 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 text-white text-[11px] font-bold"
+                          title="${isMr() ? 'पब्लिक रूम कायमचे डिलीट करा' : 'Delete public room permanently'}">
+                          <i class="fa-solid fa-trash mr-1"></i>${isMr() ? 'डिलीट' : 'Delete'}
+                        </button>
                       </div>
                     </div>`;
                 }).join('')}
@@ -15727,6 +17136,24 @@ Object.assign(App, {
         return waPrefix
           ? `https://wa.me/${waPrefix}?text=${encodeURIComponent(msg)}`
           : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      },
+      deleteAdminVoiceRoom(roomId) {
+        if (State.role !== 'admin') {
+          toast(isMr() ? 'फक्त अ‍ॅडमिनच रूम डिलीट करू शकतात.' : 'Only Admin can delete public rooms.', 'error');
+          return;
+        }
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r) return;
+        const name = isMr() ? (r.titleMr || r.titleEn) : (r.titleEn || r.titleMr);
+        const msg = isMr()
+          ? `"${name}" ही पब्लिक रूम कायमची डिलीट करायची का?`
+          : `Permanently delete public room "${name}"?`;
+        if (!confirm(msg)) return;
+        const ok = DBService.deleteVoiceRoom(roomId);
+        if (ok) {
+          toast(isMr() ? `पब्लिक रूम डिलीट झाली: ${name}` : `Public room deleted: ${name}`, 'success');
+          this.render();
+        }
       },
       createAdminVoiceRoom(e) {
         e.preventDefault();
@@ -16604,7 +18031,7 @@ Object.assign(App, {
       },
 });
 
-</script>
+  </script>
   <script>
 Object.assign(App, {
       /* -------------------------------------------------------------------
@@ -16729,6 +18156,10 @@ Object.assign(App, {
       },
       savePrivacyConfig(e) {
         e.preventDefault();
+        if (State.role !== 'admin') {
+          toast(isMr() ? 'फक्त Admin हे बदल करू शकतात.' : 'Only Admin can update Privacy Policy settings.', 'error');
+          return;
+        }
         const f = e.target;
         DBService.updatePrivacyConfig({
           companyName: f.companyName.value.trim(),
@@ -16759,7 +18190,7 @@ Object.assign(App, {
       }
 });
 
-</script>
+  </script>
 
   <script>
     window.addEventListener('DOMContentLoaded', () => App.init());
