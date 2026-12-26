@@ -1229,6 +1229,14 @@
         await sb.auth.signOut();
       },
 
+      async updatePassword(newPassword) {
+        const sb = this.getClient();
+        if (!sb) throw new Error('Supabase is not configured.');
+        const { data, error } = await sb.auth.updateUser({ password: newPassword });
+        if (error) throw error;
+        return data;
+      },
+
       async getCurrentProfile() {
         const sb = this.getClient();
         if (!sb) return null;
@@ -12893,7 +12901,7 @@ Object.assign(App, {
           </form>
         `;
       },
-      updateAdminPasswordOnly(e) {
+      async updateAdminPasswordOnly(e) {
         e.preventDefault();
         const f = e.target;
         const ap = DBService.getAdminProfile();
@@ -12901,10 +12909,6 @@ Object.assign(App, {
         const newPass = (f.newPassword.value || '').trim();
         const cfmPass = (f.confirmPassword.value || '').trim();
 
-        if (ap.password && curPass !== ap.password) {
-          toast(isMr() ? 'सध्याचा अ‍ॅडमिन पासवर्ड चुकीचा आहे.' : 'Current Admin password is incorrect.', 'error');
-          return;
-        }
         if (newPass.length < 6) {
           toast(isMr() ? 'नवीन पासवर्ड किमान ६ अक्षरांचा असावा.' : 'New password must be at least 6 characters.', 'error');
           return;
@@ -12913,6 +12917,49 @@ Object.assign(App, {
           toast(isMr() ? 'नवीन पासवर्ड आणि कन्फर्म पासवर्ड जुळत नाहीत.' : 'New password and confirm password do not match.', 'error');
           return;
         }
+
+        const sbActive = (typeof DBService !== 'undefined' && DBService.isSupabaseActive && DBService.isSupabaseActive());
+        let sbUpdated = false;
+
+        if (sbActive) {
+          const sb = DBService.getSupabase();
+          const client = sb && sb.getClient ? sb.getClient() : null;
+          let sessionUser = null;
+          try {
+            const { data } = await client.auth.getUser();
+            sessionUser = data?.user || null;
+          } catch (err) {}
+
+          if (sessionUser) {
+            // Verify current password against Supabase Auth if provided and doesn't match local password
+            if (ap.password && curPass !== ap.password) {
+              if (!curPass || !sessionUser.email) {
+                toast(isMr() ? 'सध्याचा अ‍ॅडमिन पासवर्ड चुकीचा आहे.' : 'Current Admin password is incorrect.', 'error');
+                return;
+              }
+              try {
+                await sb.signIn(sessionUser.email, curPass);
+              } catch (err) {
+                toast(isMr() ? 'सध्याचा अ‍ॅडमिन पासवर्ड चुकीचा आहे.' : 'Current Admin password is incorrect.', 'error');
+                return;
+              }
+            }
+            try {
+              await sb.updatePassword(newPass);
+              sbUpdated = true;
+            } catch (err) {
+              toast((isMr() ? 'Supabase पासवर्ड अपडेट अयशस्वी: ' : 'Supabase password update failed: ') + (err?.message || 'Error'), 'error');
+              return;
+            }
+          } else if (ap.password && curPass !== ap.password) {
+            toast(isMr() ? 'सध्याचा अ‍ॅडमिन पासवर्ड चुकीचा आहे.' : 'Current Admin password is incorrect.', 'error');
+            return;
+          }
+        } else if (ap.password && curPass !== ap.password) {
+          toast(isMr() ? 'सध्याचा अ‍ॅडमिन पासवर्ड चुकीचा आहे.' : 'Current Admin password is incorrect.', 'error');
+          return;
+        }
+
         DBService.updateAdminProfile({ password: newPass });
         try {
           const saved = JSON.parse(localStorage.getItem('mm_saved_admin_login_v1') || '{}');
@@ -12921,7 +12968,12 @@ Object.assign(App, {
             localStorage.setItem('mm_saved_admin_login_v1', JSON.stringify(saved));
           }
         } catch (err) {}
-        toast(isMr() ? 'अ‍ॅडमिन पासवर्ड यशस्वीरित्या अपडेट झाला!' : 'Admin password updated successfully!', 'success');
+        toast(
+          sbUpdated
+            ? (isMr() ? 'अ‍ॅडमिन पासवर्ड (Supabase + Local) यशस्वीरित्या अपडेट झाला!' : 'Admin password updated in Supabase & locally!')
+            : (isMr() ? 'अ‍ॅडमिन पासवर्ड यशस्वीरित्या अपडेट झाला!' : 'Admin password updated successfully!'),
+          'success'
+        );
         this.render();
       },
 
