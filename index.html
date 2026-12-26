@@ -6573,7 +6573,7 @@ Object.assign(App, {
             </div>
             <div class="text-sm space-y-1">
               <div><span class="text-gray-500">${isMr() ? 'सदस्य:' : 'Billed To:'}</span> <b>${esc(user?.name || p.userId)}</b> (${esc(user?.city || '')})</div>
-              <div><span class="text-gray-500">${isMr() ? 'स्थिती:' : 'Status:'}</span> <b class="${p.status === 'refunded' ? 'text-rose-700' : 'text-emerald-700'}">${p.status.toUpperCase()}</b></div>
+              <div><span class="text-gray-500">${isMr() ? 'स्थिती:' : 'Status:'}</span> <b class="${p.status === 'refunded' ? 'text-rose-700' : 'text-emerald-700'}">${(p.status || 'pending').toUpperCase()}</b></div>
             </div>
             <table class="w-full text-sm border rounded-xl overflow-hidden">
               <thead class="bg-gray-50">
@@ -6597,7 +6597,7 @@ Object.assign(App, {
       downloadReceiptFile(paymentId) {
         const p = DBService.getPayments().find(x => x.id === paymentId);
         const user = DBService.getUser(p.userId);
-        const txt = `MARATHI MILAN - PAYMENT RECEIPT\nInvoice: ${p.id}\nDate: ${formatDate(p.createdAt)}\nMember: ${user?.name || p.userId}\nItem: ${p.itemNameEn}\nSubtotal: INR ${p.subtotal}\nDiscount: INR ${p.discount}\nTotal Paid: INR ${p.amount}\nStatus: ${p.status.toUpperCase()}\n\nNote: Premium plans never auto-unlock contact details without mutual consent.`;
+        const txt = `MARATHI MILAN - PAYMENT RECEIPT\nInvoice: ${p.id}\nDate: ${formatDate(p.createdAt)}\nMember: ${user?.name || p.userId}\nItem: ${p.itemNameEn}\nSubtotal: INR ${p.subtotal}\nDiscount: INR ${p.discount}\nTotal Paid: INR ${p.amount}\nStatus: ${(p.status || 'pending').toUpperCase()}\n\nNote: Premium plans never auto-unlock contact details without mutual consent.`;
         const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -10090,7 +10090,7 @@ Object.assign(App, {
                   <h2 class="text-xl font-extrabold text-brand-900">${esc(isMr() ? u.name : u.nameEn)}</h2>
                   <p class="text-xs text-gray-600">${u.age} yrs • ${esc(u.height)} • ${esc(isMr() ? u.city : u.cityEn)}</p>
                   <span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${u.kycStatus === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
-                    <i class="fa-solid fa-shield-check"></i> KYC ${u.kycStatus.toUpperCase()}
+                    <i class="fa-solid fa-shield-check"></i> KYC ${(u.kycStatus || 'pending').toUpperCase()}
                   </span>
                 </div>
               </div>
@@ -10886,8 +10886,8 @@ Object.assign(App, {
               ${renewals.length === 0 ? `<div class="p-4 text-xs text-gray-500">${isMr() ? 'सध्या ७ दिवसांत संपणारा कोणताही प्लॅन नाही.' : 'No plans expiring within the next 7 days.'}</div>` : renewals.map(u => {
                 const left = daysUntil(u.planExpiry);
                 const waMsg = encodeURIComponent(isMr()
-                  ? `नमस्कार ${u.name}! तुमचा मराठी मिलन (${u.planId.toUpperCase()}) प्लॅन ${left <= 0 ? 'संपला आहे' : `${left} दिवसांत संपणार आहे`}. अखंड सेवेसाठी आजच नूतनीकरण (Renew) करा!\nसंदर्भ: ${me.name} (कोड: ${me.refCode})`
-                  : `Hello ${u.name}! Your Marathi Milan (${u.planId.toUpperCase()}) plan ${left <= 0 ? 'has expired' : `expires in ${left} day(s)`}. Renew today to continue uninterrupted access!\nAdvisor: ${me.name} (Ref: ${me.refCode})`);
+                  ? `नमस्कार ${u.name}! तुमचा मराठी मिलन (${(u.planId || 'free').toUpperCase()}) प्लॅन ${left <= 0 ? 'संपला आहे' : `${left} दिवसांत संपणार आहे`}. अखंड सेवेसाठी आजच नूतनीकरण (Renew) करा!\nसंदर्भ: ${me.name} (कोड: ${me.refCode})`
+                  : `Hello ${u.name}! Your Marathi Milan (${(u.planId || 'free').toUpperCase()}) plan ${left <= 0 ? 'has expired' : `expires in ${left} day(s)`}. Renew today to continue uninterrupted access!\nAdvisor: ${me.name} (Ref: ${me.refCode})`);
                 return `
                   <div class="p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div>
@@ -13215,7 +13215,7 @@ Object.assign(App, {
                 ${plans.map(p => `<option value="${esc(p.id)}" ${u.planId === p.id ? 'selected' : ''}>${esc(isMr() ? p.nameMr : p.nameEn)}</option>`).join('')}
               </select>
             </td>
-            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.kycStatus === 'approved' ? 'bg-emerald-100 text-emerald-700' : u.kycStatus === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${esc(u.kycStatus.toUpperCase())}</span></td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.kycStatus === 'approved' ? 'bg-emerald-100 text-emerald-700' : u.kycStatus === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${esc((u.kycStatus || 'pending').toUpperCase())}</span></td>
             <td class="p-3 text-right space-x-1 whitespace-nowrap">
               <button onclick="App.openEditProfileModal('${u.id}', true)" class="px-2 py-1 rounded bg-saffron-500 text-brand-950 font-bold" title="Edit Member"><i class="fa-solid fa-pen"></i></button>
               ${u.kycDoc ? `<button onclick="App.openKycPreview('${u.id}', true)" class="px-2 py-1 rounded bg-brand-800 text-white font-bold" title="View KYC Doc"><i class="fa-solid fa-eye"></i></button>` : ''}
@@ -14498,7 +14498,7 @@ Object.assign(App, {
               <div class="font-bold text-sm text-brand-900 flex items-center gap-2 flex-wrap">
                 <span>${esc(u.name)}</span>
                 <span class="text-xs font-normal text-gray-500">(${esc(u.city)} • ${u.gender === 'female' ? (isMr() ? 'वधू' : 'F') : (isMr() ? 'वर' : 'M')})</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.kycStatus === 'approved' ? 'bg-emerald-100 text-emerald-700' : u.kycStatus === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${u.kycStatus.toUpperCase()}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.kycStatus === 'approved' ? 'bg-emerald-100 text-emerald-700' : u.kycStatus === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${(u.kycStatus || 'pending').toUpperCase()}</span>
               </div>
               <div class="text-xs text-gray-500">
                 ${esc(u.education)} • Plan: <b class="uppercase">${esc(u.planId)}</b>
@@ -15109,7 +15109,7 @@ Object.assign(App, {
                       <div class="flex items-center gap-2 flex-wrap">
                         <span class="font-mono font-bold text-xs text-gray-700">${esc(p.id)}</span>
                         <span class="font-bold text-sm">${esc(u?.name || p.userId)}</span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.status === 'refunded' || p.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${esc(p.status.toUpperCase())}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.status === 'refunded' || p.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${esc((p.status || 'pending').toUpperCase())}</span>
                       </div>
                       <div class="text-xs text-gray-500">${esc(isMr() ? p.itemNameMr : p.itemNameEn)} • ${formatDate(p.createdAt)} ${p.method ? `• ${esc(p.method)}` : ''} ${p.commissionAmount > 0 ? `• Comm: ${formatINR(p.commissionAmount)}` : ''}</div>
                     </div>
