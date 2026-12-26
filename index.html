@@ -5867,7 +5867,8 @@ Object.assign(App, {
         };
         State.regPhotoDataUrls = [];
         DBService.addUser(newUser);
-        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+        const sbRegActive = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive();
+        if (sbRegActive) {
           const authEmail = email || `${check.mobile}@marathimilan.in`;
           DBService.getSupabase().signUp(authEmail, loginPassword, {
             nameMr: name,
@@ -5887,11 +5888,16 @@ Object.assign(App, {
               } catch (e) {
                 console.warn('Supabase profile/contact sync warning:', e?.message || e);
               }
-              toast(isMr() ? 'नोंदणी Supabase वर सुरक्षित जतन झाली!' : 'Registration saved live to Supabase!', 'success');
+              toast(isMr() ? 'नोंदणी यशस्वी व Supabase वर ऑनलाइन सुरक्षित जतन झाली!' : 'Registration successful & saved online to Supabase!', 'success');
             }
           }).catch((err) => {
-            console.warn('Supabase signup sync skipped:', err?.message || err);
-            toast((isMr() ? 'Supabase सेव्ह त्रुटी: ' : 'Supabase save warning: ') + (err?.message || 'Check Email Confirmation setting'), 'warn');
+            const msg = String(err?.message || '').toLowerCase();
+            if (msg.includes('already registered') || msg.includes('already exists') || msg.includes('duplicate')) {
+              toast(isMr() ? 'हा ईमेल/मोबाईल आधीच नोंदणीकृत आहे! कृपया लॉगिन करा.' : 'This email/mobile is already registered! Please log in.', 'error');
+            } else {
+              console.warn('Supabase signup sync skipped:', err?.message || err);
+              toast((isMr() ? 'Supabase सेव्ह त्रुटी: ' : 'Supabase save warning: ') + (err?.message || 'Check Email Confirmation setting'), 'warn');
+            }
           });
         }
         State.role = 'user';
@@ -5907,7 +5913,9 @@ Object.assign(App, {
         State.pendingRefCode = '';
         this.render();
         this.openWelcomeLetterModal(newUser, loginId, loginPassword, DBService.getPlan('free'));
-        toast(isMr() ? 'नोंदणी यशस्वी! Welcome Letter व WhatsApp संदेश तयार आहे.' : 'Registration successful! Welcome Letter & WhatsApp message ready.', 'success');
+        if (!sbRegActive) {
+          toast(isMr() ? 'नोंदणी यशस्वी! Welcome Letter व WhatsApp संदेश तयार आहे.' : 'Registration successful! Welcome Letter & WhatsApp message ready.', 'success');
+        }
       },
 
       getWelcomeWhatsAppMessage(user, loginId, loginPassword, plan) {
@@ -12310,13 +12318,49 @@ Object.assign(App, {
         }
         DBService.logActivity(`Staff ${staffRec ? staffRec.name : agentId} registered ${draft.name} (${plan.nameEn})`);
 
+        // Sync Agent/DM-registered member live to Supabase Auth & profiles so online login works on any mobile
+        const sbActive = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive();
+        if (sbActive) {
+          const cleanMob = String(draft.mobile || '').replace(/\D/g, '');
+          const authEmail = (draft.email && draft.email.includes('@')) ? draft.email.trim() : `${cleanMob}@marathimilan.in`;
+          DBService.getSupabase().signUp(authEmail, loginPassword, {
+            nameMr: draft.name,
+            nameEn: draft.name,
+            phone: cleanMob || draft.mobile
+          }).then(async (res) => {
+            if (res?.user?.id) {
+              DBService.updateUser(newUser.id, { supabaseUserId: res.user.id, email: authEmail });
+              try {
+                await DBService.getSupabase().updateProfile(res.user.id, newUser);
+                await DBService.getSupabase().updatePrivateContact(res.user.id, {
+                  phone: newUser.phone,
+                  email: authEmail,
+                  fullAddress: newUser.address
+                });
+              } catch (e) {
+                console.warn('Agent reg Supabase profile sync warning:', e?.message || e);
+              }
+              toast(isMr() ? 'नोंदणी यशस्वी व Supabase वर ऑनलाइन सेव्ह झाली!' : 'Registration successful & saved online to Supabase!', 'success');
+            }
+          }).catch((err) => {
+            const msg = String(err?.message || '').toLowerCase();
+            if (msg.includes('already registered') || msg.includes('already exists') || msg.includes('duplicate')) {
+              toast(isMr() ? 'हा मोबाईल/ईमेल आधीच Supabase वर नोंदणीकृत आहे.' : 'This mobile/email is already registered on Supabase.', 'warn');
+            } else {
+              toast((isMr() ? 'नोंदणी लोकल सेव्ह झाली (Supabase त्रुटी): ' : 'Saved locally (Supabase error): ') + (err?.message || 'Check connection'), 'warn');
+            }
+          });
+        }
+
         State.agentRegDraft = null;
         this.render();
         this.openWelcomeLetterModal(newUser, loginId, loginPassword, plan, {
           invoiceId: plan.price > 0 ? invId : null,
           commission: plan.price > 0 ? (plan.commission || 0) : 0
         });
-        toast(isMr() ? 'पेमेंट यशस्वी! Welcome Letter व WhatsApp लॉगिन संदेश तयार झाला.' : 'Payment successful! Welcome Letter & WhatsApp message ready.', 'success');
+        if (!sbActive) {
+          toast(isMr() ? 'पेमेंट यशस्वी! Welcome Letter व WhatsApp लॉगिन संदेश तयार झाला.' : 'Payment successful! Welcome Letter & WhatsApp message ready.', 'success');
+        }
       },
 
       openStaffPaymentModal(staffId) {
