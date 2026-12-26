@@ -8411,6 +8411,11 @@ Object.assign(App, {
       openPublicVoiceRoom(roomId, canSpeak = true) {
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
         if (!r) return;
+        const meCheck = DBService.getUser(State.currentUserId);
+        if (meCheck && Array.isArray(r.bannedIds) && r.bannedIds.includes(meCheck.id) && !this.canManagePublicRoom(r)) {
+          toast(isMr() ? 'तुम्हाला या रूममधून कायमचे ब्लॉक (Ban) करण्यात आले आहे.' : 'You have been permanently banned from this room.', 'error');
+          return;
+        }
         const me = DBService.getUser(State.currentUserId);
         const users = DBService.getUsers();
         State.pubRoomMuted = State.pubRoomMuted ?? {};
@@ -8543,31 +8548,85 @@ Object.assign(App, {
             })()}
 
             <!-- 8-Seat Yo Voice Chat Grid -->
-            <div id="pub-room-stage-${r.id}" class="relative px-2.5 sm:px-4 pt-3.5 sm:pt-5 pb-2.5 grid grid-cols-4 gap-x-1.5 sm:gap-x-2 gap-y-3 sm:gap-y-4 overflow-hidden">
-              ${seats.map(s => s.open ? `
-                <button onclick="App.togglePublicSeat('${r.id}', ${canSpeak}, ${s.no})" class="flex flex-col items-center gap-1.5 group">
-                  <div class="w-14 h-14 rounded-full border-2 border-dashed border-white/30 bg-white/5 group-hover:border-saffron-400 flex items-center justify-center text-white/60 group-hover:text-saffron-400 transition">
-                    <i class="fa-solid fa-chair text-lg"></i>
-                  </div>
-                  <span class="text-[10px] text-rose-200/80 font-semibold">${isMr() ? `सीट ${s.no}` : `Seat ${s.no}`}</span>
-                </button>
-              ` : `
-                <div class="flex flex-col items-center gap-1.5">
-                  <div class="relative">
-                    ${s.speaking ? `<div class="absolute -inset-1 rounded-full border-2 border-saffron-400/70 animate-ping"></div>` : ''}
-                    <div id="pub-seat-dp-${r.id}-${s.no}" data-seat-user-id="${esc(s.userId || '')}" data-seat-no="${s.no}" data-is-me="${s.isMe ? '1' : '0'}" class="relative w-14 h-14 rounded-full p-0.5 ${s.speaking ? 'bg-gradient-to-tr from-saffron-400 to-emerald-400' : 'bg-white/25'} overflow-hidden">
-                      <img src="${esc(s.photo)}" alt="" class="w-full h-full rounded-full object-cover object-top" />
-                    </div>
-                    ${s.badgeCls ? `<span class="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full text-[8px] font-extrabold shadow whitespace-nowrap ${s.badgeCls}">${s.role}</span>` : ''}
-                    ${s.isMe && handUp ? `<span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-saffron-400 text-brand-950 text-[10px] flex items-center justify-center shadow"><i class="fa-solid fa-hand"></i></span>` : ''}
-                    ${s.muted ? `<span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[9px] flex items-center justify-center shadow"><i class="fa-solid fa-microphone-slash"></i></span>` : ''}
-                    ${s.speaking ? `<span class="absolute -bottom-1 left-1/2 -translate-x-1/2 flex items-end gap-[2px] bg-black/70 px-1.5 py-0.5 rounded-full"><span class="voice-wave-bar"></span><span class="voice-wave-bar"></span><span class="voice-wave-bar"></span></span>` : ''}
-                  </div>
-                  <span class="text-[10px] font-bold truncate max-w-[68px] text-white">${esc(s.name)}${s.isMe ? ` (${isMr() ? 'मी' : 'You'})` : ''}</span>
-                  ${s.isMe ? `<button onclick="App.togglePublicSeat('${r.id}', ${canSpeak}, ${s.no})" class="text-[9px] text-rose-200 hover:text-white underline leading-none">${isMr() ? 'सीट सोडा' : 'Leave'}</button>` : ''}
+            ${(() => {
+              const lockedArr = Array.isArray(r.lockedSeats) ? r.lockedSeats.map(Number) : [];
+              const allLocked = !!r.allSeatsLocked;
+              const canManage = this.canManagePublicRoom(r);
+              return canManage ? `
+                <div class="px-3 sm:px-4 pt-2 flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
+                  <span class="text-saffron-200 font-bold"><i class="fa-solid fa-shield-halved mr-1"></i>${isMr() ? 'होस्ट कंट्रोल्स (सीटवर क्लिक करून Mute/Take Down/Kick/Ban)' : 'Host Controls (Click any seat to moderate)'}</span>
+                  <button type="button" onclick="App.toggleAllSeatsLock('${r.id}')" class="px-2.5 py-1 rounded-full font-bold transition ${allLocked ? 'bg-amber-500 text-brand-950' : 'bg-white/15 hover:bg-white/25 text-white border border-white/20'}">
+                    <i class="fa-solid ${allLocked ? 'fa-lock' : 'fa-lock-open'} mr-1"></i>${allLocked ? (isMr() ? 'सर्व सीट्स अनलॉक करा' : 'Unlock All Seats') : (isMr() ? 'सर्व सीट्स लॉक करा' : 'Lock All Seats')}
+                  </button>
                 </div>
-              `).join('')}
+              ` : '';
+            })()}
+            <div id="pub-room-stage-${r.id}" class="relative px-2.5 sm:px-4 pt-3 sm:pt-4 pb-2 grid grid-cols-4 gap-x-1.5 sm:gap-x-2 gap-y-3 sm:gap-y-4 overflow-hidden">
+              ${(() => {
+                const seatReqs = Array.isArray(r.seatRequests) ? r.seatRequests : [];
+                const lockedArr = Array.isArray(r.lockedSeats) ? r.lockedSeats.map(Number) : [];
+                const allLocked = !!r.allSeatsLocked;
+                const canManage = this.canManagePublicRoom(r);
+                return seats.map(s => {
+                  const seatLocked = allLocked || lockedArr.includes(Number(s.no));
+                  if (s.open) {
+                    const myReq = me ? seatReqs.find(q => q && q.userId === me.id && Number(q.seatNo) === Number(s.no)) : null;
+                    const seatReqCount = seatReqs.filter(q => q && Number(q.seatNo) === Number(s.no)).length;
+                    const emptyClick = canManage
+                      ? `App.openSeatModerationModal('${r.id}', ${s.no})`
+                      : (seatLocked
+                          ? `toast('${isMr() ? 'ही सीट लॉक आहे! बोलण्यासाठी Raise Hand करा.' : 'Seat is locked! Please Raise Hand.'}','warn')`
+                          : `App.applyForPublicSeat('${r.id}', ${canSpeak}, ${s.no})`);
+                    return `
+                      <button type="button" onclick="${emptyClick}" class="flex flex-col items-center gap-1.5 group relative"
+                        title="${seatLocked ? (isMr() ? 'सीट लॉक आहे' : 'Seat Locked') : (myReq ? (isMr() ? 'अर्ज रद्द करा' : 'Cancel Seat Request') : (canManage ? (isMr() ? 'सीट मॅनेज / लॉक / बसा' : 'Manage / Sit') : (isMr() ? 'सीटसाठी अर्ज करा' : 'Apply for Seat')))}">
+                        <div class="relative w-14 h-14 rounded-full border-2 ${seatLocked ? 'border-amber-400/80 bg-amber-500/20 text-amber-300' : (myReq ? 'border-saffron-400 bg-saffron-500/20 text-saffron-300' : 'border-dashed border-white/30 bg-white/5 group-hover:border-saffron-400 text-white/60 group-hover:text-saffron-400')} flex items-center justify-center transition">
+                          <i class="fa-solid ${seatLocked ? 'fa-lock' : (myReq ? 'fa-clock' : 'fa-chair')} text-lg"></i>
+                          ${canManage && seatReqCount > 0 ? `<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-saffron-500 text-brand-950 text-[9px] font-extrabold flex items-center justify-center shadow">${seatReqCount}</span>` : ''}
+                        </div>
+                        <span class="text-[10px] ${seatLocked ? 'text-amber-300' : (myReq ? 'text-saffron-300' : 'text-rose-200/80')} font-semibold leading-tight text-center">
+                          ${seatLocked ? (isMr() ? `लॉक (${s.no})` : `Locked (${s.no})`) : (myReq ? (isMr() ? `अर्ज केला (${s.no})` : `Applied (${s.no})`) : (isMr() ? `सीट ${s.no}` : `Seat ${s.no}`))}
+                        </span>
+                      </button>
+                    `;
+                  }
+                  return `
+                    <div class="flex flex-col items-center gap-1.5 ${canManage ? 'cursor-pointer' : ''}" ${canManage ? `onclick="App.openSeatModerationModal('${r.id}', ${s.no})"` : ''}>
+                      <div class="relative">
+                        ${s.speaking ? `<div class="absolute -inset-1 rounded-full border-2 border-saffron-400/70 animate-ping"></div>` : ''}
+                        <div id="pub-seat-dp-${r.id}-${s.no}" data-seat-user-id="${esc(s.userId || '')}" data-seat-no="${s.no}" data-is-me="${s.isMe ? '1' : '0'}" class="relative w-14 h-14 rounded-full p-0.5 ${s.speaking ? 'bg-gradient-to-tr from-saffron-400 to-emerald-400' : 'bg-white/25'} overflow-hidden">
+                          <img src="${esc(s.photo)}" alt="" class="w-full h-full rounded-full object-cover object-top" />
+                        </div>
+                        ${s.badgeCls ? `<span class="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full text-[8px] font-extrabold shadow whitespace-nowrap ${s.badgeCls}">${s.role}</span>` : ''}
+                        ${s.isMe && handUp ? `<span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-saffron-400 text-brand-950 text-[10px] flex items-center justify-center shadow"><i class="fa-solid fa-hand"></i></span>` : ''}
+                        ${s.muted ? `<span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[9px] flex items-center justify-center shadow"><i class="fa-solid fa-microphone-slash"></i></span>` : ''}
+                        ${s.speaking ? `<span class="absolute -bottom-1 left-1/2 -translate-x-1/2 flex items-end gap-[2px] bg-black/70 px-1.5 py-0.5 rounded-full"><span class="voice-wave-bar"></span><span class="voice-wave-bar"></span><span class="voice-wave-bar"></span></span>` : ''}
+                      </div>
+                      <span class="text-[10px] font-bold truncate max-w-[68px] text-white">${esc(s.name)}${s.isMe ? ` (${isMr() ? 'मी' : 'You'})` : ''}</span>
+                      ${s.isMe ? `<button type="button" onclick="event.stopPropagation(); App.togglePublicSeat('${r.id}', ${canSpeak}, ${s.no})" class="text-[9px] text-rose-200 hover:text-white underline leading-none">${isMr() ? 'सीट सोडा' : 'Leave'}</button>` : ''}
+                    </div>
+                  `;
+                }).join('');
+              })()}
             </div>
+
+            <!-- Audience (Listeners - Auto-Muted) Section -->
+            ${(() => {
+              const seatedIds = new Set(seats.map(s => s.userId).filter(Boolean));
+              const audience = users.filter(u => !seatedIds.has(u.id) && !!u.online && !(Array.isArray(r.bannedIds) && r.bannedIds.includes(u.id)));
+              return `
+                <div class="mx-3 sm:mx-4 mb-2 px-3 py-1.5 rounded-xl bg-black/25 border border-white/10 flex items-center justify-between gap-2 text-[10px]">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-rose-200 font-bold shrink-0"><i class="fa-solid fa-headphones mr-1 text-emerald-300"></i>${isMr() ? `ऑडियन्स (${audience.length})` : `Audience (${audience.length})`}</span>
+                    <div class="flex -space-x-1.5 overflow-hidden">
+                      ${audience.slice(0, 6).map(u => `<img src="${esc(getUserPhoto(u))}" title="${esc(isMr() ? u.name : u.nameEn)}" class="w-5 h-5 rounded-full object-cover object-top border border-white/40" />`).join('')}
+                    </div>
+                    <span class="text-white/50 truncate hidden sm:inline">${isMr() ? 'माईक बंद • ऐकू शकतात' : 'Auto-muted • Listen-only'}</span>
+                  </div>
+                  <button type="button" onclick="App.openRoomMembersModal('${r.id}')" class="shrink-0 text-saffron-300 hover:text-white font-bold underline">${isMr() ? 'सर्व पहा' : 'View All'}</button>
+                </div>
+              `;
+            })()}
 
             <!-- Live In-Room Chat Feed -->
             <div id="pub-room-feed-${r.id}" class="mx-3 sm:mx-4 mb-2 rounded-2xl bg-black/30 border border-white/10 p-2.5 sm:p-3 space-y-1.5 flex-1 min-h-[110px] max-h-40 sm:max-h-36 overflow-y-auto text-xs">
@@ -8880,6 +8939,134 @@ Object.assign(App, {
           (hostEn && (hostEn === myName || hostEn === myNameEn)) ||
           (coHost && (coHost === myName || coHost === myNameEn))
         );
+      },
+      toggleAllSeatsLock(roomId) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) return;
+        const next = !r.allSeatsLocked;
+        DBService.updateVoiceRoom(roomId, { allSeatsLocked: next });
+        this._broadcastPublicRoomSync(roomId);
+        toast(next ? (isMr() ? 'सर्व सीट्स लॉक केल्या! परवानगीशिवाय कोणीही येऊ शकणार नाही.' : 'All seats locked!') : (isMr() ? 'सर्व सीट्स अनलॉक केल्या!' : 'All seats unlocked!'), 'info');
+        this.openPublicVoiceRoom(roomId, true);
+      },
+      toggleSeatLock(roomId, seatNo) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) return;
+        const num = Number(seatNo);
+        const cur = Array.isArray(r.lockedSeats) ? r.lockedSeats.map(Number) : [];
+        const has = cur.includes(num);
+        const next = has ? cur.filter(x => x !== num) : [...cur, num];
+        DBService.updateVoiceRoom(roomId, { lockedSeats: next });
+        this._broadcastPublicRoomSync(roomId);
+        toast(has ? (isMr() ? `सीट ${num} अनलॉक केली.` : `Seat ${num} unlocked.`) : (isMr() ? `सीट ${num} लॉक केली.` : `Seat ${num} locked.`), 'info');
+        this.openPublicVoiceRoom(roomId, true);
+      },
+      forceMuteSeatUser(roomId, seatNo) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) return;
+        const seats = { ...(r.activeSeats || {}) };
+        const occ = seats[String(seatNo)];
+        if (!occ) return;
+        occ.muted = !occ.muted;
+        seats[String(seatNo)] = occ;
+        DBService.updateVoiceRoom(roomId, { activeSeats: seats });
+        this._broadcastPublicRoomSync(roomId);
+        toast(occ.muted ? (isMr() ? `${occ.name} यांचा माईक बंद (Force Mute) केला.` : `Muted ${occ.name}.`) : (isMr() ? `${occ.name} यांचा माईक अनम्युट केला.` : `Unmuted ${occ.name}.`), 'info');
+        this.openPublicVoiceRoom(roomId, true);
+      },
+      takeDownSeatUser(roomId, seatNo) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) return;
+        const seats = { ...(r.activeSeats || {}) };
+        const occ = seats[String(seatNo)];
+        if (!occ) return;
+        const nm = occ.name || 'Member';
+        delete seats[String(seatNo)];
+        DBService.updateVoiceRoom(roomId, { activeSeats: seats });
+        this._broadcastPublicRoomSync(roomId);
+        toast(isMr() ? `${nm} यांना सीटवरून ऑडियन्समध्ये पाठवले (Take Down).` : `Moved ${nm} back to Audience.`, 'info');
+        this.openPublicVoiceRoom(roomId, true);
+      },
+      kickRoomUser(roomId, seatNo) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) return;
+        const seats = { ...(r.activeSeats || {}) };
+        const occ = seats[String(seatNo)];
+        if (!occ) return;
+        const nm = occ.name || 'Member';
+        delete seats[String(seatNo)];
+        const removedNames = Array.isArray(r.removedNames) ? [...r.removedNames] : [];
+        if (!removedNames.includes(nm)) removedNames.push(nm);
+        DBService.updateVoiceRoom(roomId, { activeSeats: seats, removedNames });
+        this._broadcastPublicRoomSync(roomId);
+        toast(isMr() ? `${nm} यांना रूममधून तात्पुरते बाहेर काढले (Kick).` : `Kicked ${nm} from room.`, 'warn');
+        this.openPublicVoiceRoom(roomId, true);
+      },
+      banRoomUser(roomId, seatNo) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) return;
+        const seats = { ...(r.activeSeats || {}) };
+        const occ = seats[String(seatNo)];
+        if (!occ) return;
+        const nm = occ.name || 'Member';
+        const uid = occ.userId || '';
+        delete seats[String(seatNo)];
+        const bannedIds = Array.isArray(r.bannedIds) ? [...r.bannedIds] : [];
+        if (uid && !bannedIds.includes(uid)) bannedIds.push(uid);
+        DBService.updateVoiceRoom(roomId, { activeSeats: seats, bannedIds });
+        this._broadcastPublicRoomSync(roomId);
+        toast(isMr() ? `${nm} यांना या रूममधून कायमचे ब्लॉक (Ban) केले!` : `Permanently banned ${nm} from this room.`, 'error');
+        this.openPublicVoiceRoom(roomId, true);
+      },
+      promoteRoomCoHost(roomId, seatNo) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) return;
+        const seats = { ...(r.activeSeats || {}) };
+        const occ = seats[String(seatNo)];
+        if (!occ) return;
+        const nm = occ.name || 'Member';
+        DBService.updateVoiceRoom(roomId, { coHost: nm });
+        this._broadcastPublicRoomSync(roomId);
+        toast(isMr() ? `${nm} यांना Co-Host / Moderator अधिकार दिले!` : `Promoted ${nm} to Co-Host / Moderator!`, 'success');
+        this.openPublicVoiceRoom(roomId, true);
+      },
+      openSeatModerationModal(roomId, seatNo) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) return;
+        const num = Number(seatNo);
+        const lockedArr = Array.isArray(r.lockedSeats) ? r.lockedSeats.map(Number) : [];
+        const isLocked = !!r.allSeatsLocked || lockedArr.includes(num);
+        const occ = (r.activeSeats && r.activeSeats[String(num)]) ? r.activeSeats[String(num)] : null;
+        openModal(`
+          <div class="p-5 space-y-4 max-w-sm mx-auto">
+            <div class="flex items-center justify-between border-b pb-3">
+              <div>
+                <h3 class="font-extrabold text-brand-900 text-base">
+                  <i class="fa-solid fa-shield-halved text-saffron-600 mr-1.5"></i>${isMr() ? `सीट ${num} मॉडरेटर कंट्रोल्स` : `Seat ${num} Moderator Controls`}
+                </h3>
+                <p class="text-[11px] text-gray-500">${occ ? esc(occ.name) : (isMr() ? 'रिकामी सीट' : 'Empty Seat')}</p>
+              </div>
+              <button type="button" onclick="App.openPublicVoiceRoom('${r.id}', true)" class="w-8 h-8 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="grid grid-cols-1 gap-2 text-xs font-bold">
+              ${!occ ? `
+                <button type="button" onclick="App.togglePublicSeat('${r.id}', true, ${num})" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white"><i class="fa-solid fa-chair mr-1.5"></i>${isMr() ? 'या सीटवर बसा' : 'Take This Seat'}</button>
+              ` : `
+                <button type="button" onclick="App.forceMuteSeatUser('${r.id}', ${num})" class="w-full py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950"><i class="fa-solid ${occ.muted ? 'fa-microphone' : 'fa-microphone-slash'} mr-1.5"></i>${occ.muted ? (isMr() ? 'माईक अनम्युट करा' : 'Unmute Mic') : (isMr() ? 'Force Mute (माईक बंद करा)' : 'Force Mute Mic')}</button>
+                <button type="button" onclick="App.takeDownSeatUser('${r.id}', ${num})" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900"><i class="fa-solid fa-arrow-down mr-1.5"></i>${isMr() ? 'ऑडियन्समध्ये पाठवा (Take Down)' : 'Take Down to Audience'}</button>
+                <button type="button" onclick="App.promoteRoomCoHost('${r.id}', ${num})" class="w-full py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white"><i class="fa-solid fa-user-shield text-saffron-400 mr-1.5"></i>${isMr() ? 'Co-Host / Moderator नेमा' : 'Make Co-Host / Moderator'}</button>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="App.kickRoomUser('${r.id}', ${num})" class="py-2.5 rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-900"><i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'Kick (बाहेर काढा)' : 'Kick'}</button>
+                  <button type="button" onclick="App.banRoomUser('${r.id}', ${num})" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white"><i class="fa-solid fa-ban mr-1"></i>${isMr() ? 'Ban (कायम ब्लॉक)' : 'Ban'}</button>
+                </div>
+              `}
+              <button type="button" onclick="App.toggleSeatLock('${r.id}', ${num})" class="w-full py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-950">
+                <i class="fa-solid ${isLocked ? 'fa-lock-open' : 'fa-lock'} mr-1.5"></i>${isLocked ? (isMr() ? `सीट ${num} अनलॉक करा` : `Unlock Seat ${num}`) : (isMr() ? `सीट ${num} लॉक करा` : `Lock Seat ${num}`)}
+              </button>
+              <button type="button" onclick="App.openPublicVoiceRoom('${r.id}', true)" class="w-full py-2 rounded-xl bg-gray-100 text-gray-700">${isMr() ? 'रूममध्ये परत जा' : 'Back to Room'}</button>
+            </div>
+          </div>
+        `);
       },
       openHostManageRoomModal(roomId) {
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
