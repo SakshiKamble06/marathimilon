@@ -13521,7 +13521,7 @@ Object.assign(App, {
         const planF = State.memberPlan || '';
         const kycF = State.memberKyc || '';
         return DBService.getUsers().map((u, idx) => ({ u, mmId: `MM1002${idx + 1}` })).filter(({ u, mmId }) => {
-          const matchQ = !q || [u.name, u.nameEn, u.id, mmId, u.city, u.cityEn, u.education, u.occupation].some(v => (v || '').toLowerCase().includes(q));
+          const matchQ = !q || [u.name, u.nameEn, u.id, mmId, u.phone, u.mobile, u.city, u.cityEn, u.education, u.occupation].some(v => (v || '').toLowerCase().includes(q));
           const matchCity = !cityF || u.cityEn === cityF || u.city === cityF;
           const matchGender = !genderF || u.gender === genderF;
           const matchAge = !ageF || (ageF === '18-25' ? (u.age >= 18 && u.age <= 25) : ageF === '26-30' ? (u.age >= 26 && u.age <= 30) : u.age >= 31);
@@ -13533,13 +13533,14 @@ Object.assign(App, {
         });
       },
       _buildAdminMembersRows(rows) {
-        if (!rows.length) return `<tr><td colspan="8" class="p-6 text-center text-gray-500">${isMr() ? 'फिल्टरनुसार कोणतेही सदस्य सापडले नाहीत.' : 'No members match your filters.'}</td></tr>`;
+        if (!rows.length) return `<tr><td colspan="9" class="p-6 text-center text-gray-500">${isMr() ? 'फिल्टरनुसार कोणतेही सदस्य सापडले नाहीत.' : 'No members match your filters.'}</td></tr>`;
         const plans = DBService.getPlans();
         return rows.map(({ u, mmId }, idx) => `
           <tr class="hover:bg-cream/50">
             <td class="p-3 font-semibold text-gray-500">${idx + 1}</td>
             <td class="p-3 font-mono font-bold text-brand-800">${esc(mmId)}</td>
             <td class="p-3 font-bold">${esc(u.name)}<div class="text-[10px] font-normal text-gray-500">${esc(u.occupation || '')}</div></td>
+            <td class="p-3 font-mono text-[11px] text-gray-800 whitespace-nowrap select-all">${esc(u.phone || u.mobile || (String(u.loginId || '').replace(/\D/g, '').length >= 10 ? u.loginId : '—'))}</td>
             <td class="p-3">${u.age} • ${esc(u.city)}</td>
             <td class="p-3">${esc(u.education)}</td>
             <td class="p-3">
@@ -13670,7 +13671,7 @@ Object.assign(App, {
             <div class="overflow-x-auto">
               <table class="w-full text-xs text-left min-w-[740px]">
                 <thead class="bg-gray-50 border-b text-gray-600">
-                  <tr><th class="p-3">${isMr() ? 'अ.क्र.' : 'Sr.No'}</th><th class="p-3">ID</th><th class="p-3">${isMr() ? 'नाव / व्यवसाय' : 'Name / Occupation'}</th><th class="p-3">${isMr() ? 'वय/शहर' : 'Age/City'}</th><th class="p-3">${isMr() ? 'शिक्षण' : 'Education'}</th><th class="p-3">Plan</th><th class="p-3">KYC</th><th class="p-3 text-right">${isMr() ? 'कृती' : 'Actions'}</th></tr>
+                  <tr><th class="p-3">${isMr() ? 'अ.क्र.' : 'Sr.No'}</th><th class="p-3">ID</th><th class="p-3">${isMr() ? 'नाव / व्यवसाय' : 'Name / Occupation'}</th><th class="p-3">${isMr() ? 'मोबाईल' : 'Mobile'}</th><th class="p-3">${isMr() ? 'वय/शहर' : 'Age/City'}</th><th class="p-3">${isMr() ? 'शिक्षण' : 'Education'}</th><th class="p-3">Plan</th><th class="p-3">KYC</th><th class="p-3 text-right">${isMr() ? 'कृती' : 'Actions'}</th></tr>
                 </thead>
                 <tbody id="admin-members-tbody" class="divide-y divide-gray-100">
                   ${this._buildAdminMembersRows(rows)}
