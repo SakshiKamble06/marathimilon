@@ -698,7 +698,7 @@
         this._data.payments.unshift(payment);
         if (payment.agentId && payment.commissionAmount > 0) {
           this._data.commissionLedger.unshift({
-            id: 'c_' + Date.now(),
+            id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
             agentId: payment.agentId,
             paymentId: payment.id,
             itemLabel: payment.itemNameEn,
@@ -706,6 +706,24 @@
             status: 'pending',
             createdAt: payment.createdAt
           });
+        }
+        // Keep linked staff member's wallet & conversion stats in sync with payments/commissions
+        if (payment.agentId && Array.isArray(this._data.staff)) {
+          const staffRec = this._data.staff.find(s =>
+            s.id === payment.agentId ||
+            (s.loginId && s.loginId === payment.agentId) ||
+            (s.refCode && s.refCode === payment.agentId) ||
+            (payment.agentId === 'ag1' && s.id === 'MM-AG-1001') ||
+            (payment.agentId === 'ag2' && s.id === 'MM-MD-1001')
+          );
+          if (staffRec) {
+            if (payment.commissionAmount > 0) {
+              staffRec.earnings = (Number(staffRec.earnings) || 0) + Number(payment.commissionAmount);
+            }
+            if (payment.itemType === 'plan' && Number(payment.amount) > 0) {
+              staffRec.premium = (Number(staffRec.premium) || 0) + 1;
+            }
+          }
         }
         this.save();
         return payment;
@@ -10455,11 +10473,10 @@ Object.assign(App, {
           (s.refCode && s.refCode === State.currentAgentId)
         ) || staff[0] || { id: 'MM-AG-1001', name: 'सुनील देशपांडे', role: 'Agent', district: 'पुणे', refCode: 'MILON1001', referrals: 0, approved: 0, premium: 0, earnings: 0, paid: 0 };
         const rep = this.calcStaffReputation(me);
-        const availBal = Math.max(0, (me.earnings || 0) - (me.paid || 0));
         const legacyAgentId = me.id === 'MM-AG-1001' ? 'ag1' : me.id === 'MM-MD-1001' ? 'ag2' : me.id;
-        const ledger = DBService.getCommissionLedger().filter(c => !c.agentId || c.agentId === me.id || c.agentId === legacyAgentId);
+        const ledger = DBService.getCommissionLedger().filter(c => !c.agentId || c.agentId === me.id || c.agentId === legacyAgentId || (me.refCode && c.agentId === me.refCode));
         const allUsers = DBService.getUsers();
-        const myClients = allUsers.filter(u => u.agentId === me.id || u.agentId === legacyAgentId || u.referredBy === me.refCode);
+        const myClients = allUsers.filter(u => u.agentId === me.id || u.agentId === legacyAgentId || (me.refCode && u.referredBy === me.refCode));
         const clientList = myClients.length ? myClients : allUsers;
         const allRooms = DBService.getVoiceRooms();
         const rooms = allRooms;
@@ -10543,10 +10560,10 @@ Object.assign(App, {
               </div>
 
               <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
-                <div class="bg-white rounded-2xl border border-saffron-500/20 p-4"><div class="text-xs text-gray-500">${isMr() ? 'एकूण Referrals' : 'Total Referrals'}</div><div class="text-2xl font-extrabold text-brand-900">${me.referrals}</div></div>
-                <div class="bg-white rounded-2xl border border-saffron-500/20 p-4"><div class="text-xs text-gray-500">${isMr() ? 'मंजूर सदस्य' : 'Approved Members'}</div><div class="text-2xl font-extrabold text-emerald-700">${me.approved}</div></div>
-                <div class="bg-white rounded-2xl border border-saffron-500/20 p-4"><div class="text-xs text-gray-500">${isMr() ? 'Premium विक्री' : 'Premium Conv.'}</div><div class="text-2xl font-extrabold text-saffron-600">${me.premium}</div></div>
-                <div class="bg-white rounded-2xl border border-saffron-500/20 p-4"><div class="text-xs text-gray-500">${isMr() ? 'एकूण कमाई' : 'Total Earnings'}</div><div class="text-2xl font-extrabold text-brand-800">${formatINR(me.earnings)}</div></div>
+                <div class="bg-white rounded-2xl border border-saffron-500/20 p-4"><div class="text-xs text-gray-500">${isMr() ? 'एकूण Referrals' : 'Total Referrals'}</div><div class="text-2xl font-extrabold text-brand-900">${totalReferrals}</div></div>
+                <div class="bg-white rounded-2xl border border-saffron-500/20 p-4"><div class="text-xs text-gray-500">${isMr() ? 'मंजूर सदस्य' : 'Approved Members'}</div><div class="text-2xl font-extrabold text-emerald-700">${totalApproved}</div></div>
+                <div class="bg-white rounded-2xl border border-saffron-500/20 p-4"><div class="text-xs text-gray-500">${isMr() ? 'Premium विक्री' : 'Premium Conv.'}</div><div class="text-2xl font-extrabold text-saffron-600">${totalPremium}</div></div>
+                <div class="bg-white rounded-2xl border border-saffron-500/20 p-4"><div class="text-xs text-gray-500">${isMr() ? 'एकूण कमाई' : 'Total Earnings'}</div><div class="text-2xl font-extrabold text-brand-800">${formatINR(totalEarnings)}</div></div>
                 <div class="bg-white rounded-2xl border border-emerald-200 p-4 col-span-2 lg:col-span-1"><div class="text-xs text-gray-500">${isMr() ? 'उपलब्ध शिल्लक' : 'Available Balance'}</div><div class="text-2xl font-extrabold text-emerald-700">${formatINR(availBal)}</div></div>
               </div>
 
@@ -11984,7 +12001,14 @@ Object.assign(App, {
         const loginId = draft.mobile;
         const randPin = String(Math.floor(1000 + Math.random() * 9000));
         const loginPassword = `MM${randPin}`;
-        const agentId = State.currentAgentId || 'ag1';
+        const staffList = DBService.getStaff();
+        const staffRec = staffList.find(s =>
+          s.id === State.currentAgentId ||
+          (s.loginId && s.loginId === State.currentAgentId) ||
+          (s.refCode && s.refCode === State.currentAgentId)
+        ) || staffList[0] || null;
+        const agentId = staffRec ? staffRec.id : (State.currentAgentId || 'ag1');
+        const referredBy = staffRec ? (staffRec.refCode || '') : '';
 
         const newUser = {
           id: newUserId,
@@ -12013,10 +12037,16 @@ Object.assign(App, {
           verified: true,
           status: 'active',
           agentId,
+          referredBy,
+          kycStatus: 'approved',
           usage: { matchesUsed: 0, interestsUsed: 0, viewsUsed: 0, boostsLeft: plan.limits.boosts || 0 },
           bio: isMr() ? `मध्यस्थाद्वारे नोंदणीकृत सदस्य (${plan.nameMr}).` : `Member registered via Agent (${plan.nameEn}).`
         };
         DBService.addUser(newUser);
+        if (staffRec) {
+          staffRec.referrals = (Number(staffRec.referrals) || 0) + 1;
+          staffRec.approved = (Number(staffRec.approved) || 0) + 1;
+        }
 
         const invId = 'INV-2026-' + (1005 + DBService.getPayments().length + userSeq);
         if (plan.price > 0) {
@@ -12037,7 +12067,10 @@ Object.assign(App, {
             method: `${payMethod}${txRef ? ' (' + txRef + ')' : ' (Agent)'}`,
             createdAt: new Date().toISOString()
           });
+        } else {
+          DBService.save();
         }
+        DBService.logActivity(`Staff ${staffRec ? staffRec.name : agentId} registered ${draft.name} (${plan.nameEn})`);
 
         State.agentRegDraft = null;
         this.render();
