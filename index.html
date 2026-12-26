@@ -8903,7 +8903,8 @@ Object.assign(App, {
       mentionMemberInRoom(roomId, memberName) {
         const cleanName = String(memberName || '').trim();
         if (!cleanName) return;
-        const mentionTag = `@${cleanName.replace(/\s+/g, '_')} `;
+        const firstName = cleanName.split(/\s+/)[0] || cleanName;
+        const mentionTag = `@${firstName} `;
         const existingInput = document.getElementById('pub-room-input-' + roomId);
         if (existingInput) {
           const cur = existingInput.value || '';
