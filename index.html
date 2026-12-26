@@ -4856,12 +4856,13 @@ Object.assign(App, {
       handleLoginSubmit(e) {
         e.preventDefault();
         const userId = (document.getElementById('login-userid')?.value || '').trim();
-        const password = document.getElementById('login-password')?.value || '';
+        const password = (document.getElementById('login-password')?.value || '').trim();
         const savePass = !!document.getElementById('login-save-pass')?.checked;
         const cleanMob = userId.replace(/\D/g, '');
-        const isSupabaseLogin = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive() && cleanMob.length === 10;
+        const mob10 = cleanMob.length >= 10 ? cleanMob.slice(-10) : '';
+        const isSupabaseLogin = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive() && mob10.length === 10;
         if (isSupabaseLogin) {
-          const authEmail = `${cleanMob.slice(-10)}@marathimilan.in`;
+          const authEmail = `${mob10}@marathimilan.in`;
           DBService.getSupabase().signIn(authEmail, password).then(async (data) => {
             const profile = await DBService.getSupabase().getCurrentProfile();
             if (profile && profile.is_blocked) {
@@ -4910,7 +4911,7 @@ Object.assign(App, {
               return mx(u.loginId) || mx(u.memberCode) || mx(u.phone) || mx(u.mobile) || mx(u.email)
                 || mx(u.supabaseUserId) || mm(u.loginId) || mm(u.phone) || mm(u.mobile);
             });
-            const localPwd = localMatch ? (localMatch.loginPassword || localMatch.password || '') : '';
+            const localPwd = localMatch ? String(localMatch.loginPassword || localMatch.password || '').trim() : '';
             if (localMatch && localPwd && password === localPwd) {
               if (localMatch.isBlocked) {
                 toast(isMr() ? 'तुमचे खाते ब्लॉक केलेले आहे.' : 'Your account has been blocked.', 'error');
@@ -4941,7 +4942,7 @@ Object.assign(App, {
           return matchExact(u.loginId) || matchExact(u.memberCode) || matchExact(u.phone) || matchExact(u.mobile) || matchExact(u.email)
             || matchExact(u.supabaseUserId) || matchMob(u.loginId) || matchMob(u.phone) || matchMob(u.mobile);
         });
-        const expectedPass = matchedUser ? (matchedUser.loginPassword || matchedUser.password || '') : '';
+        const expectedPass = matchedUser ? String(matchedUser.loginPassword || matchedUser.password || '').trim() : '';
         if (matchedUser && expectedPass) {
           if (password !== expectedPass) {
             toast(isMr() ? 'पासवर्ड चुकीचा आहे.' : 'Incorrect password.', 'error');
@@ -5849,7 +5850,7 @@ Object.assign(App, {
           parentMobile,
           mobile: check.mobile || '+91 90000 00000',
           phone: check.mobile || '',
-          email: email || `${loginId}@marathimilan.example.com`,
+          email: email || `${loginId}@marathimilan.in`,
           address: currentAddress || city,
           partnerPreferences,
           photoUrl: photos[0] || '',
@@ -5869,7 +5870,8 @@ Object.assign(App, {
         DBService.addUser(newUser);
         const sbRegActive = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive();
         if (sbRegActive) {
-          const authEmail = `${check.mobile}@marathimilan.in`;
+          const regMob10 = String(check.mobile || '').replace(/\D/g, '').slice(-10);
+          const authEmail = `${regMob10}@marathimilan.in`;
           DBService.getSupabase().signUp(authEmail, loginPassword, {
             nameMr: name,
             nameEn: name,
@@ -12274,7 +12276,7 @@ Object.assign(App, {
           occupation: draft.occupation,
           community: draft.community || '',
           phone: draft.mobile,
-          email: draft.email || `${loginId}@marathimilan.example.com`,
+          email: draft.email || `${loginId}@marathimilan.in`,
           address: draft.city,
           planId: plan.id,
           planStart: new Date().toISOString(),
@@ -12320,7 +12322,7 @@ Object.assign(App, {
         // Sync Agent/DM-registered member live to Supabase Auth & profiles so online login works on any mobile
         const sbActive = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive();
         if (sbActive) {
-          const cleanMob = String(draft.mobile || '').replace(/\D/g, '');
+          const cleanMob = String(draft.mobile || '').replace(/\D/g, '').slice(-10);
           const authEmail = `${cleanMob}@marathimilan.in`;
           DBService.getSupabase().signUp(authEmail, loginPassword, {
             nameMr: draft.name,
