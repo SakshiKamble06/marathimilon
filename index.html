@@ -8628,6 +8628,32 @@ Object.assign(App, {
               `;
             })()}
 
+            <!-- Room Activities (Games) & Soft Background Music Bar -->
+            ${(() => {
+              const canManage = this.canManagePublicRoom(r);
+              const gamesOn = r.gamesEnabled !== false;
+              const bgmOn = !!State.roomBgmPlaying;
+              return `
+                <div class="mx-3 sm:mx-4 mb-1.5 px-2.5 py-1.5 rounded-xl bg-white/10 border border-white/10 flex items-center justify-between gap-2 text-[10px]">
+                  <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
+                    ${gamesOn ? `
+                      <button type="button" onclick="App.openRoomGamesModal('${r.id}')" class="shrink-0 px-2.5 py-1 rounded-full bg-saffron-500/90 hover:bg-saffron-400 text-brand-950 font-extrabold shadow">
+                        <i class="fa-solid fa-gamepad mr-1"></i>${isMr() ? 'गेम्स खेळा' : 'Games'}
+                      </button>
+                    ` : `<span class="shrink-0 text-white/50 font-semibold"><i class="fa-solid fa-ban mr-1"></i>${isMr() ? 'गेम्स बंद आहेत' : 'Games Off'}</span>`}
+                    <button type="button" onclick="App.toggleRoomBgMusic('${r.id}')" class="shrink-0 px-2.5 py-1 rounded-full font-bold transition ${bgmOn ? 'bg-emerald-500 text-white' : 'bg-white/15 hover:bg-white/25 text-white border border-white/20'}">
+                      <i class="fa-solid ${bgmOn ? 'fa-volume-high' : 'fa-music'} mr-1"></i>${bgmOn ? (isMr() ? 'संगीत सुरू' : 'Music ON') : (isMr() ? 'संगीत' : 'Music')}
+                    </button>
+                  </div>
+                  ${canManage ? `
+                    <button type="button" onclick="App.toggleRoomGamesEnabled('${r.id}')" class="shrink-0 px-2 py-0.5 rounded-full text-[9px] font-bold border ${gamesOn ? 'border-emerald-300/60 text-emerald-200' : 'border-rose-300/60 text-rose-200'}">
+                      ${gamesOn ? (isMr() ? 'गेम्स बंद करा' : 'Disable Games') : (isMr() ? 'गेम्स सुरू करा' : 'Enable Games')}
+                    </button>
+                  ` : ''}
+                </div>
+              `;
+            })()}
+
             <!-- Live In-Room Chat Feed -->
             <div id="pub-room-feed-${r.id}" class="mx-3 sm:mx-4 mb-2 rounded-2xl bg-black/30 border border-white/10 p-2.5 sm:p-3 space-y-1.5 flex-1 min-h-[110px] max-h-40 sm:max-h-36 overflow-y-auto text-xs">
               ${msgs.map(m => m.from === 'system'
@@ -8939,6 +8965,178 @@ Object.assign(App, {
           (hostEn && (hostEn === myName || hostEn === myNameEn)) ||
           (coHost && (coHost === myName || coHost === myNameEn))
         );
+      },
+      toggleRoomGamesEnabled(roomId) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) return;
+        const next = r.gamesEnabled === false;
+        DBService.updateVoiceRoom(roomId, { gamesEnabled: next });
+        this._broadcastPublicRoomSync(roomId);
+        toast(next ? (isMr() ? 'रूम गेम्स सुरू केले!' : 'Room games enabled!') : (isMr() ? 'रूम गेम्स बंद केले.' : 'Room games disabled.'), 'info');
+        this.openPublicVoiceRoom(roomId, true);
+      },
+      toggleRoomBgMusic(roomId) {
+        if (State.roomBgmPlaying) {
+          try {
+            if (State._bgmTimer) { clearInterval(State._bgmTimer); State._bgmTimer = null; }
+            if (State._bgmCtx) { State._bgmCtx.close(); State._bgmCtx = null; }
+          } catch (e) {}
+          State.roomBgmPlaying = false;
+          toast(isMr() ? 'बॅकग्राउंड म्युझिक बंद केले.' : 'Background music stopped.', 'info');
+          this.openPublicVoiceRoom(roomId, true);
+          return;
+        }
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) throw new Error('No Web Audio');
+          const ctx = new AudioCtx();
+          State._bgmCtx = ctx;
+          State.roomBgmPlaying = true;
+          // Gentle soft ambient chord progression (quiet, relaxing for voice rooms)
+          const chords = [[261.63, 329.63, 392.00], [220.00, 261.63, 329.63], [174.61, 220.00, 261.63], [196.00, 246.94, 293.66]];
+          let idx = 0;
+          const playChord = () => {
+            if (!State._bgmCtx || !State.roomBgmPlaying) return;
+            const now = ctx.currentTime;
+            chords[idx % chords.length].forEach(freq => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now);
+              gain.gain.setValueAtTime(0.0001, now);
+              gain.gain.exponentialRampToValueAtTime(0.025, now + 0.8);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.8);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now);
+              osc.stop(now + 4.0);
+            });
+            idx++;
+          };
+          playChord();
+          State._bgmTimer = setInterval(playChord, 4000);
+          toast(isMr() ? 'हलके बॅकग्राउंड संगीत सुरू झाले 🎵' : 'Soft background music started 🎵', 'success');
+        } catch (e) {
+          State.roomBgmPlaying = false;
+          toast(isMr() ? 'या ब्राउझरमध्ये संगीत सुरू करता आले नाही.' : 'Could not start audio in this browser.', 'warn');
+        }
+        this.openPublicVoiceRoom(roomId, true);
+      },
+      openRoomGamesModal(roomId) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || r.gamesEnabled === false) return;
+        openModal(`
+          <div class="p-5 space-y-4 max-w-md mx-auto">
+            <div class="flex items-center justify-between border-b pb-3">
+              <div>
+                <h3 class="font-extrabold text-brand-900 text-base"><i class="fa-solid fa-gamepad text-saffron-600 mr-1.5"></i>${isMr() ? 'रूम गेम्स व मनोरंजन' : 'Room Games & Activities'}</h3>
+                <p class="text-[11px] text-gray-500">${esc(isMr() ? r.titleMr : r.titleEn)}</p>
+              </div>
+              <button type="button" onclick="App.openPublicVoiceRoom('${r.id}', true)" class="w-8 h-8 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-bold">
+              <button type="button" onclick="App.playSpinWheel('${r.id}')" class="p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-left space-y-1">
+                <div class="text-lg">🎡</div>
+                <div>${isMr() ? 'Spin the Wheel' : 'Spin the Wheel'}</div>
+                <div class="text-[10px] font-normal text-gray-600">${isMr() ? 'मजेदार ओळख प्रश्न फिरवा' : 'Spin a fun icebreaker'}</div>
+              </button>
+              <button type="button" onclick="App.playMatchQuiz('${r.id}')" class="p-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-brand-900 text-left space-y-1">
+                <div class="text-lg">💞</div>
+                <div>${isMr() ? 'Match Quiz' : 'Match Quiz'}</div>
+                <div class="text-[10px] font-normal text-gray-600">${isMr() ? 'जोडीदाराबद्दल प्रश्नमंजुषा' : 'Compatibility Q&A'}</div>
+              </button>
+              <button type="button" onclick="App.playTwoTruths('${r.id}')" class="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-950 text-left space-y-1">
+                <div class="text-lg">🤫</div>
+                <div>${isMr() ? 'Two Truths & A Lie' : 'Two Truths & A Lie'}</div>
+                <div class="text-[10px] font-normal text-gray-600">${isMr() ? '२ सत्य आणि १ खोटे ओळखा' : 'Guess the lie!'}</div>
+              </button>
+              <button type="button" onclick="App.openTicTacToeModal('${r.id}')" class="p-3.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-950 text-left space-y-1">
+                <div class="text-lg">❌⭕</div>
+                <div>${isMr() ? 'Tic-Tac-Toe' : 'Tic-Tac-Toe'}</div>
+                <div class="text-[10px] font-normal text-gray-600">${isMr() ? '3×3 झटपट गेम खेळा' : 'Quick 3×3 game'}</div>
+              </button>
+            </div>
+            <div id="room-game-result" class="hidden p-3 rounded-xl bg-brand-900 text-white text-xs font-semibold"></div>
+            <button type="button" onclick="App.openPublicVoiceRoom('${r.id}', true)" class="w-full py-2 rounded-xl bg-gray-100 text-gray-700 text-xs font-bold">${isMr() ? 'रूममध्ये परत जा' : 'Back to Room'}</button>
+          </div>
+        `);
+      },
+      playSpinWheel(roomId) {
+        const prompts = isMr()
+          ? ['तुमची सर्वात आवडती सुट्टीची जागा कोणती?', 'चहा की कॉफी — आणि का?', 'तुमचा आवडता मराठी चित्रपट कोणता?', 'तुम्हाला कोणता छंद खूप आवडतो?', 'स्वप्नातील जोडीदाराचा एक खास गुण सांगा.', 'सकाळी लवकर उठणारे आहात की रात्री उशिरा जागणार?']
+          : ['What is your favorite vacation destination?', 'Chai or Coffee — and why?', 'Favorite Marathi movie?', 'What hobby makes you happiest?', 'One quality you admire most in a partner?', 'Early bird or night owl?'];
+        const pick = prompts[Math.floor(Math.random() * prompts.length)];
+        const box = document.getElementById('room-game-result');
+        if (box) { box.classList.remove('hidden'); box.innerHTML = `🎡 ${esc(pick)}`; }
+        this.sendPublicRoomMsg(roomId, `🎡 [Spin the Wheel]: ${pick}`, true);
+      },
+      playMatchQuiz(roomId) {
+        const qs = isMr()
+          ? ['विवाहानंतर कुटुंबासोबत राहणे आवडेल की वेगळे शहर?', 'फिरायला जास्त आवडते की घरात शांत वेळ?', 'सणावाराला पारंपारिक पोशाख आवडतो का?', 'कामानिमित्त दुसऱ्या शहरात स्थलांतर चालेल का?']
+          : ['Joint family or independent setup after marriage?', 'Love travelling or cozy home weekends?', 'Enjoy traditional festivals together?', 'Open to relocating for career?'];
+        const pick = qs[Math.floor(Math.random() * qs.length)];
+        const box = document.getElementById('room-game-result');
+        if (box) { box.classList.remove('hidden'); box.innerHTML = `💞 ${esc(pick)}`; }
+        this.sendPublicRoomMsg(roomId, `💞 [Match Quiz]: ${pick}`, true);
+      },
+      playTwoTruths(roomId) {
+        const msg = isMr()
+          ? '🤫 [Two Truths & A Lie]: मी २ खऱ्या आणि १ खोट्या गोष्टी सांगतो/सांगते — कोणती खोटी आहे ते चॅटमध्ये ओळखा!'
+          : '🤫 [Two Truths & A Lie]: Share 2 truths and 1 lie — everyone guess the lie in chat!';
+        const box = document.getElementById('room-game-result');
+        if (box) { box.classList.remove('hidden'); box.innerHTML = esc(msg); }
+        this.sendPublicRoomMsg(roomId, msg, true);
+      },
+      openTicTacToeModal(roomId) {
+        State.tttBoard = ['', '', '', '', '', '', '', '', ''];
+        State.tttTurn = 'X';
+        State.tttWinner = '';
+        this._renderTicTacToe(roomId);
+      },
+      _renderTicTacToe(roomId) {
+        const b = State.tttBoard || Array(9).fill('');
+        const w = State.tttWinner;
+        openModal(`
+          <div class="p-5 space-y-4 max-w-xs mx-auto text-center">
+            <div class="flex items-center justify-between border-b pb-2.5">
+              <h3 class="font-extrabold text-brand-900 text-base">❌⭕ Tic-Tac-Toe</h3>
+              <button type="button" onclick="App.openRoomGamesModal('${roomId}')" class="w-8 h-8 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="text-xs font-bold ${w ? 'text-emerald-700' : 'text-brand-800'}">
+              ${w === 'draw' ? (isMr() ? 'सामना बरोबरीत सुटला!' : "It's a draw!") : w ? (isMr() ? `🎉 ${w} जिंकला!` : `🎉 ${w} wins!`) : (isMr() ? `आता ${State.tttTurn} ची पाळी` : `Turn: ${State.tttTurn}`)}
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              ${b.map((cell, i) => `
+                <button type="button" onclick="App.playTicTacToeMove('${roomId}', ${i})" class="h-16 rounded-xl border-2 border-saffron-400/50 bg-cream text-2xl font-extrabold ${cell === 'X' ? 'text-brand-800' : 'text-emerald-700'} hover:bg-saffron-100">
+                  ${cell}
+                </button>
+              `).join('')}
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="App.openTicTacToeModal('${roomId}')" class="flex-1 py-2 rounded-xl bg-saffron-500 text-brand-950 text-xs font-bold">${isMr() ? 'पुन्हा खेळा' : 'Reset'}</button>
+              <button type="button" onclick="App.openPublicVoiceRoom('${roomId}', true)" class="flex-1 py-2 rounded-xl bg-gray-100 text-gray-700 text-xs font-bold">${isMr() ? 'रूममध्ये जा' : 'Back to Room'}</button>
+            </div>
+          </div>
+        `);
+      },
+      playTicTacToeMove(roomId, idx) {
+        if (State.tttWinner || !State.tttBoard || State.tttBoard[idx]) return;
+        State.tttBoard[idx] = State.tttTurn;
+        const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+        for (const [a, b, c] of wins) {
+          if (State.tttBoard[a] && State.tttBoard[a] === State.tttBoard[b] && State.tttBoard[a] === State.tttBoard[c]) {
+            State.tttWinner = State.tttBoard[a];
+            this.sendPublicRoomMsg(roomId, `🎉 [Tic-Tac-Toe]: ${State.tttWinner} ${isMr() ? 'जिंकला!' : 'won the game!'}`, true);
+            this._renderTicTacToe(roomId);
+            return;
+          }
+        }
+        if (State.tttBoard.every(Boolean)) {
+          State.tttWinner = 'draw';
+        } else {
+          State.tttTurn = State.tttTurn === 'X' ? 'O' : 'X';
+        }
+        this._renderTicTacToe(roomId);
       },
       toggleAllSeatsLock(roomId) {
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
