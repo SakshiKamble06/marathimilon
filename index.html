@@ -844,6 +844,12 @@
         if (r) {
           r.active = !r.active;
           r.status = r.active ? 'LIVE' : 'CLOSED';
+          if (typeof this.isSupabaseActive === 'function' && this.isSupabaseActive()) {
+            const sb = this.getSupabase();
+            if (sb && typeof sb.setVoiceRoomActive === 'function') {
+              sb.setVoiceRoomActive(r.roomCode || r.id, r.active).catch(() => {});
+            }
+          }
           this.logActivity(`Voice room ${r.active ? 'opened' : 'closed'}: ${r.titleEn}`);
           this.save();
         }
@@ -898,6 +904,12 @@
         this._data.voiceRooms.unshift(room);
         this.logActivity('Created voice room: ' + room.titleEn);
         this.save();
+        if (typeof this.isSupabaseActive === 'function' && this.isSupabaseActive()) {
+          const sb = this.getSupabase();
+          if (sb && typeof sb.upsertPublicVoiceRoom === 'function') {
+            sb.upsertPublicVoiceRoom(room).catch(err => console.warn('Supabase voice_rooms sync skipped:', err?.message || err));
+          }
+        }
       },
       getStaff() {
         if (!Array.isArray(this._data.staff)) {
@@ -1828,6 +1840,55 @@
         if (!sb || !mtgId) return;
         const { error } = await sb.from('staff_meetings').delete().eq('id', mtgId);
         if (error) throw error;
+      },
+
+      // --- Public Voice Rooms (cross-device live sync) ---
+      async fetchPublicVoiceRooms() {
+        const sb = this.getClient();
+        if (!sb) return [];
+        const { data, error } = await sb
+          .from('voice_rooms')
+          .select('id, room_type, title_mr, title_en, category, room_code, max_seats, is_active, created_at, updated_at')
+          .eq('room_type', 'public')
+          .order('created_at', { ascending: false })
+          .limit(50);
+        if (error) throw error;
+        return data || [];
+      },
+
+      async upsertPublicVoiceRoom(room) {
+        const sb = this.getClient();
+        if (!sb || !room) return null;
+        const roomCode = String(room.roomCode || room.id || '').trim();
+        if (!roomCode) return null;
+        const payload = {
+          room_type: 'public',
+          room_code: roomCode,
+          title_mr: room.titleMr || room.titleEn || 'Community Voice Room',
+          title_en: room.titleEn || room.titleMr || 'Community Voice Room',
+          category: room.category || 'general',
+          max_seats: Number(room.maxSeats) || 8,
+          is_active: room.active !== false,
+          updated_at: new Date().toISOString()
+        };
+        const { data, error } = await sb
+          .from('voice_rooms')
+          .upsert(payload, { onConflict: 'room_code' })
+          .select()
+          .single();
+        if (error) throw error;
+        return data;
+      },
+
+      async setVoiceRoomActive(roomCode, isActive) {
+        const sb = this.getClient();
+        if (!sb || !roomCode) return null;
+        const { error } = await sb
+          .from('voice_rooms')
+          .update({ is_active: !!isActive, updated_at: new Date().toISOString() })
+          .eq('room_code', String(roomCode));
+        if (error) throw error;
+        return true;
       },
 
       // --- Authenticated Edge Function Invocation (matches hardened Step 2 functions) ---
@@ -3694,6 +3755,52 @@
           console.warn('Supabase profiles sync skipped:', err?.message || err);
         }
       },
+      async syncPublicVoiceRoomsFromSupabase() {
+        try {
+          if (typeof DBService.isSupabaseActive !== 'function' || !DBService.isSupabaseActive()) return 0;
+          const sb = DBService.getSupabase();
+          if (!sb || typeof sb.fetchPublicVoiceRooms !== 'function') return 0;
+          const rows = await sb.fetchPublicVoiceRooms();
+          if (!Array.isArray(rows) || !rows.length) return 0;
+          const list = DBService.getVoiceRooms();
+          let added = 0;
+          rows.forEach(sr => {
+            const roomId = sr.room_code || sr.id;
+            if (!roomId) return;
+            const existing = list.find(r => r.id === roomId || (r.roomCode && r.roomCode === roomId));
+            const mapped = {
+              id: roomId,
+              roomCode: sr.room_code || roomId,
+              supabaseRoomId: sr.id,
+              titleMr: sr.title_mr || sr.title_en || 'Community Voice Room',
+              titleEn: sr.title_en || sr.title_mr || 'Community Voice Room',
+              category: sr.category || 'general',
+              maxSeats: Number(sr.max_seats) || 8,
+              active: sr.is_active !== false,
+              status: sr.is_active !== false ? 'LIVE' : 'CLOSED',
+              hostMr: 'Marathi Milan Host',
+              hostEn: 'Marathi Milan Host',
+              listeners: 0,
+              createdAt: sr.created_at || new Date().toISOString()
+            };
+            if (existing) {
+              existing.titleMr = mapped.titleMr;
+              existing.titleEn = mapped.titleEn;
+              existing.active = mapped.active;
+              existing.status = mapped.status;
+              existing.supabaseRoomId = mapped.supabaseRoomId;
+            } else {
+              list.unshift(mapped);
+              added++;
+            }
+          });
+          DBService.save();
+          return added;
+        } catch (err) {
+          console.warn('syncPublicVoiceRoomsFromSupabase skipped:', err?.message || err);
+          return 0;
+        }
+      },
       async syncAllFromSupabase(showToast = false) {
         try {
           if (typeof DBService.isSupabaseActive !== 'function' || !DBService.isSupabaseActive()) {
@@ -3844,6 +3951,7 @@
           } catch (staffSyncErr) {
             console.warn('Supabase staff/CRM sync skipped:', staffSyncErr?.message || staffSyncErr);
           }
+          try { await this.syncPublicVoiceRoomsFromSupabase(); } catch (vrErr) {}
           this.render();
           if (showToast) {
             toast(
