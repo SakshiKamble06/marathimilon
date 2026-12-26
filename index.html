@@ -12793,7 +12793,7 @@ Object.assign(App, {
           if (anonKey.split('.').length === 3) {
             headers.Authorization = 'Bearer ' + anonKey;
           }
-          const resp = await fetch(url + '/rest/v1/', {
+          const resp = await fetch(url + '/auth/v1/settings', {
             method: 'GET',
             headers
           });
