@@ -3561,6 +3561,8 @@
           planExpiry: p.plan_expires_at || addDaysISO(3650),
           trustScore: p.trust_score || 50,
           refCode: p.referral_code || ('MM-' + String(p.id).slice(0, 6).toUpperCase()),
+          agentId: p.agent_id || p.referred_by_agent_id || '',
+          referredBy: p.referred_by || '',
           usage: { matchesUsed: 0, interestsUsed: 0, viewsUsed: 0, boostsLeft: p.boosts_remaining || 0 },
           likedIds: []
         };
@@ -3580,6 +3582,8 @@
             phone: existing.phone || mapped.phone || '',
             mobile: existing.mobile || mapped.mobile || '',
             email: mapped.email || existing.email || '',
+            agentId: mapped.agentId || existing.agentId || '',
+            referredBy: mapped.referredBy || existing.referredBy || '',
             loginPassword: existing.loginPassword || existing.password || '',
             password: existing.password || existing.loginPassword || '',
             online: onlineFallback !== null ? onlineFallback : !!existing.online,
@@ -10474,9 +10478,22 @@ Object.assign(App, {
         ) || staff[0] || { id: 'MM-AG-1001', name: 'सुनील देशपांडे', role: 'Agent', district: 'पुणे', refCode: 'MILON1001', referrals: 0, approved: 0, premium: 0, earnings: 0, paid: 0 };
         const rep = this.calcStaffReputation(me);
         const legacyAgentId = me.id === 'MM-AG-1001' ? 'ag1' : me.id === 'MM-MD-1001' ? 'ag2' : me.id;
-        const ledger = DBService.getCommissionLedger().filter(c => !c.agentId || c.agentId === me.id || c.agentId === legacyAgentId || (me.refCode && c.agentId === me.refCode));
+        const ledger = DBService.getCommissionLedger().filter(c =>
+          !c.agentId ||
+          c.agentId === me.id ||
+          c.agentId === legacyAgentId ||
+          (me.loginId && c.agentId === me.loginId) ||
+          (me.contact && c.agentId === me.contact) ||
+          (me.refCode && c.agentId === me.refCode)
+        );
         const allUsers = DBService.getUsers();
-        const myClients = allUsers.filter(u => u.agentId === me.id || u.agentId === legacyAgentId || (me.refCode && u.referredBy === me.refCode));
+        const myClients = allUsers.filter(u =>
+          u.agentId === me.id ||
+          u.agentId === legacyAgentId ||
+          (me.loginId && u.agentId === me.loginId) ||
+          (me.contact && u.agentId === me.contact) ||
+          (me.refCode && (u.referredBy === me.refCode || u.agentId === me.refCode))
+        );
         const clientList = myClients.length ? myClients : allUsers;
         const allRooms = DBService.getVoiceRooms();
         const rooms = allRooms;
@@ -10708,7 +10725,7 @@ Object.assign(App, {
                 </div>
                 <div class="bg-white rounded-2xl border border-saffron-500/20 p-5">
                   <div class="text-xs text-gray-500">${isMr() ? 'एकूण कमाई (Earnings)' : 'Total Earnings'}</div>
-                  <div class="text-2xl font-extrabold text-brand-900 mt-1">${formatINR(me.earnings || 0)}</div>
+                  <div class="text-2xl font-extrabold text-brand-900 mt-1">${formatINR(totalEarnings)}</div>
                   <div class="text-[11px] text-gray-500 mt-2">${esc(me.commissionPlan || '')}</div>
                 </div>
                 <div class="bg-white rounded-2xl border border-saffron-500/20 p-5">
