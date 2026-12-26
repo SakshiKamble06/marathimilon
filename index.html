@@ -8954,7 +8954,7 @@ Object.assign(App, {
           { id: null, name: (isMr() ? r.hostMr : r.hostEn), city: 'Maharashtra', age: '', role: 'HOST', roleCls: 'bg-saffron-500 text-brand-950', photo: getUserPhoto(users[3]) },
           ...(r.coHost ? [{ id: null, name: r.coHost, city: 'Maharashtra', age: '', role: 'CO-HOST', roleCls: 'bg-emerald-500 text-white', photo: getUserPhoto(users[4]) }] : []),
           ...seatedMembers,
-          ...users.filter(u => !seatedIds.has(u.id)).map(u => ({
+          ...users.filter(u => !seatedIds.has(u.id) && !!u.online).map(u => ({
             id: u.id,
             name: isMr() ? u.name : u.nameEn,
             city: isMr() ? u.city : u.cityEn,
