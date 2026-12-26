@@ -5281,24 +5281,6 @@ Object.assign(App, {
                       <input id="reg-birthplace" type="text" placeholder="${mr ? 'उदा. पुणे / सातारा' : 'e.g. Pune / Satara'}" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white" />
                     </div>
                   </div>
-                  <!-- Join Voice Room Meeting by Room ID + Password -->
-              <section class="bg-gradient-to-br from-brand-900 to-brand-800 text-white rounded-2xl p-4 shadow-sm space-y-2.5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="font-extrabold text-sm flex items-center gap-1.5">
-                    <i class="fa-solid fa-key text-saffron-400"></i>
-                    ${isMr() ? 'Room ID आणि पासवर्डने मीटिंग रूममध्ये प्रवेश करा' : 'Join Meeting Room with Room ID & Password'}
-                  </div>
-                  <span class="text-[10px] text-rose-100">${isMr() ? 'अ‍ॅडमिनने दिलेल्या ID / पासवर्डने थेट जॉईन करा' : 'Enter the ID & password shared by Admin'}</span>
-                </div>
-                <form onsubmit="App.joinPrivateRoomByPassword(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                  <input name="roomCode" required placeholder="${isMr() ? 'रूम कोड / ID (उदा. R1234)' : 'Room Code / ID (e.g. R1234)'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono uppercase" />
-                  <input name="roomPassword" type="password" required placeholder="${isMr() ? 'रूम पासवर्ड टाका' : 'Enter room password'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono" />
-                  <button type="submit" class="px-4 py-2.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold shadow">
-                    <i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'रूममध्ये प्रवेश करा' : 'Enter Room'}
-                  </button>
-                </form>
-              </section>
-
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
                       <label class="text-xs font-semibold text-gray-600">${mr ? 'उंची *' : 'Height *'}</label>
@@ -7830,7 +7812,7 @@ Object.assign(App, {
             <div id="priv-room-feed-${pr.id}" class="mx-3 sm:mx-4 mb-2 rounded-2xl bg-black/30 border border-white/10 p-2.5 sm:p-3 space-y-1.5 flex-1 min-h-[100px] max-h-40 sm:max-h-36 overflow-y-auto text-xs">
               ${msgs.map(m => m.from === 'system'
                 ? `<div class="text-[10px] text-saffron-300 bg-saffron-500/10 rounded-lg px-2 py-1"><i class="fa-solid fa-shield-halved mr-1"></i>${esc(m.text)}</div>`
-                : `<div><span class="font-bold text-saffron-400">${esc(m.sender || '')}:</span> <span class="text-white/95">${esc(m.text).replace(/(@[\p{L}\p{N}_.-]+(?:\s+[\p{L}\p{N}_.-]+)?)/gu, '<span class="px-1 rounded bg-saffron-500/30 text-saffron-200 font-bold">$1</span>')}</span></div>`
+                : `<div><span class="font-bold text-saffron-400">${esc(this._resolveRoomSenderName(m))}:</span> <span class="text-white/95">${esc(m.text).replace(/(@[\p{L}\p{N}_.-]+(?:\s+[\p{L}\p{N}_.-]+)?)/gu, '<span class="px-1 rounded bg-saffron-500/30 text-saffron-200 font-bold">$1</span>')}</span></div>`
               ).join('')}
             </div>
 
@@ -8180,7 +8162,7 @@ Object.assign(App, {
             <div id="pub-room-feed-${r.id}" class="mx-3 sm:mx-4 mb-2 rounded-2xl bg-black/30 border border-white/10 p-2.5 sm:p-3 space-y-1.5 flex-1 min-h-[110px] max-h-40 sm:max-h-36 overflow-y-auto text-xs">
               ${msgs.map(m => m.from === 'system'
                 ? `<div class="text-[10px] text-saffron-300 bg-saffron-500/10 rounded-lg px-2 py-1"><i class="fa-solid fa-shield-halved mr-1"></i>${esc(m.text)}</div>`
-                : `<div><span class="font-bold text-saffron-400">${esc(m.sender || '')}:</span> <span class="text-white/95">${esc(m.text).replace(/(@[\p{L}\p{N}_.-]+(?:\s+[\p{L}\p{N}_.-]+)?)/gu, '<span class="px-1 rounded bg-saffron-500/30 text-saffron-200 font-bold">$1</span>')}</span></div>`
+                : `<div><span class="font-bold text-saffron-400">${esc(this._resolveRoomSenderName(m))}:</span> <span class="text-white/95">${esc(m.text).replace(/(@[\p{L}\p{N}_.-]+(?:\s+[\p{L}\p{N}_.-]+)?)/gu, '<span class="px-1 rounded bg-saffron-500/30 text-saffron-200 font-bold">$1</span>')}</span></div>`
               ).join('')}
             </div>
 
@@ -8302,10 +8284,10 @@ Object.assign(App, {
         this._broadcastPublicRoomSync(roomId);
       },
       sendYoGift(roomId, emoji, label, canSpeak) {
-        const me = DBService.getUser(State.currentUserId);
-        const userId = me?.id || '';
+        const senderInfo = this._getActiveVoiceRoomSender();
+        const userId = senderInfo.id || '';
         const seatNo = (State.pubRoomSeated && State.pubRoomSeated[roomId]) ? (State.pubRoomSeatNo?.[roomId] || null) : null;
-        const sender = ((me?.name || (isMr() ? 'सदस्य' : 'Member')).split(' ')[0]);
+        const sender = senderInfo.name;
         this.spawnFloatingReaction(roomId, emoji);
         if (seatNo || userId) {
           this.showSeatDpEmoji(roomId, emoji, userId, seatNo);
@@ -8380,6 +8362,20 @@ Object.assign(App, {
           toast(isMr() ? `तुम्ही सीट ${seatNo} वर बसलात!` : `You took Seat ${seatNo}!`, 'success');
         }
         this.openPublicVoiceRoom(roomId, canSpeak);
+      },
+      _resolveRoomSenderName(m) {
+        if (m && m.sender && m.sender !== 'सदस्य' && m.sender !== 'Member') return m.sender;
+        if (!m || !m.from || m.from === 'system') return '';
+        if (m.from === 'admin') {
+          const ap = (typeof DBService.getAdminProfile === 'function') ? DBService.getAdminProfile() : null;
+          return (ap && ap.name) ? ap.name : 'Admin';
+        }
+        const staff = (typeof DBService.getStaff === 'function') ? DBService.getStaff() : [];
+        const st = staff.find(x => x.id === m.from || (x.loginId && x.loginId === m.from) || (x.refCode && x.refCode === m.from));
+        if (st) return st.name || st.id;
+        const u = DBService.getUser(m.from);
+        if (u) return (isMr() ? (u.name || u.nameEn) : (u.nameEn || u.name)) || m.from;
+        return (m.sender || (isMr() ? 'सदस्य' : 'Member'));
       },
       _getActiveVoiceRoomSender() {
         if (State.role === 'admin') {
@@ -10959,6 +10955,24 @@ Object.assign(App, {
                   <i class="fa-solid fa-plus mr-1"></i>${isMr() ? 'नवीन व्हॉइस रूम तयार करा' : 'Create Voice Chat Room'}
                 </button>
               </div>
+              <!-- Join Voice Room Meeting by Room ID + Password -->
+              <section class="bg-gradient-to-br from-brand-900 to-brand-800 text-white rounded-2xl p-4 shadow-sm space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="font-extrabold text-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-key text-saffron-400"></i>
+                    ${isMr() ? 'Room ID आणि पासवर्डने मीटिंग रूममध्ये प्रवेश करा' : 'Join Meeting Room with Room ID & Password'}
+                  </div>
+                  <span class="text-[10px] text-rose-100">${isMr() ? 'अ‍ॅडमिनने दिलेल्या ID / पासवर्डने थेट जॉईन करा' : 'Enter the ID & password shared by Admin'}</span>
+                </div>
+                <form onsubmit="App.joinPrivateRoomByPassword(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                  <input name="roomCode" required placeholder="${isMr() ? 'रूम कोड / ID (उदा. R1234)' : 'Room Code / ID (e.g. R1234)'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono uppercase" />
+                  <input name="roomPassword" type="password" required placeholder="${isMr() ? 'रूम पासवर्ड टाका' : 'Enter room password'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono" />
+                  <button type="submit" class="px-4 py-2.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold shadow">
+                    <i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'रूममध्ये प्रवेश करा' : 'Enter Room'}
+                  </button>
+                </form>
+              </section>
+
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div class="bg-white rounded-2xl border border-saffron-500/20 p-4"><div class="text-xs text-gray-500">${isMr() ? 'उपलब्ध रूम्स' : 'Available Rooms'}</div><div class="text-2xl font-extrabold text-brand-900">${rooms.length}</div></div>
                 <div class="bg-white rounded-2xl border border-saffron-500/20 p-4"><div class="text-xs text-gray-500">${isMr() ? 'सध्या LIVE रूम्स' : 'Live Rooms'}</div><div class="text-2xl font-extrabold text-emerald-700">${rooms.filter(r => r.active).length}</div></div>
