@@ -12476,6 +12476,12 @@ Object.assign(App, {
                       <input id="sb-turn-user" type="text" value="${esc(cfg.turnUsername || '')}" placeholder="TURN Username" class="px-3 py-2 rounded-xl border bg-white font-mono text-xs" />
                       <input id="sb-turn-cred" type="password" value="${esc(cfg.turnCredential || '')}" placeholder="TURN Credential / Password" class="px-3 py-2 rounded-xl border bg-white font-mono text-xs" />
                     </div>
+                    <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                      <button type="button" onclick="App.testTurnServer()" class="px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-800 text-xs font-bold transition">
+                        <i class="fa-solid fa-signal mr-1"></i>${isMr() ? 'TURN सर्व्हर तपासा' : 'Test TURN Server'}
+                      </button>
+                      <span id="sb-turn-test-result" class="text-[11px] font-semibold"></span>
+                    </div>
                   </div>
                   <p class="text-[10px] text-gray-600 leading-relaxed">
                     <i class="fa-solid fa-lock text-brand-700 mr-1"></i>
@@ -12783,9 +12789,13 @@ Object.assign(App, {
         }
         if (resEl) resEl.innerHTML = `<span class="text-amber-700 font-semibold"><i class="fa-solid fa-spinner fa-spin mr-1"></i>${isMr() ? 'तपासत आहे...' : 'Testing connection...'}</span>`;
         try {
+          const headers = { apikey: anonKey };
+          if (anonKey.split('.').length === 3) {
+            headers.Authorization = 'Bearer ' + anonKey;
+          }
           const resp = await fetch(url + '/rest/v1/', {
             method: 'GET',
-            headers: { apikey: anonKey, Authorization: 'Bearer ' + anonKey }
+            headers
           });
           if (resp.ok || resp.status === 200 || resp.status === 404) {
             if (resEl) resEl.innerHTML = `<span class="text-emerald-700 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>${isMr() ? `कनेक्शन यशस्वी! (HTTP ${resp.status})` : `Connected successfully! (HTTP ${resp.status})`}</span>`;
@@ -12795,6 +12805,75 @@ Object.assign(App, {
           }
         } catch (err) {
           if (resEl) resEl.innerHTML = `<span class="text-rose-700 font-bold"><i class="fa-solid fa-circle-exclamation mr-1"></i>${isMr() ? 'कनेक्शन अयशस्वी (नेटवर्क किंवा CORS तपासा).' : 'Connection failed (check network or CORS).'}</span>`;
+        }
+      },
+      async testTurnServer() {
+        const turnUrl = (document.getElementById('sb-turn-url')?.value || '').trim();
+        const turnUsername = (document.getElementById('sb-turn-user')?.value || '').trim();
+        const turnCredential = (document.getElementById('sb-turn-cred')?.value || '').trim();
+        const resEl = document.getElementById('sb-turn-test-result');
+        if (!turnUrl) {
+          toast(isMr() ? 'कृपया आधी TURN URL भरा.' : 'Please enter TURN URL first.', 'warn');
+          return;
+        }
+        if (typeof RTCPeerConnection === 'undefined') {
+          if (resEl) resEl.innerHTML = `<span class="text-rose-700">${isMr() ? 'या ब्राउझरमध्ये WebRTC उपलब्ध नाही.' : 'WebRTC is not supported in this browser.'}</span>`;
+          return;
+        }
+        const urls = turnUrl.split(',').map(s => s.trim()).filter(Boolean);
+        const iceServer = { urls };
+        if (turnUsername) iceServer.username = turnUsername;
+        if (turnCredential) iceServer.credential = turnCredential;
+
+        if (resEl) resEl.innerHTML = `<span class="text-amber-700"><i class="fa-solid fa-spinner fa-spin mr-1"></i>${isMr() ? 'TURN सर्व्हर तपासत आहे...' : 'Testing TURN server...'}</span>`;
+
+        let pc = null;
+        let finished = false;
+        let timeoutId = null;
+        const finish = (ok, msg) => {
+          if (finished) return;
+          finished = true;
+          if (timeoutId) clearTimeout(timeoutId);
+          if (pc) {
+            try { pc.close(); } catch (e) {}
+            pc = null;
+          }
+          if (resEl) {
+            resEl.innerHTML = ok
+              ? `<span class="text-emerald-700 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>${esc(msg)}</span>`
+              : `<span class="text-rose-700 font-bold"><i class="fa-solid fa-circle-exclamation mr-1"></i>${esc(msg)}</span>`;
+          }
+          toast(msg, ok ? 'success' : 'error');
+        };
+
+        try {
+          pc = new RTCPeerConnection({
+            iceServers: [iceServer],
+            iceTransportPolicy: 'relay'
+          });
+          pc.createDataChannel('turn-test');
+          pc.onicecandidate = (ev) => {
+            if (!ev.candidate) {
+              finish(false, isMr() ? 'TURN relay कनेक्ट झाले नाही — URL/Username/Password तपासा.' : 'No TURN relay candidate received — check URL/Username/Password.');
+              return;
+            }
+            const cand = ev.candidate.candidate || '';
+            if (cand.includes('typ relay') || ev.candidate.type === 'relay') {
+              finish(true, isMr() ? 'TURN सर्व्हर यशस्वीरीत्या कनेक्ट झाला! (Relay OK)' : 'TURN server connected successfully! (Relay OK)');
+            }
+          };
+          pc.onicecandidateerror = (ev) => {
+            if (ev && (ev.errorCode === 401 || ev.errorCode === 403)) {
+              finish(false, isMr() ? `TURN लॉगिन त्रुटी (${ev.errorCode}) — Username/Password तपासा.` : `TURN auth error (${ev.errorCode}) — check Username/Password.`);
+            }
+          };
+          timeoutId = setTimeout(() => {
+            finish(false, isMr() ? 'TURN सर्व्हरकडून वेळेत प्रतिसाद मिळाला नाही (Timeout).' : 'TURN server test timed out.');
+          }, 7000);
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+        } catch (err) {
+          finish(false, isMr() ? 'TURN टेस्ट अयशस्वी — URL फॉरमॅट तपासा.' : 'TURN test failed — check URL format.');
         }
       },
       viewAdminProfileEditor() {
