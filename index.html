@@ -7345,6 +7345,23 @@ Object.assign(App, {
 
         return `
           <div class="space-y-5">
+            <!-- Mobile-Only Quick Shortcuts Bar (replaces hidden Desktop Sidebar on phones) -->
+            <div class="lg:hidden flex gap-2 overflow-x-auto hide-scrollbar pb-1 -mx-1 px-1">
+              ${[
+                { id: 'moments', icon: '✍️', label: isMr() ? 'माझे विचार' : 'Moments', cls: 'bg-saffron-500 text-brand-950 border-saffron-400' },
+                { id: 'interests', icon: '❤️', label: isMr() ? 'Interests' : 'Interests', cls: 'bg-white text-brand-900 border-saffron-500/30' },
+                { id: 'saved', icon: '🔖', label: isMr() ? 'Saved' : 'Saved', cls: 'bg-white text-brand-900 border-saffron-500/30' },
+                { id: 'secondmarriage', icon: '🌸', label: isMr() ? 'पुनर्विवाह' : 'Remarriage', cls: 'bg-white text-brand-900 border-saffron-500/30' },
+                { id: 'plans', icon: '👑', label: isMr() ? 'प्लॅन्स' : 'Plans', cls: 'bg-white text-brand-900 border-saffron-500/30' },
+                { id: 'settings', icon: '⚙️', label: isMr() ? 'Settings' : 'Settings', cls: 'bg-white text-brand-900 border-saffron-500/30' },
+                { id: 'help', icon: '❓', label: isMr() ? 'Help' : 'Help', cls: 'bg-white text-brand-900 border-saffron-500/30' }
+              ].map(s => `
+                <button type="button" onclick="App.navigate('${s.id}')" class="shrink-0 px-3 py-1.5 rounded-full border text-xs font-bold shadow-sm flex items-center gap-1.5 ${s.cls}">
+                  <span>${s.icon}</span><span>${esc(s.label)}</span>
+                </button>
+              `).join('')}
+            </div>
+
             <!-- 1. Welcome Banner -->
             <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 text-white p-5 sm:p-7 shadow-lg border border-saffron-500/30">
               <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-saffron-400/20 blur-2xl"></div>
