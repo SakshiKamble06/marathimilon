@@ -4193,7 +4193,12 @@
 
         const userArea = document.getElementById('hdr-user-area');
         if (State.role === 'guest') {
-          userArea.innerHTML = `<button onclick="App.navigate('login')" class="px-3 py-1 rounded-lg bg-saffron-500 text-brand-900 font-bold text-xs shadow hover:bg-saffron-400 transition">${t('login')}</button>`;
+          userArea.innerHTML = `
+            <button onclick="App.openQuickRegisterModal()" class="px-2.5 sm:px-3 py-1 rounded-lg bg-emerald-500 text-white font-bold text-xs shadow hover:bg-emerald-400 transition whitespace-nowrap">
+              <i class="fa-solid fa-user-plus mr-1"></i>${isMr() ? 'त्वरित नोंदणी' : 'Quick Register'}
+            </button>
+            <button onclick="App.navigate('login')" class="px-3 py-1 rounded-lg bg-saffron-500 text-brand-900 font-bold text-xs shadow hover:bg-saffron-400 transition">${t('login')}</button>
+          `;
         } else {
           const roleLabel = State.role === 'admin' ? t('admin') : State.role === 'agent' ? t('agent') : (DBService.getUser(State.currentUserId)?.name || 'User').split(' ')[0];
           const unreadCount = State.role === 'user'
@@ -5699,6 +5704,185 @@ Object.assign(App, {
           }
         }
         return { ok: true, mobile: normMob, aadhaar: normAadhaar, pan: normPan };
+      },
+      openQuickRegisterModal() {
+        const mr = isMr();
+        openModal(`
+          <div class="p-5 space-y-4 max-w-md mx-auto">
+            <div class="flex items-center justify-between border-b pb-3">
+              <div>
+                <h3 class="font-extrabold text-brand-900 text-base">
+                  <i class="fa-solid fa-bolt text-saffron-600 mr-1.5"></i>${mr ? 'त्वरित नोंदणी (Quick Register)' : 'Quick Registration'}
+                </h3>
+                <p class="text-[11px] text-gray-500">${mr ? 'फक्त ४ माहिती भरा • Default Password: 123456' : 'Just 4 details • Default Password: 123456'}</p>
+              </div>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="App.submitQuickRegister(event)" class="space-y-3 text-xs">
+              <div>
+                <label class="font-bold text-brand-900">${mr ? 'मोबाईल नंबर (10 अंकी) * (User ID)' : 'Mobile Number (10 digits) * (User ID)'}</label>
+                <input id="qreg-mobile" type="tel" inputmode="numeric" required pattern="[0-9]{10}" maxlength="10" placeholder="98XXXXXXXX"
+                  oninput="App.checkQuickRegMobileLive(this)"
+                  class="mt-1 w-full px-3 py-2.5 rounded-xl border border-saffron-400 bg-amber-50/50 text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-brand-700" />
+                <div id="qreg-mobile-msg" class="text-[11px] mt-1 font-semibold"></div>
+              </div>
+              <div>
+                <label class="font-bold text-gray-700">${mr ? 'पूर्ण नाव *' : 'Full Name *'}</label>
+                <input id="qreg-name" type="text" required placeholder="${mr ? 'उदा. पूजा देशमुख' : 'e.g. Pooja Deshmukh'}"
+                  class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="font-bold text-gray-700">${mr ? 'प्रकार (वधू / वर) *' : 'Gender *'}</label>
+                  <select id="qreg-gender" required class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-sm">
+                    <option value="female">${mr ? 'वधू (Female)' : 'Female (Bride)'}</option>
+                    <option value="male">${mr ? 'वर (Male)' : 'Male (Groom)'}</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="font-bold text-gray-700">${mr ? 'जन्म तारीख (DD-MM-YYYY) *' : 'DOB (DD-MM-YYYY) *'}</label>
+                  <input id="qreg-dob" type="text" inputmode="numeric" required maxlength="10" placeholder="DD-MM-YYYY"
+                    oninput="const v=this.value.replace(/\\D/g,'').slice(0,8); this.value=v.length>4?v.slice(0,2)+'-'+v.slice(2,4)+'-'+v.slice(4):v.length>2?v.slice(0,2)+'-'+v.slice(2):v;"
+                    class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 bg-white text-sm font-mono" />
+                </div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900">
+                <i class="fa-solid fa-key mr-1"></i>${mr ? 'तुमचा Login ID: <b>मोबाईल नंबर</b> | Default Password: <b>123456</b>' : 'Login ID: <b>Mobile Number</b> | Default Password: <b>123456</b>'}
+              </div>
+              <div class="flex gap-2 pt-1">
+                <button type="button" onclick="closeModal(); App.navigate('register');" class="px-3 py-2.5 rounded-xl border border-gray-300 text-gray-700 font-bold text-xs">
+                  ${mr ? 'पूर्ण फॉर्म' : 'Full Form'}
+                </button>
+                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow">
+                  <i class="fa-solid fa-check mr-1"></i>${mr ? 'नोंदणी पूर्ण करा' : 'Create Account'}
+                </button>
+              </div>
+            </form>
+          </div>
+        `);
+      },
+      checkQuickRegMobileLive(inputEl) {
+        const msgEl = document.getElementById('qreg-mobile-msg');
+        if (!inputEl) return;
+        const digits = String(inputEl.value || '').replace(/\D/g, '').slice(-10);
+        inputEl.value = digits;
+        if (!msgEl) return;
+        if (digits.length < 10) {
+          msgEl.textContent = '';
+          msgEl.className = 'text-[11px] mt-1 font-semibold';
+          return;
+        }
+        const dup = DBService.getUsers().find(u =>
+          [u.phone, u.mobile, u.loginId].some(v => String(v || '').replace(/\D/g, '').slice(-10) === digits)
+        );
+        if (dup) {
+          msgEl.className = 'text-[11px] mt-1 font-bold text-rose-700';
+          msgEl.textContent = isMr()
+            ? '✕ हा मोबाईल नंबर आधीच नोंदणीकृत आहे! कृपया लॉगिन करा.'
+            : '✕ This mobile number is already registered! Please log in.';
+        } else {
+          msgEl.className = 'text-[11px] mt-1 font-bold text-emerald-700';
+          msgEl.textContent = isMr() ? '✓ हा मोबाईल नंबर उपलब्ध आहे.' : '✓ Mobile number is available.';
+        }
+      },
+      submitQuickRegister(e) {
+        e.preventDefault();
+        const mobile = String(document.getElementById('qreg-mobile')?.value || '').replace(/\D/g, '').slice(-10);
+        const name = (document.getElementById('qreg-name')?.value || '').trim();
+        const gender = document.getElementById('qreg-gender')?.value || 'female';
+        const dobRaw = (document.getElementById('qreg-dob')?.value || '').trim();
+
+        if (mobile.length !== 10) {
+          toast(isMr() ? 'कृपया बरोबर 10-अंकी मोबाईल नंबर टाका.' : 'Please enter a valid 10-digit mobile number.', 'error');
+          return;
+        }
+        if (!name) {
+          toast(isMr() ? 'कृपया पूर्ण नाव टाका.' : 'Please enter your full name.', 'error');
+          return;
+        }
+        const m = dobRaw.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+        if (!m) {
+          toast(isMr() ? 'जन्म तारीख DD-MM-YYYY फॉरमॅटमध्ये टाका (उदा. 15-08-1998).' : 'Enter DOB as DD-MM-YYYY (e.g. 15-08-1998).', 'error');
+          return;
+        }
+        const birthDate = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+        const today = new Date();
+        let age = today.getFullYear() - birthDate.getFullYear();
+        const mo = today.getMonth() - birthDate.getMonth();
+        if (mo < 0 || (mo === 0 && today.getDate() < birthDate.getDate())) age--;
+        if (isNaN(age) || age < 18 || age > 80) {
+          toast(isMr() ? 'वय किमान 18 वर्षे असणे आवश्यक आहे.' : 'Age must be between 18 and 80 years.', 'error');
+          return;
+        }
+        const dup = DBService.getUsers().find(u =>
+          [u.phone, u.mobile, u.loginId].some(v => String(v || '').replace(/\D/g, '').slice(-10) === mobile)
+        );
+        if (dup) {
+          toast(isMr() ? 'हा मोबाईल नंबर आधीच नोंदणीकृत आहे! कृपया लॉगिन करा.' : 'This mobile number is already registered! Please log in.', 'error');
+          return;
+        }
+
+        const loginId = mobile;
+        const loginPassword = '123456';
+        const authEmail = `${mobile}@marathimilan.in`;
+        const nextNum = 10021 + DBService.getUsers().length;
+        const newUser = {
+          id: 'u_' + Date.now(),
+          memberCode: 'MM' + nextNum,
+          loginId,
+          loginPassword,
+          password: loginPassword,
+          name,
+          nameEn: name,
+          gender,
+          age,
+          dob: `${m[3]}-${m[2]}-${m[1]}`,
+          maritalStatus: 'never_married',
+          city: '',
+          cityEn: '',
+          education: '',
+          occupation: '',
+          phone: mobile,
+          mobile,
+          email: authEmail,
+          kycStatus: 'pending',
+          online: true,
+          planId: 'free',
+          planStart: new Date().toISOString(),
+          planExpiry: addDaysISO(3650),
+          usage: { matchesUsed: 0, interestsUsed: 0, viewsUsed: 0, boostsLeft: 0 },
+          likedIds: [],
+          savedIds: []
+        };
+        DBService.addUser(newUser);
+        const sbActive = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive();
+        if (sbActive) {
+          DBService.getSupabase().signUp(authEmail, loginPassword, {
+            nameMr: name,
+            nameEn: name,
+            phone: mobile
+          }).then(async (res) => {
+            if (res?.user?.id) {
+              DBService.updateUser(newUser.id, { supabaseUserId: res.user.id, email: authEmail });
+              try {
+                await DBService.getSupabase().updateProfile(res.user.id, newUser);
+                await DBService.getSupabase().updatePrivateContact(res.user.id, { phone: mobile, email: authEmail });
+              } catch (err) {}
+              toast(isMr() ? 'त्वरित नोंदणी यशस्वी व Supabase वर ऑनलाइन सेव्ह झाली!' : 'Quick registration saved online to Supabase!', 'success');
+            }
+          }).catch((err) => {
+            toast((isMr() ? 'Supabase सेव्ह त्रुटी: ' : 'Supabase warning: ') + (err?.message || 'Error'), 'warn');
+          });
+        }
+        closeModal();
+        State.role = 'user';
+        State.currentUserId = newUser.id;
+        State.view = 'home';
+        this.render();
+        this.openWelcomeLetterModal(newUser, loginId, loginPassword, DBService.getPlan('free'));
+        if (!sbActive) {
+          toast(isMr() ? 'त्वरित नोंदणी यशस्वी! Password: 123456' : 'Quick registration successful! Password: 123456', 'success');
+        }
       },
       checkRegMobileLive(inputEl) {
         const msgEl = document.getElementById('reg-mobile-live-msg');
