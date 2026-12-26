@@ -1336,6 +1336,64 @@
         return data;
       },
 
+      async fetchMyInterests(userId) {
+        const sb = this.getClient();
+        if (!sb || !userId) return [];
+        const { data, error } = await sb
+          .from('interests')
+          .select('from_user_id, to_user_id, status, created_at, updated_at')
+          .or(`from_user_id.eq.${userId},to_user_id.eq.${userId}`);
+        if (error) throw error;
+        return data || [];
+      },
+
+      async upsertInterest(fromUserId, toUserId, status = 'sent') {
+        const sb = this.getClient();
+        if (!sb || !fromUserId || !toUserId) return null;
+        const { data, error } = await sb
+          .from('interests')
+          .upsert({
+            from_user_id: fromUserId,
+            to_user_id: toUserId,
+            status,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'from_user_id,to_user_id' })
+          .select()
+          .single();
+        if (error) throw error;
+        return data;
+      },
+
+      async fetchMySavedProfiles(userId) {
+        const sb = this.getClient();
+        if (!sb || !userId) return [];
+        const { data, error } = await sb
+          .from('saved_profiles')
+          .select('user_id, target_user_id, created_at')
+          .eq('user_id', userId);
+        if (error) throw error;
+        return data || [];
+      },
+
+      async toggleSavedProfile(userId, targetUserId, save = true) {
+        const sb = this.getClient();
+        if (!sb || !userId || !targetUserId) return null;
+        if (save) {
+          const { error } = await sb
+            .from('saved_profiles')
+            .upsert({ user_id: userId, target_user_id: targetUserId }, { onConflict: 'user_id,target_user_id' });
+          if (error) throw error;
+          return true;
+        }
+        const { error } = await sb
+          .from('saved_profiles')
+          .delete()
+          .eq('user_id', userId)
+          .eq('target_user_id', targetUserId);
+        if (error) throw error;
+        return false;
+      },
+
       async updateProfile(userId, patch) {
         const sb = this.getClient();
         if (!sb || !userId) throw new Error('Supabase not ready');
@@ -10426,29 +10484,57 @@ Object.assign(App, {
       toggleSave(targetId) {
         const me = DBService.getUser(State.currentUserId);
         if (!me) return;
-        me.savedIds = Array.isArray(me.savedIds) ? me.savedIds : [];
+        me.savedIds = Array.isArray(me.savedIds) ? [...me.savedIds] : [];
         const has = me.savedIds.includes(targetId);
         if (has) me.savedIds = me.savedIds.filter(id => id !== targetId);
         else me.savedIds.push(targetId);
         DBService.updateUser(me.id, { savedIds: me.savedIds });
         toast(has ? (isMr() ? 'जतन यादीतून काढले.' : 'Removed from Saved.') : (isMr() ? 'प्रोफाइल जतन केली!' : 'Profile saved!'), 'success');
         if (!has) this.dispatchProfileNotification(targetId, 'shortlist');
+        // Persist to Supabase saved_profiles when active (use Supabase UUIDs!)
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          const targetUser = DBService.getUser(targetId);
+          const fromSbId = me.supabaseUserId || me.id;
+          const toSbId = (targetUser && targetUser.supabaseUserId) ? targetUser.supabaseUserId : targetId;
+          const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
+          if (sb && typeof sb.toggleSavedProfile === 'function' && isUuid(fromSbId) && isUuid(toSbId)) {
+            sb.toggleSavedProfile(fromSbId, toSbId, !has).catch(err => {
+              console.warn('Supabase save profile sync failed:', err?.message || err);
+            });
+          }
+        }
         this.render();
       },
       toggleLike(targetId) {
         const me = DBService.getUser(State.currentUserId);
         if (!me) return;
+        me.likedIds = Array.isArray(me.likedIds) ? [...me.likedIds] : [];
+        me.usage = me.usage && typeof me.usage === 'object' ? { ...me.usage } : { matchesUsed: 0, interestsUsed: 0, viewsUsed: 0, boostsLeft: 0 };
         const plan = DBService.getPlan(me.planId);
         const already = me.likedIds.includes(targetId);
-        if (!already && plan.limits.interestsPerDay !== -1 && me.usage.interestsUsed >= plan.limits.interestsPerDay) {
+        if (!already && plan.limits.interestsPerDay !== -1 && (me.usage.interestsUsed || 0) >= plan.limits.interestsPerDay) {
           toast(isMr() ? 'आजची पसंती विनंत्यांची मर्यादा संपली आहे. प्लॅन अपग्रेड करा.' : 'Daily interest limit reached. Upgrade your plan.', 'warn');
           return;
         }
         if (already) me.likedIds = me.likedIds.filter(id => id !== targetId);
-        else { me.likedIds.push(targetId); me.usage.interestsUsed += 1; }
+        else { me.likedIds.push(targetId); me.usage.interestsUsed = (me.usage.interestsUsed || 0) + 1; }
         DBService.updateUser(me.id, { likedIds: me.likedIds, usage: me.usage });
         toast(already ? (isMr() ? 'पसंती काढली' : 'Interest removed') : (isMr() ? 'पसंती विनंती पाठवली!' : 'Interest sent!'), 'success');
         if (!already) this.dispatchProfileNotification(targetId, 'like');
+        // Persist to Supabase interests when active (use Supabase UUIDs!)
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          const targetUser = DBService.getUser(targetId);
+          const fromSbId = me.supabaseUserId || me.id;
+          const toSbId = (targetUser && targetUser.supabaseUserId) ? targetUser.supabaseUserId : targetId;
+          const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
+          if (sb && typeof sb.upsertInterest === 'function' && isUuid(fromSbId) && isUuid(toSbId)) {
+            sb.upsertInterest(fromSbId, toSbId, already ? 'withdrawn' : 'sent').catch(err => {
+              console.warn('Supabase interest sync failed:', err?.message || err);
+            });
+          }
+        }
         this.render();
       },
 
