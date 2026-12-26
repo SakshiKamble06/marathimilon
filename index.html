@@ -2437,7 +2437,14 @@
         const transcript = event.results[0][0].transcript;
         const el = document.getElementById(targetInputId);
         if (el) {
-          el.value = transcript;
+          if (el.tagName === 'TEXTAREA' || targetInputId === 'moment-text-input') {
+            const prev = String(el.value || '');
+            const sep = (prev && !/\s$/.test(prev)) ? ' ' : '';
+            el.value = prev + sep + transcript;
+            el.focus();
+          } else {
+            el.value = transcript;
+          }
           el.dispatchEvent(new Event('input'));
         }
         if (onDone) onDone(transcript);
