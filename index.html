@@ -799,6 +799,50 @@
         this._data.chats.push({ status: 'sent', ...msg });
         this.save();
       },
+      getMoments() {
+        if (!Array.isArray(this._data.moments)) this._data.moments = [];
+        return this._data.moments;
+      },
+      addMoment(post) {
+        const list = this.getMoments();
+        list.unshift(post);
+        this.save();
+        return post;
+      },
+      deleteMoment(postId, actorId, isAdmin = false) {
+        const list = this.getMoments();
+        const target = list.find(p => p.id === postId);
+        if (!target) return false;
+        if (!isAdmin && target.userId !== actorId) return false;
+        this._data.moments = list.filter(p => p.id !== postId);
+        this.save();
+        return true;
+      },
+      toggleMomentReaction(postId, userId, type) {
+        const post = this.getMoments().find(p => p.id === postId);
+        if (!post || !userId) return null;
+        if (!Array.isArray(post.likes)) post.likes = [];
+        if (!Array.isArray(post.dislikes)) post.dislikes = [];
+        if (type === 'like') {
+          const has = post.likes.includes(userId);
+          post.likes = has ? post.likes.filter(x => x !== userId) : [...post.likes, userId];
+          post.dislikes = post.dislikes.filter(x => x !== userId);
+        } else if (type === 'dislike') {
+          const has = post.dislikes.includes(userId);
+          post.dislikes = has ? post.dislikes.filter(x => x !== userId) : [...post.dislikes, userId];
+          post.likes = post.likes.filter(x => x !== userId);
+        }
+        this.save();
+        return post;
+      },
+      addMomentComment(postId, comment) {
+        const post = this.getMoments().find(p => p.id === postId);
+        if (!post) return null;
+        if (!Array.isArray(post.comments)) post.comments = [];
+        post.comments.push(comment);
+        this.save();
+        return post;
+      },
       getNotifications() {
         if (!Array.isArray(this._data.notifications)) this._data.notifications = [];
         return this._data.notifications;
@@ -4405,6 +4449,7 @@
           case 'interests': root.innerHTML = this.viewInterests(); break;
           case 'saved': root.innerHTML = this.viewSaved(); break;
           case 'voicerooms': root.innerHTML = this.viewVoiceRooms(); break;
+          case 'moments': root.innerHTML = this.viewMoments(); break;
           case 'profile': root.innerHTML = this.viewProfile(State.selectedProfileId); break;
           case 'myprofile': root.innerHTML = this.viewMyProfile(); break;
           case 'settings': root.innerHTML = this.viewSettings(); break;
@@ -4437,6 +4482,7 @@
           { id: 'interests', emoji: '❤️', labelMr: 'Interests', subMr: 'आलेले व पाठवलेले स्वारस्य', labelEn: 'Interests', subEn: 'Sent & received', badge: likedMeCount },
           { id: 'saved', emoji: '🔖', labelMr: 'Saved Profiles', subMr: 'जतन केलेली स्थळे', labelEn: 'Saved Profiles', subEn: 'Bookmarked', badge: savedCount },
           { id: 'voicerooms', emoji: '🎙️', labelMr: 'Voice Rooms', subMr: 'थेट संवाद', labelEn: 'Voice Rooms', subEn: 'Live rooms', live: true },
+          { id: 'moments', emoji: '✍️', labelMr: 'माझे विचार', subMr: 'चारोळी, कविता, Moments', labelEn: 'Moments', subEn: 'Thoughts & poems' },
           { id: 'chat', emoji: '💬', labelMr: 'Messages', subMr: 'वैयक्तिक चॅट', labelEn: 'Messages', subEn: 'Personal chat' },
           { id: 'myprofile', emoji: '👤', labelMr: 'My Profile', subMr: 'माझी माहिती', labelEn: 'My Profile', subEn: 'My biodata' },
           { id: 'settings', emoji: '⚙️', labelMr: 'Settings', subMr: 'सेटिंग्ज', labelEn: 'Settings', subEn: 'Privacy & language' },
@@ -7732,6 +7778,184 @@ Object.assign(App, {
         `;
       },
 
+      viewMoments() {
+        const mr = isMr();
+        const me = DBService.getUser(State.currentUserId);
+        const isAdmin = State.role === 'admin';
+        const myId = me?.id || (isAdmin ? 'admin' : 'guest');
+        const filter = State.momentsFilter || 'all';
+        const selCat = State.momentsCategory || 'विचार';
+        const allPosts = DBService.getMoments();
+        const posts = filter === 'mine' ? allPosts.filter(p => p.userId === myId) : allPosts;
+        const cats = [
+          { id: 'विचार', icon: '💭', labelMr: 'विचार', labelEn: 'Thought' },
+          { id: 'चारोळी', icon: '🌸', labelMr: 'चारोळी', labelEn: 'Charoli' },
+          { id: 'कविता', icon: '✍️', labelMr: 'कविता', labelEn: 'Poem' },
+          { id: 'Moment', icon: '✨', labelMr: 'Moment', labelEn: 'Moment' }
+        ];
+        return `
+          <div class="max-w-2xl mx-auto space-y-4">
+            <div class="bg-gradient-to-br from-brand-900 to-brand-700 text-white rounded-3xl p-5 shadow-md flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 class="text-xl font-extrabold flex items-center gap-2"><span>✍️</span>${mr ? 'माझे विचार & Moments' : 'My Space & Moments'}</h1>
+                <p class="text-xs text-rose-100 mt-0.5">${mr ? 'तुमचे विचार, चारोळी, कविता किंवा Moments शेअर करा • इतर सदस्य Like, Dislike आणि Comment करू शकतात.' : 'Share your thoughts, charoli, poems or moments • Others can like, dislike & comment.'}</p>
+              </div>
+              <div class="flex gap-1.5 bg-black/25 p-1 rounded-xl text-[11px] font-bold">
+                <button type="button" onclick="State.momentsFilter='all'; App.render();" class="px-3 py-1.5 rounded-lg transition ${filter === 'all' ? 'bg-saffron-500 text-brand-950 shadow' : 'text-white/80 hover:text-white'}">${mr ? 'सर्व' : 'All'} (${allPosts.length})</button>
+                <button type="button" onclick="State.momentsFilter='mine'; App.render();" class="px-3 py-1.5 rounded-lg transition ${filter === 'mine' ? 'bg-saffron-500 text-brand-950 shadow' : 'text-white/80 hover:text-white'}">${mr ? 'माझे' : 'Mine'} (${allPosts.filter(p => p.userId === myId).length})</button>
+              </div>
+            </div>
+
+            <!-- Create New Post / Moment Card -->
+            <form onsubmit="App.submitMomentPost(event)" class="bg-white rounded-3xl border border-saffron-500/30 p-4 sm:p-5 shadow-sm space-y-3">
+              <div class="flex flex-wrap gap-1.5">
+                ${cats.map(c => `
+                  <button type="button" onclick="State.momentsCategory='${c.id}'; App.render();"
+                    class="px-3 py-1 rounded-full text-xs font-bold border transition ${selCat === c.id ? 'bg-brand-800 text-white border-brand-800 shadow' : 'bg-cream text-brand-900 border-saffron-500/30 hover:bg-saffron-100'}">
+                    ${c.icon} ${mr ? c.labelMr : c.labelEn}
+                  </button>
+                `).join('')}
+              </div>
+              <textarea id="moment-text-input" rows="3" required maxlength="1000"
+                placeholder="${mr ? 'आज तुमचे विचार, एखादी सुंदर चारोळी किंवा कविता लिहा...' : 'Write your thought, charoli, poem or moment...'}"
+                class="w-full px-3.5 py-2.5 rounded-2xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 bg-cream/30"></textarea>
+              <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="startVoiceInput('moment-text-input')" class="px-3 py-1.5 rounded-xl bg-saffron-100 border border-saffron-400 text-amber-950 text-xs font-bold">
+                  <i class="fa-solid fa-microphone mr-1"></i>${mr ? 'बोलून लिहा' : 'Voice Type'}
+                </button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-xs font-extrabold shadow">
+                  <i class="fa-solid fa-paper-plane mr-1"></i>${mr ? 'पोस्ट करा' : 'Post'}
+                </button>
+              </div>
+            </form>
+
+            <!-- Posts Feed -->
+            <div class="space-y-3">
+              ${!posts.length ? `
+                <div class="bg-white rounded-3xl border border-dashed border-saffron-500/40 p-8 text-center text-xs text-gray-500 space-y-1">
+                  <div class="text-2xl">🌸</div>
+                  <div class="font-bold text-brand-900">${mr ? 'अजून कोणतीही पोस्ट नाही' : 'No posts yet'}</div>
+                  <div>${mr ? 'पहिला विचार, चारोळी किंवा कविता शेअर करा!' : 'Be the first to share a thought, charoli or poem!'}</div>
+                </div>
+              ` : posts.map(p => {
+                const author = DBService.getUser(p.userId);
+                const rawName = p.authorName || (author ? (mr ? author.name : author.nameEn) : 'Member');
+                const firstName = String(rawName).trim().split(/\s+/)[0] || 'Member';
+                const likes = Array.isArray(p.likes) ? p.likes : [];
+                const dislikes = Array.isArray(p.dislikes) ? p.dislikes : [];
+                const comments = Array.isArray(p.comments) ? p.comments : [];
+                const iLiked = likes.includes(myId);
+                const iDisliked = dislikes.includes(myId);
+                const canDelete = isAdmin || p.userId === myId;
+                return `
+                  <article class="bg-white rounded-3xl border border-saffron-500/25 p-4 sm:p-5 shadow-sm space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        ${author
+                          ? `<img src="${esc(getUserPhoto(author))}" alt="" class="w-10 h-10 rounded-full object-cover object-top border border-saffron-400/60 shrink-0" />`
+                          : `<div class="w-10 h-10 rounded-full bg-brand-100 text-brand-800 font-bold text-xs flex items-center justify-center shrink-0">${esc(firstName.slice(0, 2).toUpperCase())}</div>`}
+                        <div class="min-w-0">
+                          <div class="font-extrabold text-sm text-brand-900 flex items-center gap-1.5 flex-wrap">
+                            <span>${esc(firstName)}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-saffron-100 text-amber-950 text-[10px] font-bold">${esc(p.category || 'विचार')}</span>
+                          </div>
+                          <div class="text-[10px] text-gray-500">${formatDate(p.createdAt)}</div>
+                        </div>
+                      </div>
+                      ${canDelete ? `
+                        <button type="button" onclick="App.deleteMomentPost('${esc(p.id)}')" class="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold border border-rose-200 shrink-0" title="${mr ? 'पोस्ट हटवा' : 'Delete Post'}">
+                          <i class="fa-solid fa-trash-can mr-1"></i>${mr ? 'हटवा' : 'Delete'}
+                        </button>
+                      ` : ''}
+                    </div>
+                    <p class="text-sm text-gray-800 whitespace-pre-line leading-relaxed bg-cream/40 rounded-2xl p-3 border border-saffron-500/15">${esc(p.text)}</p>
+                    <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                      <button type="button" onclick="App.reactMoment('${esc(p.id)}', 'like')" class="px-3 py-1.5 rounded-full border transition ${iLiked ? 'bg-emerald-600 text-white border-emerald-600 shadow' : 'bg-white text-gray-700 border-gray-200 hover:bg-emerald-50'}">
+                        <i class="fa-solid fa-thumbs-up mr-1"></i>Like (${likes.length})
+                      </button>
+                      <button type="button" onclick="App.reactMoment('${esc(p.id)}', 'dislike')" class="px-3 py-1.5 rounded-full border transition ${iDisliked ? 'bg-rose-600 text-white border-rose-600 shadow' : 'bg-white text-gray-700 border-gray-200 hover:bg-rose-50'}">
+                        <i class="fa-solid fa-thumbs-down mr-1"></i>Dislike (${dislikes.length})
+                      </button>
+                      <span class="px-3 py-1.5 rounded-full bg-gray-50 border border-gray-200 text-gray-600">
+                        <i class="fa-solid fa-comment mr-1"></i>${comments.length} ${mr ? 'कमेंट्स' : 'Comments'}
+                      </span>
+                    </div>
+                    <div class="space-y-1.5 pt-2 border-t border-gray-100">
+                      ${comments.map(c => {
+                        const cFirst = String(c.authorName || 'Member').trim().split(/\s+/)[0] || 'Member';
+                        return `<div class="text-xs bg-gray-50 rounded-xl px-3 py-1.5"><span class="font-bold text-brand-800">${esc(cFirst)}:</span> <span class="text-gray-700">${esc(c.text)}</span></div>`;
+                      }).join('')}
+                      <form onsubmit="App.submitMomentComment(event, '${esc(p.id)}')" class="flex gap-1.5 pt-1">
+                        <input name="comment" required maxlength="300" placeholder="${mr ? 'कमेंट लिहा...' : 'Write a comment...'}" class="flex-1 px-3 py-1.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-brand-700" />
+                        <button type="submit" class="px-3 py-1.5 rounded-xl bg-brand-800 text-white text-xs font-bold">${mr ? 'पाठवा' : 'Send'}</button>
+                      </form>
+                    </div>
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      },
+      submitMomentPost(e) {
+        e.preventDefault();
+        const text = (document.getElementById('moment-text-input')?.value || '').trim();
+        if (!text) return;
+        const me = DBService.getUser(State.currentUserId);
+        const isAdmin = State.role === 'admin';
+        const authorName = me ? (isMr() ? me.name : me.nameEn) : (isAdmin ? (DBService.getAdminProfile()?.name || 'Admin') : 'Member');
+        DBService.addMoment({
+          id: 'mom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          userId: me?.id || (isAdmin ? 'admin' : 'guest'),
+          authorName: String(authorName || 'Member').trim().split(/\s+/)[0],
+          category: State.momentsCategory || 'विचार',
+          text,
+          likes: [],
+          dislikes: [],
+          comments: [],
+          createdAt: new Date().toISOString()
+        });
+        toast(isMr() ? 'तुमची पोस्ट शेअर झाली!' : 'Your moment has been posted!', 'success');
+        this.render();
+      },
+      reactMoment(postId, type) {
+        const me = DBService.getUser(State.currentUserId);
+        const actorId = me?.id || (State.role === 'admin' ? 'admin' : '');
+        if (!actorId) {
+          toast(isMr() ? 'कृपया आधी लॉगिन करा.' : 'Please log in first.', 'warn');
+          return;
+        }
+        DBService.toggleMomentReaction(postId, actorId, type);
+        this.render();
+      },
+      submitMomentComment(e, postId) {
+        e.preventDefault();
+        const text = (e.target.comment?.value || '').trim();
+        if (!text) return;
+        const me = DBService.getUser(State.currentUserId);
+        const isAdmin = State.role === 'admin';
+        const authorName = me ? (isMr() ? me.name : me.nameEn) : (isAdmin ? (DBService.getAdminProfile()?.name || 'Admin') : 'Member');
+        DBService.addMomentComment(postId, {
+          id: 'mc_' + Date.now(),
+          userId: me?.id || (isAdmin ? 'admin' : 'guest'),
+          authorName: String(authorName || 'Member').trim().split(/\s+/)[0],
+          text,
+          createdAt: new Date().toISOString()
+        });
+        toast(isMr() ? 'कमेंट जोडली!' : 'Comment added!', 'success');
+        this.render();
+      },
+      deleteMomentPost(postId) {
+        if (!confirm(isMr() ? 'ही पोस्ट कायमची हटवायची आहे का?' : 'Delete this post permanently?')) return;
+        const me = DBService.getUser(State.currentUserId);
+        const ok = DBService.deleteMoment(postId, me?.id || '', State.role === 'admin');
+        if (ok) {
+          toast(isMr() ? 'पोस्ट हटवली!' : 'Post deleted!', 'info');
+          this.render();
+        } else {
+          toast(isMr() ? 'तुम्ही फक्त स्वतःचीच पोस्ट हटवू शकता.' : 'You can only delete your own post.', 'error');
+        }
+      },
       viewVoiceRooms() {
         const me = DBService.getUser(State.currentUserId);
         const plan = DBService.getPlan(me?.planId || 'free');
