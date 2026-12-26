@@ -8860,23 +8860,25 @@ Object.assign(App, {
         this.openPublicVoiceRoom(roomId, canSpeak);
       },
       _resolveRoomSenderName(m) {
-        if (m && m.sender && m.sender !== 'सदस्य' && m.sender !== 'Member') return m.sender;
+        const firstOnly = (nm) => String(nm || '').trim().split(/\s+/)[0] || '';
+        if (m && m.sender && m.sender !== 'सदस्य' && m.sender !== 'Member') return firstOnly(m.sender);
         if (!m || !m.from || m.from === 'system') return '';
         if (m.from === 'admin') {
           const ap = (typeof DBService.getAdminProfile === 'function') ? DBService.getAdminProfile() : null;
-          return (ap && ap.name) ? ap.name : 'Admin';
+          return firstOnly((ap && ap.name) ? ap.name : 'Admin');
         }
         const staff = (typeof DBService.getStaff === 'function') ? DBService.getStaff() : [];
         const st = staff.find(x => x.id === m.from || (x.loginId && x.loginId === m.from) || (x.refCode && x.refCode === m.from));
-        if (st) return st.name || st.id;
+        if (st) return firstOnly(st.name || st.id);
         const u = DBService.getUser(m.from);
-        if (u) return (isMr() ? (u.name || u.nameEn) : (u.nameEn || u.name)) || m.from;
-        return (m.sender || (isMr() ? 'सदस्य' : 'Member'));
+        if (u) return firstOnly((isMr() ? (u.name || u.nameEn) : (u.nameEn || u.name)) || m.from);
+        return firstOnly(m.sender || (isMr() ? 'सदस्य' : 'Member'));
       },
       _getActiveVoiceRoomSender() {
+        const firstOnly = (nm) => String(nm || '').trim().split(/\s+/)[0] || '';
         if (State.role === 'admin') {
           const ap = (typeof DBService.getAdminProfile === 'function') ? DBService.getAdminProfile() : null;
-          return { id: 'admin', name: (ap && ap.name) ? ap.name : 'Admin' };
+          return { id: 'admin', name: firstOnly((ap && ap.name) ? ap.name : 'Admin') };
         }
         if (State.role === 'agent') {
           const staff = (typeof DBService.getStaff === 'function') ? DBService.getStaff() : [];
@@ -8886,12 +8888,12 @@ Object.assign(App, {
             (s.contact && s.contact === State.currentAgentId) ||
             (s.refCode && s.refCode === State.currentAgentId)
           ) || staff[0] || null;
-          if (st) return { id: st.id, name: st.name || st.id };
+          if (st) return { id: st.id, name: firstOnly(st.name || st.id) };
         }
         const me = DBService.getUser(State.currentUserId);
         if (me) {
           const nm = (isMr() ? (me.name || me.nameEn) : (me.nameEn || me.name)) || (isMr() ? 'सदस्य' : 'Member');
-          return { id: me.id, name: nm };
+          return { id: me.id, name: firstOnly(nm) };
         }
         return { id: 'guest', name: isMr() ? 'सदस्य' : 'Member' };
       },
