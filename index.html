@@ -10495,6 +10495,12 @@ Object.assign(App, {
           (me.refCode && (u.referredBy === me.refCode || u.agentId === me.refCode))
         );
         const clientList = myClients.length ? myClients : allUsers;
+        const ledgerEarnings = Math.max(0, ledger.reduce((sum, c) => sum + (Number(c.amount) || 0), 0));
+        const totalReferrals = Math.max(Number(me.referrals) || 0, myClients.length);
+        const totalApproved = Math.max(Number(me.approved) || 0, myClients.filter(u => u.kycStatus === 'approved' || u.verified).length);
+        const totalPremium = Math.max(Number(me.premium) || 0, myClients.filter(u => u.planId && u.planId !== 'free').length);
+        const totalEarnings = Math.max(Number(me.earnings) || 0, ledgerEarnings);
+        const availBal = Math.max(0, totalEarnings - (Number(me.paid) || 0));
         const allRooms = DBService.getVoiceRooms();
         const rooms = allRooms;
         const myPayouts = DBService.getPayoutRequests().filter(p => p.staffId === me.id);
