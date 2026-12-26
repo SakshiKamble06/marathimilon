@@ -4111,7 +4111,7 @@
           </div>
         `);
       },
-      loginAs(role) {
+      loginAs(role, targetUserId = null) {
         State.role = role;
         if (role === 'user') {
           const allUsers = DBService.getUsers();
@@ -4122,7 +4122,7 @@
             this.render();
             return;
           }
-          const target = allUsers.find(u => u.id === State.currentUserId) || allUsers[0];
+          const target = (targetUserId && allUsers.find(u => u.id === targetUserId)) || allUsers.find(u => u.id === State.currentUserId) || allUsers[0];
           State.currentUserId = target.id;
           State.view = 'home';
           DBService.updateUser(target.id, { online: true });
@@ -4907,7 +4907,7 @@ Object.assign(App, {
                 const d = String(val).replace(/\D/g, '');
                 return d.length >= 10 && d.slice(-10) === inDigits;
               };
-              return mx(u.loginId) || mx(u.phone) || mx(u.mobile) || mx(u.email)
+              return mx(u.loginId) || mx(u.memberCode) || mx(u.phone) || mx(u.mobile) || mx(u.email)
                 || mx(u.supabaseUserId) || mm(u.loginId) || mm(u.phone) || mm(u.mobile);
             });
             const localPwd = localMatch ? (localMatch.loginPassword || localMatch.password || '') : '';
@@ -4921,6 +4921,7 @@ Object.assign(App, {
               } else {
                 localStorage.removeItem('mm_saved_login_v1');
               }
+              State.currentUserId = localMatch.id;
               this.loginAs('user', localMatch.id);
               return;
             }
@@ -4937,7 +4938,7 @@ Object.assign(App, {
             const d = String(val).replace(/\D/g, '');
             return d.length >= 10 && d.slice(-10) === inputDigits;
           };
-          return matchExact(u.loginId) || matchExact(u.phone) || matchExact(u.mobile) || matchExact(u.email)
+          return matchExact(u.loginId) || matchExact(u.memberCode) || matchExact(u.phone) || matchExact(u.mobile) || matchExact(u.email)
             || matchExact(u.supabaseUserId) || matchMob(u.loginId) || matchMob(u.phone) || matchMob(u.mobile);
         });
         const expectedPass = matchedUser ? (matchedUser.loginPassword || matchedUser.password || '') : '';
