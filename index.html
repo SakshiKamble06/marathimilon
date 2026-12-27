@@ -6940,17 +6940,6 @@ Object.assign(App, {
 
                 <div>
                   <label class="text-xs font-bold text-gray-700 block">
-                    <i class="fa-solid fa-id-card text-amber-700 mr-1"></i>
-                    ${mr ? 'ओळखपत्र व पत्ता पुरावा (आधार कार्ड किंवा पॅन कार्डची झेरॉक्स — पडताळणीसाठी)' : 'ID & Address Proof (Aadhaar or PAN copy — for verification)'}
-                  </label>
-                  <input id="reg-idproof" type="file" accept="image/*,.pdf"
-                    onchange="App.handleRegDocPreview(this, 'reg-idproof-preview')"
-                    class="mt-1.5 w-full text-xs file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-amber-700 file:text-white file:font-bold hover:file:bg-amber-800 bg-white border border-gray-300 rounded-xl p-1.5" />
-                  <div id="reg-idproof-preview" class="mt-1.5 text-[11px] text-gray-600"></div>
-                </div>
-
-                <div>
-                  <label class="text-xs font-bold text-gray-700 block">
                     <i class="fa-solid fa-file-lines text-slate-600 mr-1"></i>
                     ${mr ? 'इतर कागदपत्रे (पर्यायी — शिक्षणाचे प्रमाणपत्र, सॅलरी स्लिप किंवा घटस्फोटित असल्यास कोर्टाची डिक्री प्रत)' : 'Other Documents (Optional — Education cert, Salary slip, Divorce decree)'}
                   </label>
@@ -12576,8 +12565,6 @@ Object.assign(App, {
               <form onsubmit="App.uploadKycDoc(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <label class="block font-semibold text-gray-700">${isMr() ? 'कागदपत्राचा प्रकार' : 'Document Type'}
                   <select name="docType" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white">
-                    <option value="Aadhaar Card">${isMr() ? 'आधार कार्ड' : 'Aadhaar Card'}</option>
-                    <option value="PAN Card">${isMr() ? 'पॅन कार्ड' : 'PAN Card'}</option>
                     <option value="Driving License">${isMr() ? 'ड्रायव्हिंग लायसन्स' : 'Driving License'}</option>
                     <option value="Voter ID">${isMr() ? 'मतदार ओळखपत्र' : 'Voter ID'}</option>
                   </select>
