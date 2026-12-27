@@ -4961,6 +4961,36 @@
         if (State.role === 'user' && State.currentUserId) {
           DBService.updateUser(State.currentUserId, { online: false, isLoggedIn: false });
         }
+        // Remove the logging-out actor from any public/private voice room seats
+        const logoutActorId = State.role === 'admin'
+          ? 'admin'
+          : (State.role === 'agent' ? State.currentAgentId : State.currentUserId);
+        if (logoutActorId) {
+          (DBService.getVoiceRooms() || []).forEach(vr => {
+            if (!vr || !vr.activeSeats) return;
+            const nextSeats = { ...vr.activeSeats };
+            let changed = false;
+            Object.keys(nextSeats).forEach(k => {
+              if (nextSeats[k] && nextSeats[k].userId === logoutActorId) {
+                delete nextSeats[k];
+                changed = true;
+              }
+            });
+            if (changed) DBService.updateVoiceRoom(vr.id, { activeSeats: nextSeats });
+          });
+          (DBService.getPrivateRooms() || []).forEach(pr => {
+            if (!pr) return;
+            const patch = {};
+            if (pr.seat1UserId === logoutActorId || (pr.hostId === logoutActorId && pr.hostJoined)) {
+              patch.seat1UserId = ''; patch.seat1Muted = true; patch.hostJoined = false; patch.hostMuted = true;
+            }
+            if (pr.seat2UserId === logoutActorId || (pr.invitedId === logoutActorId && pr.partnerJoined)) {
+              patch.seat2UserId = ''; patch.seat2Muted = true; patch.partnerJoined = false; patch.partnerMuted = true;
+            }
+            if (Object.keys(patch).length) DBService.updatePrivateRoom(pr.id, patch);
+          });
+        }
+        if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.leaveRoom();
         if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
           DBService.getSupabase().signOut().catch(() => {});
         }
@@ -9991,6 +10021,10 @@ Object.assign(App, {
           if (occ && occ.userId) {
             const isMe = !!(me && occ.userId === me.id);
             const occUser = users.find(u => u.id === occ.userId);
+            // If this is a regular member who is currently logged out/offline, treat seat as empty
+            if (!isMe && occUser && typeof isUserOnline === 'function' && !isUserOnline(occUser)) {
+              return { no, role: defaultRole, name: '', photo: '', speaking: false, muted: false, isMe: false, open: true };
+            }
             const occMuted = isMe ? isMuted : !!occ.muted;
             return {
               no,
@@ -10163,7 +10197,9 @@ Object.assign(App, {
                       <div class="relative">
                         <div data-voice-vibe-ring="${esc(s.userId || '')}" style="opacity:0;transform:scale(1);transition:transform 90ms ease-out,opacity 120ms ease-out;" class="absolute -inset-1 rounded-full border-2 border-emerald-400 pointer-events-none"></div>
                         <div id="pub-seat-dp-${r.id}-${s.no}" data-seat-user-id="${esc(s.userId || '')}" data-seat-no="${s.no}" data-is-me="${s.isMe ? '1' : '0'}" class="relative w-14 h-14 rounded-full p-0.5 ${!s.muted ? 'bg-gradient-to-tr from-emerald-400/60 to-saffron-400/60' : 'bg-white/25'} overflow-hidden">
-                          <img src="${esc(s.photo)}" alt="" class="w-full h-full rounded-full object-cover object-top" />
+                          ${s.photo
+                            ? `<img src="${esc(s.photo)}" alt="" class="w-full h-full rounded-full object-cover object-top" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none" class="w-full h-full rounded-full bg-gradient-to-br from-brand-700 to-saffron-600 text-white font-extrabold text-sm items-center justify-center">${esc(getAvatarInitials(s.name))}</div>`
+                            : `<div class="w-full h-full rounded-full bg-gradient-to-br from-brand-700 to-saffron-600 text-white font-extrabold text-sm flex items-center justify-center">${esc(getAvatarInitials(s.name))}</div>`}
                         </div>
                         ${s.badgeCls ? `<span class="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full text-[8px] font-extrabold shadow whitespace-nowrap ${s.badgeCls}">${s.role}</span>` : ''}
                         ${s.isMe && handUp ? `<span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-saffron-400 text-brand-950 text-[10px] flex items-center justify-center shadow"><i class="fa-solid fa-hand"></i></span>` : ''}
