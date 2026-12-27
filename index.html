@@ -13025,19 +13025,37 @@ Object.assign(App, {
                       const ts = App.calcUserTrustScore(u);
                       return `<button type="button" onclick="App.openUserTrustRulesModal('${u.id}')" class="px-1.5 py-0.5 rounded-full text-[9px] font-bold ${ts.badgeCls}" title="Trust Score">Trust ${ts.score}</button>`;
                     })()}
-                    <span class="font-bold uppercase text-brand-800">${esc(u.planId)}</span>
+                    ${(() => {
+                      const pid = String(u.planId || 'free').toLowerCase();
+                      const planCls = pid === 'platinum'
+                        ? 'bg-gradient-to-r from-brand-900 to-purple-900 text-saffron-300 border border-saffron-400/60'
+                        : pid === 'gold'
+                          ? 'bg-amber-400 text-amber-950 border border-amber-500'
+                          : pid === 'silver'
+                            ? 'bg-sky-100 text-sky-800 border border-sky-300'
+                            : 'bg-slate-200 text-slate-700 border border-slate-300';
+                      const planIcon = pid === 'platinum' ? 'fa-gem' : (pid === 'gold' ? 'fa-crown' : (pid === 'silver' ? 'fa-award' : 'fa-user'));
+                      return `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${planCls}"><i class="fa-solid ${planIcon} text-[8px]"></i>${esc(pid)}</span>`;
+                    })()}
                   </div>
                 </div>
-                <div class="flex gap-2">
-                  <button onclick="App.toggleLike('${u.id}')" class="flex-1 py-2 px-2 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1 ${liked ? 'bg-rose-50 border-rose-300 text-rose-700' : 'border-gray-200 text-gray-700 hover:bg-cream'}">
+                <div class="flex flex-wrap gap-1.5">
+                  <button onclick="App.toggleLike('${u.id}')" class="flex-1 min-w-[72px] py-2 px-2 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1 ${liked ? 'bg-rose-50 border-rose-300 text-rose-700' : 'border-gray-200 text-gray-700 hover:bg-cream'}">
                     <i class="fa-${liked ? 'solid text-rose-600' : 'regular'} fa-heart"></i>
-                    <span>${liked ? (isMr() ? 'पसंत' : 'Liked') : (isMr() ? 'लाइक' : 'Like')}</span>
+                    <span>${liked ? (isMr() ? 'लाइक' : 'Liked') : (isMr() ? 'लाइक' : 'Like')}</span>
                     <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none ${liked ? 'bg-rose-200/80 text-rose-800' : 'bg-gray-100 text-gray-600'}">${likeCount}</span>
                   </button>
+                  ${(() => {
+                    const interestSent = !!(me && Array.isArray(me.interestSentIds) && me.interestSentIds.includes(u.id));
+                    return `<button onclick="App.sendInterest('${u.id}')" class="flex-1 min-w-[82px] py-2 px-2 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1 ${interestSent ? 'bg-brand-800 border-brand-800 text-saffron-300' : 'bg-saffron-100 hover:bg-saffron-200 border-saffron-400 text-brand-950'}">
+                      <i class="fa-solid ${interestSent ? 'fa-check' : 'fa-paper-plane'} text-[10px]"></i>
+                      <span>${interestSent ? (isMr() ? 'पाठवले' : 'Sent') : 'Interest'}</span>
+                    </button>`;
+                  })()}
                   ${liked && (u.likedIds || []).includes(me?.id)
-                    ? `<button onclick="App.openInboxWith('${u.id}')" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold" title="Mutual Match Inbox"><i class="fa-solid fa-comment-dots mr-1"></i>${isMr() ? 'संदेश' : 'Message'}</button>`
+                    ? `<button onclick="App.openInboxWith('${u.id}')" class="py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold" title="Mutual Match Inbox"><i class="fa-solid fa-comment-dots"></i></button>`
                     : ''}
-                  <button onclick="State.selectedProfileId='${u.id}'; App.navigate('profile');" class="flex-1 py-2 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold">
+                  <button onclick="State.selectedProfileId='${u.id}'; App.navigate('profile');" class="flex-1 min-w-[60px] py-2 px-2 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold">
                     ${isMr() ? 'पहा' : 'View'}
                   </button>
                 </div>
