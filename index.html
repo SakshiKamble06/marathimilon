@@ -12495,19 +12495,30 @@ Object.assign(App, {
             photo: occ.photo || (u ? getUserPhoto(u) : '')
           };
         }).filter(Boolean);
+        const otherUsers = users.filter(u => {
+          if (!u || seatedIds.has(u.id) || u.isBlocked) return false;
+          const idTxt = String(u.name || u.nameEn || u.email || '').toLowerCase();
+          if (u.role === 'admin' || idTxt.includes('sujatagaikwad6187')) return false;
+          return true;
+        });
+        const onlineUsers = otherUsers.filter(u => (typeof isUserOnline === 'function' ? isUserOnline(u) : false) || !!u.online);
+        const offlineUsers = otherUsers.filter(u => !((typeof isUserOnline === 'function' ? isUserOnline(u) : false) || !!u.online));
+        const mapUserItem = (u, isOn) => ({
+          id: u.id,
+          name: isMr() ? (u.name || u.nameEn) : (u.nameEn || u.name),
+          city: isMr() ? (u.city || u.cityEn || '') : (u.cityEn || u.city || ''),
+          age: u.age || '',
+          online: isOn,
+          role: isOn ? (isMr() ? 'ONLINE' : 'ONLINE') : 'LISTENER',
+          roleCls: isOn ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700',
+          photo: getUserPhoto(u)
+        });
         const members = [
-          { id: null, name: (isMr() ? r.hostMr : r.hostEn), city: 'Maharashtra', age: '', role: 'HOST', roleCls: 'bg-saffron-500 text-brand-950', photo: getUserPhoto(users[3]) },
-          ...(r.coHost ? [{ id: null, name: r.coHost, city: 'Maharashtra', age: '', role: 'CO-HOST', roleCls: 'bg-emerald-500 text-white', photo: getUserPhoto(users[4]) }] : []),
-          ...seatedMembers,
-          ...users.filter(u => !seatedIds.has(u.id) && !!u.online).map(u => ({
-            id: u.id,
-            name: isMr() ? u.name : u.nameEn,
-            city: isMr() ? u.city : u.cityEn,
-            age: u.age,
-            role: 'LISTENER',
-            roleCls: 'bg-gray-200 text-gray-700',
-            photo: getUserPhoto(u)
-          }))
+          { id: null, name: (isMr() ? r.hostMr : r.hostEn), city: 'Maharashtra', age: '', online: true, role: 'HOST', roleCls: 'bg-saffron-500 text-brand-950', photo: getUserPhoto(users[3]) },
+          ...(r.coHost ? [{ id: null, name: r.coHost, city: 'Maharashtra', age: '', online: true, role: 'CO-HOST', roleCls: 'bg-emerald-500 text-white', photo: getUserPhoto(users[4]) }] : []),
+          ...seatedMembers.map(m => ({ ...m, online: true })),
+          ...onlineUsers.map(u => mapUserItem(u, true)),
+          ...offlineUsers.map(u => mapUserItem(u, false))
         ];
         const shown = members;
         const moreCount = 0;
@@ -12516,21 +12527,27 @@ Object.assign(App, {
         const removedNames = Array.isArray(r.removedNames) ? r.removedNames : [];
 
         openModal(`
-          <div class="p-5 space-y-4">
-            <div class="flex items-start justify-between gap-2 border-b pb-3">
+          <div class="p-4 sm:p-5 flex flex-col max-h-[85dvh] sm:max-h-[82vh] gap-3">
+            <div class="flex items-start justify-between gap-2 border-b pb-3 shrink-0">
               <div>
                 <h3 class="font-extrabold text-brand-900 text-base"><i class="fa-solid fa-users text-saffron-600 mr-1.5"></i>${isMr() ? 'रूममधील सदस्य यादी' : 'Room Member List'}</h3>
-                <p class="text-xs text-gray-500">${esc(isMr() ? r.titleMr : r.titleEn)} • <b data-live-room="${r.id}">${r.listeners}</b> ${isMr() ? 'लाइव्ह सहभागी' : 'live participants'}</p>
+                <p class="text-xs text-gray-500">${esc(isMr() ? r.titleMr : r.titleEn)} • <b data-live-room="${r.id}">${r.listeners}</b> ${isMr() ? 'लाइव्ह सहभागी' : 'live participants'} • ${isMr() ? `दाखवलेले: ${shown.length}` : `Showing: ${shown.length}`}</p>
               </div>
-              <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
+              <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 shrink-0"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div class="max-h-80 overflow-y-auto divide-y divide-gray-100 pr-1">
+            <input type="text" placeholder="${isMr() ? 'नाव किंवा शहर शोधा...' : 'Search name or city...'}"
+              oninput="const q=this.value.toLowerCase(); document.querySelectorAll('#room-members-scroll-list > div[data-member-row]').forEach(el => { el.style.display = !q || (el.dataset.search || '').includes(q) ? '' : 'none'; });"
+              class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-brand-700 shrink-0" />
+            <div id="room-members-scroll-list" class="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y divide-y divide-gray-100 pr-2" style="-webkit-overflow-scrolling:touch; max-height: min(55dvh, 400px);">
               ${shown.map(m => `
-                <div class="py-2.5 flex items-center justify-between gap-3">
+                <div data-member-row="1" data-search="${esc((m.name + ' ' + m.city + ' ' + m.role).toLowerCase())}" class="py-2.5 flex items-center justify-between gap-3">
                   <div class="flex items-center gap-2.5 min-w-0">
-                    ${m.photo
-                      ? `<img src="${esc(m.photo)}" alt="" class="w-10 h-10 rounded-full object-cover object-top border border-saffron-400/50 shrink-0" />`
-                      : `<div class="w-10 h-10 rounded-full bg-brand-100 text-brand-800 font-bold text-xs flex items-center justify-center shrink-0">${esc(getAvatarInitials(m.name))}</div>`}
+                    <div class="relative shrink-0">
+                      ${m.photo
+                        ? `<img src="${esc(m.photo)}" alt="" class="w-10 h-10 rounded-full object-cover object-top border border-saffron-400/50" />`
+                        : `<div class="w-10 h-10 rounded-full bg-brand-100 text-brand-800 font-bold text-xs flex items-center justify-center">${esc(getAvatarInitials(m.name))}</div>`}
+                      <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white ${m.online ? 'bg-emerald-500' : 'bg-gray-300'}"></span>
+                    </div>
                     <div class="min-w-0">
                       <div class="font-bold text-xs text-brand-900 truncate flex items-center gap-1.5">
                         <span class="truncate">${esc(m.name)}</span>
@@ -12555,7 +12572,7 @@ Object.assign(App, {
               `).join('')}
               ${moreCount > 0 ? `<div class="py-2.5 text-center text-[11px] text-gray-500 font-semibold">+ ${moreCount} ${isMr() ? 'इतर श्रोते' : 'more listeners'}</div>` : ''}
             </div>
-            <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-brand-800 text-white text-xs font-bold">${isMr() ? 'बंद करा' : 'Close'}</button>
+            <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-brand-800 text-white text-xs font-bold shrink-0">${isMr() ? 'बंद करा' : 'Close'}</button>
           </div>
         `);
       },
