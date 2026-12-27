@@ -9733,19 +9733,22 @@ Object.assign(App, {
               if (State.role !== 'user') return;
               const me = DBService.getUser(State.currentUserId);
               if (!me) return;
+              const myPhone10 = String(me.mobile || me.phone || '').replace(/\D/g, '').slice(-10);
+              const targetPhone10 = String(payload.toPhone || '').replace(/\D/g, '').slice(-10);
               const isForMe =
                 me.id === payload.toUserId ||
                 (me.supabaseUserId && me.supabaseUserId === payload.toUserId) ||
-                (payload.toSupabaseUserId && me.supabaseUserId && me.supabaseUserId === payload.toSupabaseUserId);
+                (payload.toSupabaseUserId && me.supabaseUserId && me.supabaseUserId === payload.toSupabaseUserId) ||
+                (myPhone10 && targetPhone10 && myPhone10 === targetPhone10);
               if (!isForMe) return;
               const room = payload.room;
               if (room && room.id) {
                 const invitedIds = Array.isArray(room.invitedIds) ? [...room.invitedIds] : (room.invitedId ? [room.invitedId] : []);
                 if (!invitedIds.includes(me.id)) invitedIds.push(me.id);
                 const inviteStatus = { ...(room.inviteStatus || {}) };
-                if (!inviteStatus[me.id]) inviteStatus[me.id] = 'pending';
+                inviteStatus[me.id] = 'pending';
                 const inviteExpiresAt = { ...(room.inviteExpiresAt || {}) };
-                if (!inviteExpiresAt[me.id]) inviteExpiresAt[me.id] = Date.now() + 180000;
+                inviteExpiresAt[me.id] = Date.now() + 180000;
                 const normalizedRoom = {
                   ...room,
                   invitedIds,
@@ -9762,10 +9765,18 @@ Object.assign(App, {
                 DBService.save();
               }
               if (payload.notification) {
-                DBService.addNotification(payload.notification);
+                DBService.addNotification({
+                  ...payload.notification,
+                  toUserId: me.id,
+                  read: false,
+                  createdAt: payload.notification.createdAt || new Date().toISOString()
+                });
               }
               if (payload.chatMessage) {
-                DBService.addChatMessage(payload.chatMessage);
+                DBService.addChatMessage({
+                  ...payload.chatMessage,
+                  toId: me.id
+                });
               }
               toast(
                 isMr()
@@ -9876,13 +9887,15 @@ Object.assign(App, {
         // Realtime broadcast so the invited user receives it live on another device/tab
         try {
           if (typeof this.initInviteRealtimeListener === 'function') this.initInviteRealtimeListener();
-          if (this._inviteChannel) {
+          const sendInviteBroadcast = () => {
+            if (!this._inviteChannel) return;
             this._inviteChannel.send({
               type: 'broadcast',
               event: 'private_room_invite',
               payload: {
                 toUserId: partner.id,
                 toSupabaseUserId: partner.supabaseUserId || '',
+                toPhone: String(partner.mobile || partner.phone || '').replace(/\D/g, '').slice(-10),
                 fromName: me.nameEn || me.name,
                 fromNameMr: me.name,
                 room: { ...pr, invitedIds, inviteStatus: statusMap, inviteExpiresAt, roomCode: shortCode },
@@ -9890,7 +9903,10 @@ Object.assign(App, {
                 chatMessage: chatMsg
               }
             });
-          }
+          };
+          sendInviteBroadcast();
+          // Retry once after 700ms in case the channel was still subscribing
+          setTimeout(sendInviteBroadcast, 700);
         } catch (e) {}
 
         toast(isMr() ? `${partner.name} यांना चॅट व सूचनांद्वारे निमंत्रण पाठवले! (३ मिनिटे वैध)` : `Invitation sent to ${partner.nameEn || partner.name} via Chat & Notification! (Valid 3 min)`, 'success');
