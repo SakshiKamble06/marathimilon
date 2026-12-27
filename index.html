@@ -16359,11 +16359,17 @@ Object.assign(App, {
                       ${paidPlans.map(pl => `<option value="${esc(pl.id)}" ${pl.id === buyPlan.id ? 'selected' : ''}>${esc(mr ? pl.nameMr : pl.nameEn)} — ${formatINR(pl.price)}</option>`).join('')}
                     </select>
                   </label>
-                  <label class="block font-semibold text-gray-700">${mr ? 'संख्या (Qty)' : 'Quantity'}
-                    <input name="qty" type="number" min="1" max="25" value="${buyQty}"
-                      oninput="State.staffEpinBuyQty=this.value; App.render();"
-                      class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 font-bold" />
-                  </label>
+                  <div class="block font-semibold text-gray-700">${mr ? 'संख्या (Qty)' : 'Quantity'}
+                    <div class="mt-1 flex items-center gap-1.5">
+                      <button type="button" onclick="State.staffEpinBuyQty=Math.max(1,(Number(State.staffEpinBuyQty)||1)-1); App.render();"
+                        class="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 border border-gray-300 font-extrabold text-lg leading-none text-brand-900 shrink-0" aria-label="Decrease quantity">−</button>
+                      <input name="qty" type="number" min="1" max="25" value="${buyQty}"
+                        oninput="State.staffEpinBuyQty=Math.max(1,Math.min(25,Number(this.value)||1)); App.render();"
+                        class="w-full h-10 text-center rounded-xl border border-gray-300 font-extrabold text-sm" />
+                      <button type="button" onclick="State.staffEpinBuyQty=Math.min(25,(Number(State.staffEpinBuyQty)||1)+1); App.render();"
+                        class="w-10 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-lg leading-none shrink-0" aria-label="Increase quantity">+</button>
+                    </div>
+                  </div>
                 </div>
                 <div class="rounded-xl p-3 flex items-center justify-between ${canAfford ? 'bg-emerald-50 border border-emerald-200' : 'bg-rose-50 border border-rose-200'}">
                   <div>
@@ -16397,11 +16403,17 @@ Object.assign(App, {
                       ${paidPlans.map(pl => `<option value="${esc(pl.id)}" ${pl.id === reqPlan.id ? 'selected' : ''}>${esc(mr ? pl.nameMr : pl.nameEn)} — ${formatINR(pl.price)}</option>`).join('')}
                     </select>
                   </label>
-                  <label class="block font-semibold text-gray-700">${mr ? 'संख्या (Qty)' : 'Quantity'}
-                    <input name="qty" type="number" min="1" max="50" value="${reqQty}"
-                      oninput="State.staffEpinReqQty=this.value; App.render();"
-                      class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 font-bold" />
-                  </label>
+                  <div class="block font-semibold text-gray-700">${mr ? 'संख्या (Qty)' : 'Quantity'}
+                    <div class="mt-1 flex items-center gap-1.5">
+                      <button type="button" onclick="State.staffEpinReqQty=Math.max(1,(Number(State.staffEpinReqQty)||1)-1); App.render();"
+                        class="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 border border-gray-300 font-extrabold text-lg leading-none text-brand-900 shrink-0" aria-label="Decrease quantity">−</button>
+                      <input name="qty" type="number" min="1" max="50" value="${reqQty}"
+                        oninput="State.staffEpinReqQty=Math.max(1,Math.min(50,Number(this.value)||1)); App.render();"
+                        class="w-full h-10 text-center rounded-xl border border-gray-300 font-extrabold text-sm" />
+                      <button type="button" onclick="State.staffEpinReqQty=Math.min(50,(Number(State.staffEpinReqQty)||1)+1); App.render();"
+                        class="w-10 h-10 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold text-lg leading-none shrink-0" aria-label="Increase quantity">+</button>
+                    </div>
+                  </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <label class="block font-semibold text-gray-700">${mr ? 'UPI / पेमेंट संदर्भ (ऐच्छिक)' : 'UPI / UTR Ref (Optional)'}
