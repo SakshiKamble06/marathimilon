@@ -15415,6 +15415,7 @@ Object.assign(App, {
         const allLeads = this._getStaffLeads(me.id);
         const todayStr = new Date().toISOString().slice(0, 10);
         const todayDueCount = allLeads.filter(l => l.followUpDate && l.followUpDate <= todayStr && l.status !== 'closed').length;
+        const staffUnreadChats = DBService.getChats().filter(m => m.toId === me.id && m.status !== 'read').length;
         return `
           <div class="space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -15429,6 +15430,7 @@ Object.assign(App, {
                 <button onclick="State.agentTab='matchmaking'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'matchmaking' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-file-pdf mr-1"></i>${isMr() ? 'मॅचमेकिंग & बायोडेटा' : 'Matchmaking & Biodata'}</button>
                 <button onclick="State.agentTab='wallet'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'wallet' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-wallet mr-1"></i>${isMr() ? 'वॉलेट & टीम' : 'Wallet & Team'}</button>
                 <button onclick="State.agentTab='epins'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'epins' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-saffron-900'}"><i class="fa-solid fa-key mr-1 text-saffron-600"></i>${isMr() ? 'ई-पिन' : 'E-Pins'}</button>
+                <button onclick="State.agentTab='chat'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'chat' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-emerald-800'}"><i class="fa-solid fa-comment-dots mr-1 text-emerald-600"></i>${isMr() ? 'इनबॉक्स चॅट' : 'Inbox Chat'}${staffUnreadChats > 0 ? ` <span class="ml-1 px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px]">${staffUnreadChats}</span>` : ''}</button>
                 <button onclick="State.agentTab='host'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'host' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-microphone-lines mr-1"></i>${isMr() ? 'व्हॉइस रूम' : 'Voice Rooms'}</button>
                 <button onclick="State.agentTab='support'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'support' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-bullhorn mr-1"></i>${isMr() ? 'सपोर्ट & बॅनर' : 'Support & Banners'}</button>
                 <button onclick="App.openStaffCreateRoomModal('${esc(me.id)}')" class="px-3 py-2 rounded-xl text-xs font-bold bg-saffron-500 hover:bg-saffron-400 text-brand-950 shadow"><i class="fa-solid fa-plus mr-1"></i>${isMr() ? 'नवीन रूम' : 'New Room'}</button>
@@ -15714,6 +15716,8 @@ Object.assign(App, {
               </section>
 
               ${this._renderStaffTargetsTeamRenewals(me, staff, clientList)}
+            ` : mode === 'chat' ? `
+              ${this._renderStaffInboxChatTab(me, allUsers, clientList)}
             ` : mode === 'epins' ? `
               ${this._renderStaffEPinsTab(me, availBal)}
             ` : mode === 'support' ? `
@@ -16107,6 +16111,191 @@ Object.assign(App, {
           return `🌸 *मराठी मिलन — बायोडेटा*\n\n• *नाव:* ${name}\n• *वय / उंची:* ${u.age || '—'} वर्षे / ${u.height || '—'}\n• *शहर:* ${city || '—'}\n• *शिक्षण:* ${u.education || '—'}\n• *व्यवसाय:* ${u.occupation || '—'}\n• *उत्पन्न:* ${u.income || '—'}\n• *जात / धर्म:* ${u.community || '—'} ${u.religion ? '(' + u.religion + ')' : ''}\n• *रास / नक्षत्र / मांगलिक:* ${u.rashi || '—'} / ${u.nakshatra || '—'} / ${u.manglik || 'नाही'}\n\n🔗 *प्रोफाइल पहा:* ${shareUrl}\n👤 *मध्यस्थ:* ${me?.name || 'मराठी मिलन'} (${me?.role || 'Agent'}) • कोड: ${me?.refCode || ''}\n_(खाजगी संपर्क क्रमांक संमतीशिवाय उघड केला जात नाही.)_`;
         }
         return `🌸 *Marathi Milan — Biodata*\n\n• *Name:* ${name}\n• *Age / Height:* ${u.age || '—'} yrs / ${u.height || '—'}\n• *City:* ${city || '—'}\n• *Education:* ${u.education || '—'}\n• *Occupation:* ${u.occupation || '—'}\n• *Income:* ${u.income || '—'}\n• *Community / Religion:* ${u.community || '—'} ${u.religion ? '(' + u.religion + ')' : ''}\n• *Rashi / Nakshatra / Manglik:* ${u.rashi || '—'} / ${u.nakshatra || '—'} / ${u.manglik || 'No'}\n\n🔗 *View Profile:* ${shareUrl}\n👤 *Advisor:* ${me?.name || 'Marathi Milan'} (${me?.role || 'Agent'}) • Ref: ${me?.refCode || ''}\n_(Private contact details remain consent-locked.)_`;
+      },
+      _renderStaffInboxChatTab(me, allUsers, clientList) {
+        const mr = isMr();
+        const myId = me.id;
+        const allChats = DBService.getChats();
+        const q = String(State.staffChatSearch || '').trim().toLowerCase();
+
+        // Build ordered thread list: users with existing chats first, then clients/active users
+        const memberPool = allUsers.filter(u => {
+          if (!u || u.id === myId || u.isBlocked) return false;
+          const idTxt = String(u.name || u.nameEn || u.email || '').toLowerCase();
+          return u.role !== 'admin' && !idTxt.includes('sujatagaikwad6187');
+        });
+        const chatStats = new Map();
+        allChats.forEach(m => {
+          if (m.fromId !== myId && m.toId !== myId) return;
+          const otherId = m.fromId === myId ? m.toId : m.fromId;
+          const prev = chatStats.get(otherId) || { lastMsg: null, unread: 0 };
+          if (!prev.lastMsg || new Date(m.createdAt || 0) >= new Date(prev.lastMsg.createdAt || 0)) {
+            prev.lastMsg = m;
+          }
+          if (m.toId === myId && m.status !== 'read') prev.unread += 1;
+          chatStats.set(otherId, prev);
+        });
+
+        const threads = memberPool
+          .filter(u => {
+            if (!q) return true;
+            const hay = [u.name, u.nameEn, u.memberCode, u.loginId, u.city, u.cityEn, u.district, u.taluka, u.phone, u.mobile].map(v => String(v || '').toLowerCase());
+            return hay.some(h => h.includes(q));
+          })
+          .sort((a, b) => {
+            const sa = chatStats.get(a.id);
+            const sb = chatStats.get(b.id);
+            const ta = sa?.lastMsg ? new Date(sa.lastMsg.createdAt || 0).getTime() : 0;
+            const tb = sb?.lastMsg ? new Date(sb.lastMsg.createdAt || 0).getTime() : 0;
+            if (ta !== tb) return tb - ta;
+            const oa = (typeof isUserOnline === 'function' && isUserOnline(a)) ? 1 : 0;
+            const ob = (typeof isUserOnline === 'function' && isUserOnline(b)) ? 1 : 0;
+            if (oa !== ob) return ob - oa;
+            return String(a.name || a.nameEn || '').localeCompare(String(b.name || b.nameEn || ''));
+          });
+
+        if (!State.staffChatWithId || !memberPool.some(u => u.id === State.staffChatWithId)) {
+          State.staffChatWithId = threads[0]?.id || memberPool[0]?.id || null;
+        }
+        const partner = memberPool.find(u => u.id === State.staffChatWithId) || null;
+        const convo = partner
+          ? allChats.filter(m => (m.fromId === myId && m.toId === partner.id) || (m.fromId === partner.id && m.toId === myId))
+          : [];
+        if (partner) {
+          convo.forEach(m => {
+            if (m.toId === myId && m.status !== 'read') m.status = 'read';
+          });
+        }
+
+        return `
+          <div class="bg-white rounded-2xl border border-saffron-500/30 shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[480px]">
+            <!-- Left: Threads / Members List -->
+            <aside class="md:col-span-4 border-b md:border-b-0 md:border-r border-gray-200 flex flex-col bg-cream/30">
+              <div class="p-3 bg-cream border-b border-saffron-500/20 space-y-2">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-extrabold text-sm text-brand-900 flex items-center gap-1.5">
+                    <i class="fa-solid fa-comment-dots text-emerald-700"></i>${mr ? 'इनबॉक्स चॅट' : 'Inbox Chat'}
+                  </h3>
+                  <span class="px-2 py-0.5 rounded-full bg-brand-800 text-white text-[10px] font-bold">${threads.length}</span>
+                </div>
+                <input type="text" value="${esc(State.staffChatSearch || '')}"
+                  oninput="State.staffChatSearch=this.value; App.render();"
+                  placeholder="${mr ? 'सदस्य किंवा शहर शोधा...' : 'Search member or city...'}"
+                  class="w-full px-3 py-1.5 rounded-xl border border-gray-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-brand-700" />
+              </div>
+              <div class="flex-1 overflow-y-auto divide-y divide-gray-100 max-h-[300px] md:max-h-[480px]">
+                ${threads.length === 0
+                  ? `<div class="p-5 text-center text-xs text-gray-500">${mr ? 'कोणताही सदस्य सापडला नाही.' : 'No members found.'}</div>`
+                  : threads.map(u => {
+                      const st = chatStats.get(u.id);
+                      const isSel = partner && partner.id === u.id;
+                      const isOn = (typeof isUserOnline === 'function' && isUserOnline(u)) || !!u.online;
+                      const nm = mr ? (u.name || u.nameEn) : (u.nameEn || u.name);
+                      const ph = getUserPhoto(u);
+                      const snippet = st?.lastMsg ? String(st.lastMsg.text || '').slice(0, 34) : (mr ? (u.city || u.district || 'चॅट सुरू करा') : (u.cityEn || u.district || 'Start chat'));
+                      return `
+                        <button type="button" onclick="State.staffChatWithId='${esc(u.id)}'; App.render();"
+                          class="w-full p-3 text-left flex items-center gap-2.5 transition ${isSel ? 'bg-brand-800 text-white' : 'hover:bg-white text-gray-800'}">
+                          <div class="relative shrink-0 w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-brand-700 to-saffron-600 flex items-center justify-center text-white font-bold text-xs">
+                            ${ph ? `<img src="${esc(ph)}" alt="" class="w-full h-full object-cover object-top" onerror="this.style.display='none';" />` : esc(getAvatarInitials(nm))}
+                            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 ${isSel ? 'border-brand-800' : 'border-white'} ${isOn ? 'bg-emerald-400' : 'bg-gray-300'}"></span>
+                          </div>
+                          <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between gap-1">
+                              <span class="font-bold text-xs truncate">${esc(nm)}</span>
+                              ${st?.unread ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-extrabold shrink-0">${st.unread}</span>` : ''}
+                            </div>
+                            <div class="text-[11px] truncate ${isSel ? 'text-rose-100/90' : 'text-gray-500'}">${esc(snippet)}</div>
+                          </div>
+                        </button>`;
+                    }).join('')}
+              </div>
+            </aside>
+
+            <!-- Right: Active Conversation -->
+            <section class="md:col-span-8 flex flex-col bg-[#f4f1ea] min-h-[380px]">
+              ${partner ? `
+                <div class="px-4 py-3 bg-white border-b border-gray-200 flex items-center justify-between gap-2 shrink-0">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="relative shrink-0 w-9 h-9 rounded-full overflow-hidden bg-gradient-to-br from-brand-700 to-saffron-600 flex items-center justify-center text-white font-bold text-xs">
+                      ${getUserPhoto(partner) ? `<img src="${esc(getUserPhoto(partner))}" alt="" class="w-full h-full object-cover object-top" />` : esc(getAvatarInitials(mr ? partner.name : partner.nameEn))}
+                    </div>
+                    <div class="min-w-0">
+                      <div class="font-extrabold text-sm text-brand-900 truncate">${esc(mr ? (partner.name || partner.nameEn) : (partner.nameEn || partner.name))}</div>
+                      <div class="text-[10px] text-gray-500 truncate">
+                        ${((typeof isUserOnline === 'function' && isUserOnline(partner)) || !!partner.online)
+                          ? `<span class="text-emerald-700 font-bold">● ${mr ? 'ऑनलाइन' : 'Online'}</span>`
+                          : `<span>${mr ? 'ऑफलाइन' : 'Offline'}</span>`}
+                        • ${esc(mr ? (partner.city || partner.district || '') : (partner.cityEn || partner.district || ''))}
+                      </div>
+                    </div>
+                  </div>
+                  <button type="button" onclick="State.selectedProfileId='${esc(partner.id)}'; App.navigate('profile');"
+                    class="px-3 py-1.5 rounded-xl bg-cream hover:bg-saffron-100 border border-saffron-500/30 text-brand-900 text-[11px] font-bold shrink-0">
+                    <i class="fa-solid fa-user mr-1"></i>${mr ? 'प्रोफाइल' : 'Profile'}
+                  </button>
+                </div>
+
+                <div id="staff-chat-feed" class="flex-1 overflow-y-auto p-4 space-y-2 max-h-[360px] md:max-h-[420px]">
+                  ${convo.length === 0
+                    ? `<div class="h-full flex flex-col items-center justify-center text-center text-xs text-gray-500 py-10">
+                        <i class="fa-solid fa-comments text-3xl text-saffron-400 mb-2"></i>
+                        <div class="font-bold text-gray-700">${mr ? 'अद्याप कोणतेही संदेश नाहीत' : 'No messages yet'}</div>
+                        <div>${mr ? 'खालील बॉक्समधून पहिला संदेश पाठवा.' : 'Send your first message below.'}</div>
+                      </div>`
+                    : convo.map(m => {
+                        const isMe = m.fromId === myId;
+                        const time = m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+                        return `
+                          <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+                            <div class="max-w-[80%] px-3 py-2 rounded-2xl text-xs shadow-xs ${isMe ? 'bg-emerald-700 text-white rounded-tr-sm' : 'bg-white text-gray-800 border border-gray-200 rounded-tl-sm'}">
+                              <div class="leading-relaxed break-words">${esc(m.text)}</div>
+                              <div class="text-[9px] mt-0.5 text-right ${isMe ? 'text-emerald-100' : 'text-gray-400'}">${esc(time)}${isMe ? ' ✓✓' : ''}</div>
+                            </div>
+                          </div>`;
+                      }).join('')}
+                </div>
+
+                <form onsubmit="App.sendStaffInboxChatMsg(event, '${esc(me.id)}', '${esc(partner.id)}')" class="p-3 bg-white border-t border-gray-200 flex items-center gap-2 shrink-0">
+                  <input id="staff-chat-input" name="msg" type="text" required autocomplete="off"
+                    placeholder="${mr ? 'संदेश लिहा...' : 'Type a message...'}"
+                    class="flex-1 px-3.5 py-2.5 rounded-full border border-gray-300 bg-gray-50 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white" />
+                  <button type="button" onclick="startVoiceInput('staff-chat-input')" class="w-9 h-9 rounded-full bg-cream border border-saffron-500/30 text-brand-800 shrink-0" title="${t('voiceTyping')}">
+                    <i class="fa-solid fa-microphone-lines text-xs"></i>
+                  </button>
+                  <button type="submit" class="px-4 py-2.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow shrink-0">
+                    <i class="fa-solid fa-paper-plane mr-1"></i>${mr ? 'पाठवा' : 'Send'}
+                  </button>
+                </form>
+              ` : `<div class="flex-1 flex items-center justify-center p-8 text-xs text-gray-500">${mr ? 'चॅट करण्यासाठी डाव्या बाजूने सदस्य निवडा.' : 'Select a member on the left to start chatting.'}</div>`}
+            </section>
+          </div>
+        `;
+      },
+      sendStaffInboxChatMsg(e, staffId, partnerId) {
+        e.preventDefault();
+        const input = e.target.msg;
+        const text = String(input.value || '').trim();
+        if (!text) return;
+        const msg = {
+          id: 'm_staff_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          fromId: staffId,
+          toId: partnerId,
+          text,
+          createdAt: new Date().toISOString(),
+          status: 'sent'
+        };
+        DBService.addChatMessage(msg);
+        const partner = DBService.getUser(partnerId);
+        if (partner && typeof this.broadcastDirectChatMessage === 'function') {
+          this.broadcastDirectChatMessage(msg, partner);
+        }
+        input.value = '';
+        this.render();
+        setTimeout(() => {
+          const feed = document.getElementById('staff-chat-feed');
+          if (feed) feed.scrollTop = feed.scrollHeight;
+        }, 30);
       },
       _renderStaffEPinsTab(me, availBal) {
         const mr = isMr();
