@@ -13066,16 +13066,10 @@ Object.assign(App, {
         const me = DBService.getUser(State.currentUserId);
         if (!me) return;
         me.likedIds = Array.isArray(me.likedIds) ? [...me.likedIds] : [];
-        me.usage = me.usage && typeof me.usage === 'object' ? { ...me.usage } : { matchesUsed: 0, interestsUsed: 0, viewsUsed: 0, boostsLeft: 0 };
-        const plan = DBService.getPlan(me.planId);
         const already = me.likedIds.includes(targetId);
-        if (!already && plan.limits.interestsPerDay !== -1 && (me.usage.interestsUsed || 0) >= plan.limits.interestsPerDay) {
-          toast(isMr() ? 'आजची पसंती विनंत्यांची मर्यादा संपली आहे. प्लॅन अपग्रेड करा.' : 'Daily interest limit reached. Upgrade your plan.', 'warn');
-          return;
-        }
         if (already) me.likedIds = me.likedIds.filter(id => id !== targetId);
-        else { me.likedIds.push(targetId); me.usage.interestsUsed = (me.usage.interestsUsed || 0) + 1; }
-        DBService.updateUser(me.id, { likedIds: me.likedIds, usage: me.usage });
+        else me.likedIds.push(targetId);
+        DBService.updateUser(me.id, { likedIds: me.likedIds });
         // Optimistically update aggregate profile like count
         const targetObj = DBService.getUser(targetId);
         const prevCount = getProfileLikeCount(targetId);
@@ -13086,30 +13080,43 @@ Object.assign(App, {
           if (targetObj.supabaseUserId) State.profileLikeCounts[targetObj.supabaseUserId] = nextCount;
           DBService.updateUser(targetObj.id, { likesCount: nextCount });
         }
-        toast(already ? (isMr() ? 'पसंती काढली' : 'Interest removed') : (isMr() ? 'पसंती विनंती पाठवली!' : 'Interest sent!'), 'success');
+        toast(already ? (isMr() ? 'लाइक काढले' : 'Like removed') : (isMr() ? 'लाइक केले! ❤️' : 'Liked! ❤️'), 'success');
         if (!already) this.dispatchProfileNotification(targetId, 'like');
+        this.render();
+      },
+      sendInterest(targetId) {
+        const me = DBService.getUser(State.currentUserId);
+        if (!me || targetId === me.id) return;
+        me.interestSentIds = Array.isArray(me.interestSentIds) ? [...me.interestSentIds] : [];
+        me.usage = me.usage && typeof me.usage === 'object' ? { ...me.usage } : { matchesUsed: 0, interestsUsed: 0, viewsUsed: 0, boostsLeft: 0 };
+        const plan = DBService.getPlan(me.planId || 'free');
+        const already = me.interestSentIds.includes(targetId);
+        if (already) {
+          me.interestSentIds = me.interestSentIds.filter(id => id !== targetId);
+          DBService.updateUser(me.id, { interestSentIds: me.interestSentIds });
+          toast(isMr() ? 'पसंती विनंती परत घेतली.' : 'Interest withdrawn.', 'info');
+          this.render();
+          return;
+        }
+        if (plan.limits.interestsPerDay !== -1 && (me.usage.interestsUsed || 0) >= plan.limits.interestsPerDay) {
+          toast(isMr() ? 'आजची पसंती विनंत्यांची (Interest) मर्यादा संपली आहे. प्लॅन अपग्रेड करा.' : 'Daily interest limit reached. Upgrade your plan.', 'warn');
+          this.navigate('plans');
+          return;
+        }
+        me.interestSentIds.push(targetId);
+        me.usage.interestsUsed = (me.usage.interestsUsed || 0) + 1;
+        DBService.updateUser(me.id, { interestSentIds: me.interestSentIds, usage: me.usage });
+        toast(isMr() ? 'पसंती विनंती (Interest) पाठवली!' : 'Interest sent!', 'success');
+        this.dispatchProfileNotification(targetId, 'like');
         // Persist to Supabase interests when active (use Supabase UUIDs!)
         if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
           const sb = DBService.getSupabase();
           const targetUser = DBService.getUser(targetId);
           const fromSbId = me.supabaseUserId || me.id;
           const toSbId = (targetUser && targetUser.supabaseUserId) ? targetUser.supabaseUserId : targetId;
-          const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ''));
+          const isUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s || ''));
           if (sb && typeof sb.upsertInterest === 'function' && isUuid(fromSbId) && isUuid(toSbId)) {
-            sb.upsertInterest(fromSbId, toSbId, already ? 'withdrawn' : 'sent')
-              .then(() => {
-                if (typeof sb.fetchProfileLikeCounts === 'function') {
-                  return sb.fetchProfileLikeCounts().then(map => {
-                    if (map && typeof map === 'object') {
-                      State.profileLikeCounts = { ...map };
-                      this.render();
-                    }
-                  });
-                }
-              })
-              .catch(err => {
-                console.warn('Supabase interest sync failed:', err?.message || err);
-              });
+            sb.upsertInterest(fromSbId, toSbId, 'sent').catch(err => console.warn('Supabase interest sync skipped:', err?.message || err));
           }
         }
         this.render();
@@ -13199,12 +13206,19 @@ Object.assign(App, {
                   </div>
                 </div>
                 ${!isOwnProfile ? `
-                  <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" onclick="App.toggleLike('${u.id}')" class="px-4 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 shadow-xs ${isLikedByMe ? 'bg-rose-600 hover:bg-rose-700 border-rose-600 text-white' : 'bg-white hover:bg-rose-50 border-rose-300 text-rose-700'}">
+                  <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" onclick="App.toggleLike('${u.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 shadow-xs ${isLikedByMe ? 'bg-rose-600 hover:bg-rose-700 border-rose-600 text-white' : 'bg-white hover:bg-rose-50 border-rose-300 text-rose-700'}">
                       <i class="fa-${isLikedByMe ? 'solid' : 'regular'} fa-heart"></i>
-                      <span>${isLikedByMe ? (isMr() ? 'लाइक केले' : 'Liked') : (isMr() ? 'लाइक करा' : 'Like')}</span>
+                      <span>${isLikedByMe ? (isMr() ? 'लाइक केले' : 'Liked') : (isMr() ? 'लाइक' : 'Like')}</span>
                       <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none ${isLikedByMe ? 'bg-white/25 text-white' : 'bg-rose-100 text-rose-800'}">${profileLikeCount}</span>
                     </button>
+                    ${(() => {
+                      const interestSent = !!(meProfile && Array.isArray(meProfile.interestSentIds) && meProfile.interestSentIds.includes(u.id));
+                      return `<button type="button" onclick="App.sendInterest('${u.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 shadow-xs ${interestSent ? 'bg-brand-800 hover:bg-brand-900 border-brand-800 text-saffron-300' : 'bg-saffron-100 hover:bg-saffron-200 border-saffron-400 text-brand-950'}">
+                        <i class="fa-solid ${interestSent ? 'fa-check' : 'fa-paper-plane'}"></i>
+                        <span>${interestSent ? (isMr() ? 'Interest पाठवले' : 'Interest Sent') : (isMr() ? 'Interest पाठवा' : 'Send Interest')}</span>
+                      </button>`;
+                    })()}
                     ${(() => {
                       if (isMutualLike) {
                         return `<button type="button" onclick="App.openInboxWith('${u.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs"><i class="fa-solid fa-comment-dots mr-1"></i>${isMr() ? 'संदेश' : 'Message'}</button>`;
