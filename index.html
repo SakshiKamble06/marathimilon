@@ -8702,6 +8702,19 @@ Object.assign(App, {
               `).join('')}
             </div>
 
+            <!-- Sticky Welcome User Name Bar -->
+            <div class="sticky top-14 sm:top-16 z-30 -mx-1 px-3 py-2 rounded-2xl bg-brand-900/95 backdrop-blur-md text-white shadow-md border border-saffron-400/40 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot shrink-0"></span>
+                <span class="font-extrabold text-sm sm:text-base truncate">
+                  ${isMr() ? `नमस्कार, ${esc(me.name.split(' ')[0])} 🙏` : `Welcome, ${esc(me.nameEn.split(' ')[0])} 🙏`}
+                </span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-saffron-500/20 border border-saffron-400/50 text-[10px] font-bold text-saffron-300 shrink-0">
+                ${isMr() ? esc(plan.nameMr) : esc(plan.nameEn)}
+              </span>
+            </div>
+
             <!-- 1. Welcome Banner -->
             <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 text-white p-5 sm:p-7 shadow-lg border border-saffron-500/30">
               <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-saffron-400/20 blur-2xl"></div>
