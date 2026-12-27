@@ -2642,6 +2642,10 @@
     function isUserOnline(u) {
       if (!u || !u.id) return false;
       if (typeof State !== 'undefined' && State.role === 'user' && u.id === State.currentUserId) return true;
+      if (typeof State !== 'undefined' && State.onlineUserIds && typeof State.onlineUserIds.has === 'function') {
+        if (State.onlineUserIds.has(u.id)) return true;
+        if (u.supabaseUserId && State.onlineUserIds.has(u.supabaseUserId)) return true;
+      }
       return u.online === true && u.isLoggedIn === true;
     }
     function formatDistrictTaluka(u) {
@@ -4627,46 +4631,155 @@
         }
       },
       _profilesChannel: null,
+      _presenceChannel: null,
+      _liveChatChannel: null,
       startSupabaseRealtimeSync() {
         try {
           if (typeof DBService.isSupabaseActive !== 'function' || !DBService.isSupabaseActive()) return;
           const sb = DBService.getSupabase().getClient();
-          if (!sb || this._profilesChannel) return;
-          this._profilesChannel = sb
-            .channel('mm-live-profiles')
-            .on(
-              'postgres_changes',
-              { event: '*', schema: 'public', table: 'profiles' },
-              (payload) => {
-                if (!payload) return;
-                if (payload.eventType === 'DELETE' && payload.old && payload.old.id) {
-                  DBService._data.users = DBService.getUsers().filter(u => u.id !== payload.old.id && u.supabaseUserId !== payload.old.id);
-                  DBService.save();
+          if (!sb) return;
+          if (!this._profilesChannel) {
+            this._profilesChannel = sb
+              .channel('mm-live-profiles')
+              .on(
+                'postgres_changes',
+                { event: '*', schema: 'public', table: 'profiles' },
+                (payload) => {
+                  if (!payload) return;
+                  if (payload.eventType === 'DELETE' && payload.old && payload.old.id) {
+                    DBService._data.users = DBService.getUsers().filter(u => u.id !== payload.old.id && u.supabaseUserId !== payload.old.id);
+                    DBService.save();
+                    this.render();
+                    return;
+                  }
+                  const row = payload.new;
+                  if (!row || !row.id) return;
+                  const mapped = this._mapSupabaseProfile(row);
+                  if (!mapped) return;
+                  const existed = DBService.getUsers().some(u => u.id === mapped.id || u.supabaseUserId === mapped.id);
+                  this._mergeSupabaseUser(mapped, null);
+                  if (!existed && State.role === 'admin') {
+                    toast(isMr() ? `नवीन सदस्य नोंदणी: ${mapped.name}` : `New member joined: ${mapped.nameEn}`, 'success');
+                  }
                   this.render();
-                  return;
                 }
-                const row = payload.new;
-                if (!row || !row.id) return;
-                const mapped = this._mapSupabaseProfile(row);
-                if (!mapped) return;
-                const existed = DBService.getUsers().some(u => u.id === mapped.id || u.supabaseUserId === mapped.id);
-                this._mergeSupabaseUser(mapped, null);
-                if (!existed && State.role === 'admin') {
-                  toast(isMr() ? `नवीन सदस्य नोंदणी: ${mapped.name}` : `New member joined: ${mapped.nameEn}`, 'success');
-                }
+              )
+              .subscribe();
+          }
+
+          // Cross-device Live Online Presence (green dot synced across browsers/devices)
+          if (!this._presenceChannel) {
+            const me = State.role === 'user' ? DBService.getUser(State.currentUserId) : null;
+            const myKey = (me && (me.supabaseUserId || me.id)) || State.currentUserId || ('guest_' + Math.random().toString(36).slice(2, 8));
+            const presenceCh = sb.channel('mm-live-presence', { config: { presence: { key: myKey } } });
+            const syncPresenceSet = () => {
+              const st = presenceCh.presenceState() || {};
+              const onlineSet = new Set();
+              Object.values(st).forEach(arr => {
+                (Array.isArray(arr) ? arr : []).forEach(item => {
+                  if (item && item.userId) onlineSet.add(item.userId);
+                  if (item && item.supabaseUserId) onlineSet.add(item.supabaseUserId);
+                });
+              });
+              State.onlineUserIds = onlineSet;
+              if (State.view === 'matches' || State.view === 'chat' || State.view === 'profile' || State.view === 'voice') {
                 this.render();
               }
-            )
-            .subscribe();
+            };
+            presenceCh
+              .on('presence', { event: 'sync' }, syncPresenceSet)
+              .on('presence', { event: 'join' }, syncPresenceSet)
+              .on('presence', { event: 'leave' }, syncPresenceSet)
+              .subscribe(async (status) => {
+                if (status === 'SUBSCRIBED' && State.role === 'user') {
+                  const cur = DBService.getUser(State.currentUserId);
+                  if (cur) {
+                    await presenceCh.track({
+                      userId: cur.id,
+                      supabaseUserId: cur.supabaseUserId || cur.id,
+                      name: cur.name || cur.nameEn || '',
+                      at: Date.now()
+                    }).catch(() => {});
+                  }
+                }
+              });
+            this._presenceChannel = presenceCh;
+          }
+
+          // Real-time 1-to-1 Direct Text Chat (Broadcast)
+          if (!this._liveChatChannel) {
+            const chatCh = sb.channel('mm-live-chat', { config: { broadcast: { self: false } } });
+            chatCh
+              .on('broadcast', { event: 'direct_msg' }, ({ payload }) => {
+                if (!payload || !payload.id || !payload.text) return;
+                const me = State.role === 'user' ? DBService.getUser(State.currentUserId) : null;
+                if (!me) return;
+                const isForMe =
+                  payload.toId === me.id ||
+                  (me.supabaseUserId && payload.toSbId === me.supabaseUserId) ||
+                  (me.supabaseUserId && payload.toId === me.supabaseUserId);
+                if (!isForMe) return;
+                const senderLocal = DBService.getUser(payload.fromId) || (payload.fromSbId ? DBService.getUser(payload.fromSbId) : null);
+                const resolvedFromId = senderLocal ? senderLocal.id : (payload.fromId || payload.fromSbId);
+                const existing = DBService.getChats().some(m => m.id === payload.id);
+                if (existing) return;
+                DBService.addChatMessage({
+                  id: payload.id,
+                  fromId: resolvedFromId,
+                  toId: me.id,
+                  text: payload.text,
+                  createdAt: payload.createdAt || new Date().toISOString(),
+                  time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                  status: State.view === 'chat' && State.chatWithId === resolvedFromId ? 'read' : 'delivered'
+                });
+                if (State.view !== 'chat' || State.chatWithId !== resolvedFromId) {
+                  const sName = senderLocal ? (isMr() ? senderLocal.name : senderLocal.nameEn) : (payload.senderName || 'Member');
+                  toast(isMr() ? `नवीन संदेश: ${sName}` : `New message from ${sName}`, 'info');
+                }
+                this.render();
+              })
+              .subscribe();
+            this._liveChatChannel = chatCh;
+          }
         } catch (err) {
           console.warn('Supabase Realtime sync skipped:', err?.message || err);
         }
+      },
+      broadcastDirectChatMessage(msg, recipient) {
+        try {
+          if (!this._liveChatChannel || !msg) return;
+          const me = DBService.getUser(State.currentUserId);
+          this._liveChatChannel.send({
+            type: 'broadcast',
+            event: 'direct_msg',
+            payload: {
+              id: msg.id,
+              fromId: msg.fromId,
+              fromSbId: (me && me.supabaseUserId) ? me.supabaseUserId : msg.fromId,
+              toId: msg.toId,
+              toSbId: (recipient && recipient.supabaseUserId) ? recipient.supabaseUserId : msg.toId,
+              senderName: me ? (me.name || me.nameEn || '') : '',
+              text: msg.text,
+              createdAt: msg.createdAt
+            }
+          }).catch(() => {});
+        } catch (e) {}
       },
       stopSupabaseRealtimeSync() {
         if (this._profilesChannel) {
           try { this._profilesChannel.unsubscribe(); } catch (e) {}
           this._profilesChannel = null;
         }
+        if (this._presenceChannel) {
+          try { this._presenceChannel.untrack(); } catch (e) {}
+          try { this._presenceChannel.unsubscribe(); } catch (e) {}
+          this._presenceChannel = null;
+        }
+        if (this._liveChatChannel) {
+          try { this._liveChatChannel.unsubscribe(); } catch (e) {}
+          this._liveChatChannel = null;
+        }
+        if (typeof State !== 'undefined') State.onlineUserIds = new Set();
       },
       ADMIN_IDLE_TIMEOUT_MS: 5 * 60 * 1000,
       ADMIN_LAST_ACTIVE_KEY: 'mm_admin_last_active_v1',
@@ -13575,14 +13688,19 @@ Object.assign(App, {
         const recipient = DBService.getUser(toId);
         const isOnline = isUserOnline(recipient);
         const msgId = 'm_' + Date.now();
-        DBService.addChatMessage({
+        const msgObj = {
           id: msgId,
           fromId: State.currentUserId,
           toId,
           text: txt,
           status: 'sent',
+          createdAt: new Date().toISOString(),
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        });
+        };
+        DBService.addChatMessage(msgObj);
+        if (typeof this.broadcastDirectChatMessage === 'function') {
+          this.broadcastDirectChatMessage(msgObj, recipient);
+        }
         this.dispatchProfileNotification(toId, 'message', txt);
         toast(isOnline
           ? (isMr() ? '✓ संदेश पाठवला (Sent)' : '✓ Message Sent')
