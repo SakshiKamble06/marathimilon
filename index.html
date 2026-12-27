@@ -11367,11 +11367,18 @@ Object.assign(App, {
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="App.togglePrivateRoomTheater('${pr.id}')"
-                  class="px-2.5 h-8 rounded-full flex items-center gap-1 active:scale-95 transition text-[11px] font-extrabold shrink-0 ${isPrivTheaterOn ? 'bg-saffron-500 text-brand-950 shadow-md ring-2 ring-saffron-300/60' : 'bg-white/15 hover:bg-white/25 text-saffron-200 border border-saffron-400/35'}"
-                  title="${isPrivTheaterOn ? (isMr() ? 'मिनी थिएटर बंद करा' : 'Exit Mini Theater') : (isMr() ? 'मिनी थिएटर सुरू करा' : 'Open Mini Theater')}" aria-label="Toggle Mini Theater">
-                  <i class="fa-solid fa-clapperboard text-xs"></i><span class="hidden sm:inline">${isMr() ? 'थिएटर' : 'Theater'}</span>
-                </button>
+                <div class="inline-flex items-center p-0.5 rounded-full bg-black/40 border border-saffron-400/35 shrink-0" role="group" aria-label="Room mode switch">
+                  <button type="button" onclick="if(State.privRoomTheater) State.privRoomTheater['${pr.id}']=false; App.openPrivateRoom('${pr.id}');"
+                    class="px-2 h-7 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1 transition ${!isPrivTheaterOn ? 'bg-saffron-500 text-brand-950 shadow' : 'text-rose-100/80 hover:text-white'}"
+                    title="${isMr() ? 'व्हॉइस चॅट रूम' : 'Voice Chat Room'}">
+                    <i class="fa-solid fa-microphone-lines text-[9px]"></i><span class="hidden sm:inline">${isMr() ? 'व्हॉइस' : 'Voice'}</span>
+                  </button>
+                  <button type="button" onclick="State.privRoomTheater=State.privRoomTheater||{}; State.privRoomTheater['${pr.id}']=true; State.pubRoomVideoCollapsed=State.pubRoomVideoCollapsed||{}; State.pubRoomVideoCollapsed['${pr.id}']=false; App.openPrivateRoom('${pr.id}');"
+                    class="px-2 h-7 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1 transition ${isPrivTheaterOn ? 'bg-saffron-500 text-brand-950 shadow' : 'text-rose-100/80 hover:text-white'}"
+                    title="${isMr() ? 'मिनी थिएटर' : 'Theater Mode'}">
+                    <i class="fa-solid fa-clapperboard text-[9px]"></i><span class="hidden sm:inline">${isMr() ? 'थिएटर' : 'Theater'}</span>
+                  </button>
+                </div>
                 <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-8 h-8 rounded-full ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद करा' : 'Mute Room')}"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
                 ${isHost ? `<button type="button" onclick="App.openEditPrivateRoomModal('${pr.id}', true)" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300" title="${isMr() ? 'रूम बदला' : 'Edit Room'}"><i class="fa-solid fa-pen-to-square text-xs"></i></button>` : ''}
                 <button type="button" onclick="App.exitPrivateRoom('${pr.id}')" class="px-2.5 h-8 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold flex items-center gap-1 shadow shrink-0" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}">
@@ -13074,11 +13081,18 @@ Object.assign(App, {
                 </div>
               </div>
               <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-                <button type="button" onclick="App.togglePublicRoomTheater('${r.id}')"
-                  class="px-2.5 h-9 rounded-full flex items-center gap-1 active:scale-95 transition text-[11px] font-extrabold shrink-0 ${isTheaterOn ? 'bg-saffron-500 text-brand-950 shadow-md ring-2 ring-saffron-300/60' : 'bg-white/15 hover:bg-white/25 text-saffron-200 border border-saffron-400/35'}"
-                  title="${isTheaterOn ? (isMr() ? 'मिनी थिएटर बंद करा' : 'Exit Mini Theater') : (isMr() ? 'मिनी थिएटर सुरू करा' : 'Open Mini Theater')}" aria-label="Toggle Mini Theater">
-                  <i class="fa-solid fa-clapperboard text-xs"></i><span class="hidden sm:inline">${isMr() ? 'थिएटर' : 'Theater'}</span>
-                </button>
+                <div class="inline-flex items-center p-0.5 rounded-full bg-black/40 border border-saffron-400/35 shrink-0" role="group" aria-label="Room mode switch">
+                  <button type="button" onclick="if(State.pubRoomTheater) State.pubRoomTheater['${r.id}']=false; App.openPublicVoiceRoom('${r.id}');"
+                    class="px-2 h-8 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1 transition ${!isTheaterOn ? 'bg-saffron-500 text-brand-950 shadow' : 'text-rose-100/80 hover:text-white'}"
+                    title="${isMr() ? 'व्हॉइस चॅट रूम' : 'Voice Chat Room'}">
+                    <i class="fa-solid fa-microphone-lines text-[10px]"></i><span class="hidden sm:inline">${isMr() ? 'व्हॉइस' : 'Voice'}</span>
+                  </button>
+                  <button type="button" onclick="State.pubRoomTheater=State.pubRoomTheater||{}; State.pubRoomTheater['${r.id}']=true; State.pubRoomVideoCollapsed=State.pubRoomVideoCollapsed||{}; State.pubRoomVideoCollapsed['${r.id}']=false; App.openPublicVoiceRoom('${r.id}');"
+                    class="px-2 h-8 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1 transition ${isTheaterOn ? 'bg-saffron-500 text-brand-950 shadow' : 'text-rose-100/80 hover:text-white'}"
+                    title="${isMr() ? 'मिनी थिएटर' : 'Theater Mode'}">
+                    <i class="fa-solid fa-clapperboard text-[10px]"></i><span class="hidden sm:inline">${isMr() ? 'थिएटर' : 'Theater'}</span>
+                  </button>
+                </div>
                 <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-9 h-9 rounded-full flex items-center justify-center active:scale-95 transition ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद करा' : 'Mute Room')}" aria-label="Toggle Room Audio"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
                 ${this.canManagePublicRoom(r) ? `
                   <button type="button" onclick="App.openHostManageRoomModal('${r.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 flex items-center justify-center active:scale-95 transition" title="${isMr() ? 'होस्ट कंट्रोल्स' : 'Host Controls'}" aria-label="Host Controls">
