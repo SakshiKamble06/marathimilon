@@ -8647,15 +8647,6 @@ Object.assign(App, {
                   </form>`;
               })()}
 
-              <!-- Join Private Room by Room ID / Password -->
-              <form onsubmit="App.joinPrivateRoomByPassword(event)" class="bg-black/20 border border-white/15 rounded-2xl p-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                <input name="roomCode" required placeholder="${isMr() ? 'रूम आयडी (उदा. 12345)' : 'Room ID (e.g. 12345)'}" class="px-3 py-2 rounded-xl bg-white/95 text-gray-900 font-mono" />
-                <input name="roomPassword" type="password" required placeholder="${isMr() ? 'रूम पासवर्ड टाका' : 'Enter room password'}" class="px-3 py-2 rounded-xl bg-white/95 text-gray-900 font-mono" />
-                <button type="submit" class="py-2 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold">
-                  <i class="fa-solid fa-right-to-bracket mr-1"></i>${isMr() ? 'पासवर्डने रूममध्ये प्रवेश करा' : 'Enter Room with Password'}
-                </button>
-              </form>
-
               ${myPrivateRooms.length ? `
                 <div class="pt-2 space-y-2 border-t border-white/15">
                   <div class="text-[11px] font-bold text-saffron-400">${isMr() ? 'तुमच्या कायमस्वरूपी खाजगी रूम्स:' : 'Your Permanent Private Rooms:'}</div>
