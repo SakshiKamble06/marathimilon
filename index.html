@@ -6293,7 +6293,16 @@ Object.assign(App, {
                 <span class="text-[10px] font-normal">${mr ? 'नोंदणीनंतर शेअर केलेली प्रोफाइल उघडेल!' : 'Shared profile opens after signup!'}</span>
               </div>`;
             })()}
-            <form onsubmit="App.handleRegister(event)" class="space-y-6">
+            <div id="reg-wizard-bar" class="space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] font-bold text-brand-900">
+                <span id="reg-step-label">${mr ? 'टप्पा १ / ६ — वैयक्तिक माहिती' : 'Step 1 / 6 — Personal Details'}</span>
+                <span id="reg-step-pct" class="text-saffron-700">17%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-rose-100 overflow-hidden">
+                <div id="reg-step-progress" class="h-full bg-gradient-to-r from-brand-800 to-saffron-500 transition-all duration-300" style="width:17%"></div>
+              </div>
+            </div>
+            <form id="reg-wizard-form" onsubmit="App.handleRegister(event)" data-cur-step="1" class="space-y-4">
 
               <!-- SECTION 1: आवश्यक माहिती (बायोडेटा तपशील) -->
               <section class="rounded-2xl border border-saffron-500/30 bg-cream/40 p-4 sm:p-5 space-y-5">
@@ -6305,7 +6314,7 @@ Object.assign(App, {
                 </div>
 
                 <!-- 1A. वैयक्तिक माहिती -->
-                <div class="space-y-3">
+                <div data-reg-step="1" class="space-y-3">
                   <h4 class="text-xs font-extrabold text-brand-800 flex items-center gap-1.5">
                     <i class="fa-solid fa-user"></i>${mr ? 'वैयक्तिक माहिती' : 'Personal Details'}
                   </h4>
@@ -6394,7 +6403,7 @@ Object.assign(App, {
                 </div>
 
                 <!-- 1B. धर्म आणि जात -->
-                <div class="space-y-3 border-t border-saffron-500/20 pt-4">
+                <div data-reg-step="2" class="hidden space-y-3">
                   <h4 class="text-xs font-extrabold text-brand-800 flex items-center gap-1.5">
                     <i class="fa-solid fa-om"></i>${mr ? 'धर्म आणि जात' : 'Religion & Caste'}
                   </h4>
@@ -6438,7 +6447,7 @@ Object.assign(App, {
                 </div>
 
                 <!-- 1C. शिक्षण आणि नोकरी/व्यवसाय -->
-                <div class="space-y-3 border-t border-saffron-500/20 pt-4">
+                <div data-reg-step="3" class="hidden space-y-3">
                   <h4 class="text-xs font-extrabold text-brand-800 flex items-center gap-1.5">
                     <i class="fa-solid fa-graduation-cap"></i>${mr ? 'शिक्षण आणि नोकरी / व्यवसाय' : 'Education & Career'}
                   </h4>
@@ -6467,7 +6476,7 @@ Object.assign(App, {
                 </div>
 
                 <!-- 1D. कौटुंबिक माहिती -->
-                <div class="space-y-3 border-t border-saffron-500/20 pt-4">
+                <div data-reg-step="4" class="hidden space-y-3">
                   <h4 class="text-xs font-extrabold text-brand-800 flex items-center gap-1.5">
                     <i class="fa-solid fa-house-user"></i>${mr ? 'कौटुंबिक माहिती' : 'Family Details'}
                   </h4>
@@ -6553,7 +6562,7 @@ Object.assign(App, {
               </section>
 
               <!-- SECTION 2: जोडीदाराबद्दलच्या अपेक्षा (Partner Preferences) -->
-              <section class="rounded-2xl border border-rose-200 bg-rose-50/40 p-4 sm:p-5 space-y-3">
+              <section data-reg-step="5" class="hidden rounded-2xl border border-rose-200 bg-rose-50/40 p-4 sm:p-5 space-y-3">
                 <div class="flex items-center gap-2 border-b border-rose-200 pb-2.5">
                   <span class="w-7 h-7 rounded-lg bg-brand-700 text-white text-xs font-extrabold flex items-center justify-center">२</span>
                   <h3 class="font-extrabold text-brand-900 text-sm sm:text-base">${mr ? 'जोडीदाराबद्दलच्या अपेक्षा (Partner Preferences)' : 'Partner Preferences'}</h3>
@@ -6590,7 +6599,7 @@ Object.assign(App, {
               </section>
 
               <!-- SECTION 3: आवश्यक कागदपत्रे आणि फोटो -->
-              <section class="rounded-2xl border border-emerald-200 bg-emerald-50/30 p-4 sm:p-5 space-y-4">
+              <section data-reg-step="6" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50/30 p-4 sm:p-5 space-y-4">
                 <div class="flex items-center gap-2 border-b border-emerald-200 pb-2.5">
                   <span class="w-7 h-7 rounded-lg bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center">३</span>
                   <h3 class="font-extrabold text-brand-900 text-sm sm:text-base">${mr ? 'आवश्यक कागदपत्रे आणि फोटो' : 'Required Documents & Photos'}</h3>
@@ -6630,20 +6639,74 @@ Object.assign(App, {
                 </div>
               </section>
 
-              <label class="flex items-start gap-2 text-xs text-gray-600 bg-rose-50/60 p-3 rounded-xl border border-rose-100">
-                <input type="checkbox" required class="mt-0.5 accent-brand-700" />
-                <span>
-                  ${mr
-                    ? `मी <button type="button" onclick="App.openPrivacy()" class="text-brand-700 font-bold underline">DPDP Act 2023 गोपनीयता धोरण</button> वाचले आहे आणि माझा डेटा केवळ विवाह जुळणीसाठी संमतीने वापरण्यास सहमती देतो/देते.`
-                    : `I have read the <button type="button" onclick="App.openPrivacy()" class="text-brand-700 font-bold underline">DPDP Act 2023 Privacy Policy</button> and consent to my data being used for matchmaking.`}
-                </span>
-              </label>
-              <button type="submit" class="w-full py-3 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold text-sm shadow-md">
-                <i class="fa-solid fa-user-check mr-1.5"></i>${t('register')}
-              </button>
+              <div data-reg-step="6" class="hidden space-y-3">
+                <label class="flex items-start gap-2 text-xs text-gray-600 bg-rose-50/60 p-3 rounded-xl border border-rose-100">
+                  <input type="checkbox" required class="mt-0.5 accent-brand-700" />
+                  <span>
+                    ${mr
+                      ? `मी <button type="button" onclick="App.openPrivacy()" class="text-brand-700 font-bold underline">DPDP Act 2023 गोपनीयता धोरण</button> वाचले आहे आणि माझा डेटा केवळ विवाह जुळणीसाठी संमतीने वापरण्यास सहमती देतो/देते.`
+                      : `I have read the <button type="button" onclick="App.openPrivacy()" class="text-brand-700 font-bold underline">DPDP Act 2023 Privacy Policy</button> and consent to my data being used for matchmaking.`}
+                  </span>
+                </label>
+              </div>
+              <div class="flex items-center gap-2.5 pt-2">
+                <button id="reg-prev-btn" type="button" onclick="App.goRegStep(-1)" class="hidden flex-1 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-sm border border-gray-300">
+                  <i class="fa-solid fa-arrow-left mr-1.5"></i>${mr ? 'मागे' : 'Back'}
+                </button>
+                <button id="reg-next-btn" type="button" onclick="App.goRegStep(1)" class="flex-1 py-3 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold text-sm shadow-md">
+                  ${mr ? 'पुढे (Next)' : 'Next'}<i class="fa-solid fa-arrow-right ml-1.5"></i>
+                </button>
+                <button id="reg-submit-btn" type="submit" class="hidden flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md">
+                  <i class="fa-solid fa-user-check mr-1.5"></i>${t('register')}
+                </button>
+              </div>
             </form>
           </div>
         `;
+      },
+      goRegStep(delta) {
+        const form = document.getElementById('reg-wizard-form');
+        if (!form) return;
+        const total = 6;
+        const cur = Number(form.dataset.curStep || 1);
+        const next = cur + delta;
+        if (next < 1 || next > total) return;
+        // Validate required fields in the current step before going forward
+        if (delta > 0) {
+          const curEls = form.querySelectorAll(`[data-reg-step="${cur}"] input, [data-reg-step="${cur}"] select, [data-reg-step="${cur}"] textarea`);
+          for (const el of curEls) {
+            if (el.disabled || el.offsetParent === null) continue;
+            if (!el.checkValidity()) {
+              el.reportValidity();
+              return;
+            }
+          }
+        }
+        form.dataset.curStep = String(next);
+        form.querySelectorAll('[data-reg-step]').forEach(el => {
+          const s = Number(el.getAttribute('data-reg-step'));
+          el.classList.toggle('hidden', s !== next);
+        });
+        // Keep SECTION 1 wrapper visible for steps 1..4, hide it for steps 5..6
+        const sec1 = form.querySelector('section:not([data-reg-step])');
+        if (sec1) sec1.classList.toggle('hidden', next > 4);
+        const labelsMr = ['', 'वैयक्तिक माहिती', 'धर्म आणि जात', 'शिक्षण आणि नोकरी', 'कौटुंबिक माहिती', 'जोडीदाराबद्दलच्या अपेक्षा', 'फोटो आणि कागदपत्रे'];
+        const labelsEn = ['', 'Personal Details', 'Religion & Caste', 'Education & Career', 'Family Details', 'Partner Preferences', 'Photos & Documents'];
+        const mr = isMr();
+        const pct = Math.round((next / total) * 100);
+        const lbl = document.getElementById('reg-step-label');
+        const pctEl = document.getElementById('reg-step-pct');
+        const barEl = document.getElementById('reg-step-progress');
+        if (lbl) lbl.textContent = mr ? `टप्पा ${next} / ${total} — ${labelsMr[next]}` : `Step ${next} / ${total} — ${labelsEn[next]}`;
+        if (pctEl) pctEl.textContent = pct + '%';
+        if (barEl) barEl.style.width = pct + '%';
+        const prevBtn = document.getElementById('reg-prev-btn');
+        const nextBtn = document.getElementById('reg-next-btn');
+        const subBtn = document.getElementById('reg-submit-btn');
+        if (prevBtn) prevBtn.classList.toggle('hidden', next === 1);
+        if (nextBtn) nextBtn.classList.toggle('hidden', next === total);
+        if (subBtn) subBtn.classList.toggle('hidden', next !== total);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       },
       stepRegNumber(id, delta) {
         const el = document.getElementById(id);
