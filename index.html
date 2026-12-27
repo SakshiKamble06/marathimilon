@@ -19166,6 +19166,10 @@ Object.assign(App, {
         `;
       },
       _adminEPinsManager() {
+        if (!State._epinsSyncedOnce && typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          State._epinsSyncedOnce = true;
+          this.syncEPinsFromSupabase(false);
+        }
         const epins = DBService.getEPins();
         const paidPlans = DBService.getPlans().filter(p => p.id !== 'free');
         const staff = (typeof DBService.getStaff === 'function') ? DBService.getStaff() : [];
@@ -19198,6 +19202,7 @@ Object.assign(App, {
               <div class="bg-white rounded-2xl border p-3 shadow-xs">
                 <div class="text-xl font-extrabold text-brand-900">${epins.length}</div>
                 <div class="text-[10px] font-bold text-gray-500">${isMr() ? 'एकूण ई-पिन' : 'Total E-Pins'}</div>
+                <button type="button" onclick="App.syncEPinsFromSupabase(true)" class="mt-1 px-2 py-0.5 rounded-full bg-gray-100 hover:bg-gray-200 text-brand-800 text-[9px] font-bold"><i class="fa-solid fa-rotate mr-0.5"></i>${isMr() ? 'सिंक करा' : 'Sync'}</button>
               </div>
               <div class="bg-blue-50 rounded-2xl border border-blue-200 p-3">
                 <div class="text-xl font-extrabold text-blue-800">${countAvail}</div>
@@ -19322,6 +19327,54 @@ Object.assign(App, {
             </div>
           </div>
         `;
+      },
+      async syncEPinsFromSupabase(showToast = true) {
+        try {
+          if (typeof DBService.isSupabaseActive !== 'function' || !DBService.isSupabaseActive()) {
+            if (showToast) toast(isMr() ? 'Supabase सध्या सक्रिय नाही.' : 'Supabase is not active.', 'warn');
+            return;
+          }
+          const sb = DBService.getSupabase();
+          if (!sb || typeof sb.fetchEPins !== 'function') return;
+          const rows = await sb.fetchEPins();
+          if (!Array.isArray(rows)) return;
+          const mapped = rows.map(r => ({
+            code: r.code,
+            planId: r.plan_id,
+            price: Number(r.price) || 0,
+            durationDays: Number(r.duration_days) || 90,
+            status: r.status || 'available',
+            assignedToId: r.assigned_to_id || '',
+            assignedToRole: r.assigned_to_role || '',
+            assignedToName: r.assigned_to_name || '',
+            transferredAt: r.transferred_at || null,
+            usedById: r.used_by || '',
+            usedAt: r.used_at || null,
+            commissionCredited: Number(r.commission_credited) || 0,
+            note: r.note || '',
+            history: Array.isArray(r.history) ? r.history : [],
+            createdAt: r.created_at || new Date().toISOString()
+          }));
+          const local = DBService.getEPins();
+          const byCode = new Map(local.map(p => [p.code, p]));
+          let changed = 0;
+          mapped.forEach(rm => {
+            const prev = byCode.get(rm.code);
+            if (!prev || prev.status !== rm.status || prev.assignedToId !== rm.assignedToId || prev.usedById !== rm.usedById) {
+              byCode.set(rm.code, { ...(prev || {}), ...rm });
+              changed++;
+            }
+          });
+          if (changed > 0 || showToast) {
+            DBService._data.epins = Array.from(byCode.values()).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+            DBService.save();
+            if (showToast) toast(isMr() ? `Supabase मधून ${mapped.length} ई-पिन सिंक झाले!` : `Synced ${mapped.length} E-Pins from Supabase!`, 'success');
+            if (changed > 0 || showToast) this.render();
+          }
+        } catch (err) {
+          console.warn('Supabase fetchEPins skipped:', err?.message || err);
+          if (showToast) toast(isMr() ? 'ई-पिन सिंक करताना त्रुटी आली.' : 'Could not sync E-Pins from Supabase.', 'warn');
+        }
       },
       adminSaveEPinCommissions(e) {
         e.preventDefault();
