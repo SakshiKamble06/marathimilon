@@ -9125,15 +9125,31 @@ Object.assign(App, {
           this._inviteChannel
             .on('broadcast', { event: 'private_room_invite' }, ({ payload }) => {
               if (!payload || !payload.toUserId) return;
-              if (State.role !== 'user' || State.currentUserId !== payload.toUserId) return;
+              if (State.role !== 'user') return;
+              const me = DBService.getUser(State.currentUserId);
+              if (!me) return;
+              const isForMe =
+                me.id === payload.toUserId ||
+                (me.supabaseUserId && me.supabaseUserId === payload.toUserId) ||
+                (payload.toSupabaseUserId && me.supabaseUserId && me.supabaseUserId === payload.toSupabaseUserId);
+              if (!isForMe) return;
               const room = payload.room;
               if (room && room.id) {
+                const invitedIds = Array.isArray(room.invitedIds) ? [...room.invitedIds] : (room.invitedId ? [room.invitedId] : []);
+                if (!invitedIds.includes(me.id)) invitedIds.push(me.id);
+                const inviteStatus = { ...(room.inviteStatus || {}) };
+                if (!inviteStatus[me.id]) inviteStatus[me.id] = 'pending';
+                const normalizedRoom = {
+                  ...room,
+                  invitedIds,
+                  inviteStatus
+                };
                 const list = DBService.getPrivateRooms();
-                const idx = list.findIndex(x => x.id === room.id);
+                const idx = list.findIndex(x => x.id === normalizedRoom.id);
                 if (idx >= 0) {
-                  Object.assign(list[idx], room);
+                  Object.assign(list[idx], normalizedRoom);
                 } else {
-                  list.unshift(room);
+                  list.unshift(normalizedRoom);
                 }
                 DBService.save();
               }
