@@ -2664,6 +2664,21 @@
       }
       return raw;
     }
+    function grantDailyLoginMsgCredit(userId) {
+      if (!userId || typeof DBService === 'undefined' || !DBService.getUser) return false;
+      const u = DBService.getUser(userId);
+      if (!u) return false;
+      const todayIso = new Date().toISOString().slice(0, 10);
+      if (u.lastDailyCreditDate === todayIso) return false;
+      const nextCredits = (Number(u.msgCredits) || 0) + 1;
+      DBService.updateUser(u.id, { msgCredits: nextCredits, lastDailyCreditDate: todayIso });
+      if (typeof toast === 'function') {
+        toast(isMr()
+          ? `आजच्या लॉगिनचे बक्षीस: +१ संदेश क्रेडिट जमा झाले! (एकूण: ${nextCredits})`
+          : `Daily login reward: +1 message credit added! (Total: ${nextCredits})`, 'success');
+      }
+      return true;
+    }
     function profilePhotoHtml(u, heightCls = 'h-56', opts = {}) {
       const url = getUserPhoto(u);
       const blur = !!opts.blur;
@@ -4913,6 +4928,7 @@
           State.currentUserId = target.id;
           State.view = 'home';
           DBService.updateUser(target.id, { online: true, isLoggedIn: true });
+          if (typeof grantDailyLoginMsgCredit === 'function') grantDailyLoginMsgCredit(target.id);
         }
         else if (role === 'agent') { State.currentAgentId = 'ag1'; State.view = 'agent'; }
         else if (role === 'admin') {
@@ -5759,6 +5775,7 @@ Object.assign(App, {
           State.currentUserId = matchedUser.id;
           State.view = 'home';
           DBService.updateUser(matchedUser.id, { online: true, isLoggedIn: true });
+          if (typeof grantDailyLoginMsgCredit === 'function') grantDailyLoginMsgCredit(matchedUser.id);
           toast(isMr() ? `${matchedUser.name} म्हणून लॉगिन झाले.` : `Signed in as ${matchedUser.nameEn || matchedUser.name}.`, 'success');
           this.render();
           this.maybeShowFraudSafetyPopup();
@@ -13196,6 +13213,7 @@ Object.assign(App, {
         const todayIso = new Date().toISOString().slice(0, 10);
         const dailyUsed = (me && me.privateMsgDate === todayIso) ? (Number(me.privateMsgCount) || 0) : 0;
         const dailyLeft = myMsgLimits.dailyLimit === -1 ? -1 : Math.max(0, myMsgLimits.dailyLimit - dailyUsed);
+        const bonusCredits = Number(me?.msgCredits) || 0;
         const isPartnerMutual = mutualIds.has(partner.id);
         const nonMutualSent = isPartnerMutual ? 0 : this._getNonMutualSentCount(me.id, partner.id);
         const nonMutualLeft = Math.max(0, myMsgLimits.nonMutualLimit - nonMutualSent);
@@ -13328,12 +13346,12 @@ Object.assign(App, {
                     <span><i class="fa-solid ${nonMutualLeft > 0 ? 'fa-circle-info' : 'fa-lock'} mr-1"></i>${nonMutualLeft > 0
                       ? (isMr() ? `${myMsgLimits.labelMr} • Mutual नाही: ${nonMutualSent}/${myMsgLimits.nonMutualLimit} संदेश पाठवले (${nonMutualLeft} बाकी)` : `${myMsgLimits.labelEn} • Non-mutual: ${nonMutualSent}/${myMsgLimits.nonMutualLimit} sent (${nonMutualLeft} left)`)
                       : (isMr() ? `${myMsgLimits.nonMutualLimit}/${myMsgLimits.nonMutualLimit} मर्यादा पूर्ण! अधिक संदेशांसाठी अपग्रेड करा किंवा Mutual Match करा.` : `${myMsgLimits.nonMutualLimit}/${myMsgLimits.nonMutualLimit} starter messages used! Upgrade or get a mutual match.`)}</span>
-                    <span class="text-[10px] font-bold">${dailyLeft === -1 ? (isMr() ? 'आज: अमर्यादित' : 'Today: Unlimited') : (isMr() ? `आज बाकी: ${dailyLeft}/${myMsgLimits.dailyLimit}` : `Today left: ${dailyLeft}/${myMsgLimits.dailyLimit}`)}</span>
+                    <span class="text-[10px] font-bold">${dailyLeft === -1 ? (isMr() ? 'आज: अमर्यादित' : 'Today: Unlimited') : (isMr() ? `आज बाकी: ${dailyLeft}/${myMsgLimits.dailyLimit}` : `Today left: ${dailyLeft}/${myMsgLimits.dailyLimit}`)}${bonusCredits > 0 ? ` • ${isMr() ? `क्रेडिट: +${bonusCredits}` : `Credits: +${bonusCredits}`}` : ''}</span>
                   </div>
                 ` : `
                   <div class="px-3.5 py-1.5 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border-t border-emerald-200 flex items-center justify-between gap-2">
                     <span><i class="fa-solid fa-crown mr-1 text-saffron-600"></i>${isMr() ? myMsgLimits.labelMr : myMsgLimits.labelEn} • Mutual Match</span>
-                    <span>${dailyLeft === -1 ? (isMr() ? 'आजचे संदेश: अमर्यादित' : 'Daily messages: Unlimited') : (isMr() ? `आज बाकी संदेश: ${dailyLeft}/${myMsgLimits.dailyLimit}` : `Daily left: ${dailyLeft}/${myMsgLimits.dailyLimit}`)}</span>
+                    <span>${dailyLeft === -1 ? (isMr() ? 'आजचे संदेश: अमर्यादित' : 'Daily messages: Unlimited') : (isMr() ? `आज बाकी संदेश: ${dailyLeft}/${myMsgLimits.dailyLimit}` : `Daily left: ${dailyLeft}/${myMsgLimits.dailyLimit}`)}${bonusCredits > 0 ? ` • ${isMr() ? `क्रेडिट: +${bonusCredits}` : `Credits: +${bonusCredits}`}` : ''}</span>
                   </div>
                 `}
                 <form onsubmit="App.sendChat(event)" autocomplete="off" class="p-3 bg-white border-t border-gray-100 flex gap-2">
@@ -13375,13 +13393,20 @@ Object.assign(App, {
         if (meSender && msgLimits.dailyLimit !== -1) {
           const used = meSender.privateMsgDate === todayIso ? (Number(meSender.privateMsgCount) || 0) : 0;
           if (used >= msgLimits.dailyLimit) {
-            toast(isMr()
-              ? `आजची ${msgLimits.dailyLimit} खाजगी संदेशांची मर्यादा संपली! अधिक संदेशांसाठी प्लॅन अपग्रेड करा.`
-              : `Daily limit of ${msgLimits.dailyLimit} private messages reached! Upgrade your plan.`, 'warn');
-            this.navigate('plans');
-            return;
+            const credits = Number(meSender.msgCredits) || 0;
+            if (credits > 0) {
+              DBService.updateUser(meSender.id, { msgCredits: credits - 1 });
+              toast(isMr() ? `१ बोनस संदेश क्रेडिट वापरले (शिल्लक: ${credits - 1})` : `Used 1 bonus message credit (${credits - 1} left)`, 'info');
+            } else {
+              toast(isMr()
+                ? `आजची ${msgLimits.dailyLimit} खाजगी संदेशांची मर्यादा संपली! अधिक संदेशांसाठी प्लॅन अपग्रेड करा.`
+                : `Daily limit of ${msgLimits.dailyLimit} private messages reached! Upgrade your plan.`, 'warn');
+              this.navigate('plans');
+              return;
+            }
+          } else {
+            DBService.updateUser(meSender.id, { privateMsgDate: todayIso, privateMsgCount: used + 1 });
           }
-          DBService.updateUser(meSender.id, { privateMsgDate: todayIso, privateMsgCount: used + 1 });
         }
         const recipient = DBService.getUser(toId);
         const isOnline = isUserOnline(recipient);
