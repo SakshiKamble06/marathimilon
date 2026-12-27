@@ -9707,7 +9707,7 @@ Object.assign(App, {
       },
       exitPublicVoiceRoom(roomId) {
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
-        const me = DBService.getUser(State.currentUserId);
+        const me = this._getActiveVoiceRoomActor();
         const patch = { messages: [] };
         if (r && r.activeSeats && me) {
           const nextSeats = { ...r.activeSeats };
@@ -9972,7 +9972,7 @@ Object.assign(App, {
         this._ensurePublicRoomRealtime(roomId);
         State.minimizedVoiceRoom = null;
         this.renderVoiceMiniBar();
-        const me = DBService.getUser(State.currentUserId);
+        const me = this._getActiveVoiceRoomActor();
         const users = DBService.getUsers();
         State.pubRoomMuted = State.pubRoomMuted ?? {};
         if (State.pubRoomMuted[r.id] === undefined) State.pubRoomMuted[r.id] = true; // Mic default OFF
@@ -10575,7 +10575,7 @@ Object.assign(App, {
         State.pubRoomSeatNo = State.pubRoomSeatNo || {};
         const wasSameSeat = State.pubRoomSeated[roomId] && (State.pubRoomSeatNo[roomId] || 6) === seatNo;
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
-        const me = DBService.getUser(State.currentUserId);
+        const me = this._getActiveVoiceRoomActor();
         if (wasSameSeat) {
           if (r && me) {
             const nextSeats = { ...(r.activeSeats || {}) };
@@ -10596,7 +10596,7 @@ Object.assign(App, {
           nextSeats[String(seatNo)] = {
             userId: me.id,
             name: ((me.name || (isMr() ? 'सदस्य' : 'Member')).split(' ')[0]),
-            photo: getUserPhoto(me),
+            photo: me.photoUrl || getUserPhoto(me) || '',
             muted: !!(State.pubRoomMuted && State.pubRoomMuted[roomId])
           };
           DBService.updateVoiceRoom(roomId, { activeSeats: nextSeats });
@@ -10605,7 +10605,7 @@ Object.assign(App, {
         State.pubRoomSeatNo[roomId] = seatNo;
         if (typeof WebRTCAudio !== 'undefined') {
           try {
-            const st = await WebRTCAudio.joinRoom(roomId, State.currentUserId, (status) => {
+            const st = await WebRTCAudio.joinRoom(roomId, me ? me.id : State.currentUserId, (status) => {
               const el = document.getElementById('rtc-status-text');
               if (el) {
                 el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>${status.mode === 'p2p' ? `WebRTC Live (${status.peersCount})` : 'WebRTC Mic Active'}`;
@@ -10640,6 +10640,30 @@ Object.assign(App, {
         const u = DBService.getUser(m.from);
         if (u) return firstOnly((isMr() ? (u.name || u.nameEn) : (u.nameEn || u.name)) || m.from);
         return firstOnly(m.sender || (isMr() ? 'सदस्य' : 'Member'));
+      },
+      _getActiveVoiceRoomActor() {
+        if (State.role === 'admin') {
+          const ap = (typeof DBService.getAdminProfile === 'function') ? DBService.getAdminProfile() : null;
+          return { id: 'admin', name: (ap && ap.name) ? ap.name : 'Admin', nameEn: (ap && ap.name) ? ap.name : 'Admin', photoUrl: (ap && ap.photoUrl) || '' };
+        }
+        if (State.role === 'agent') {
+          const staff = (typeof DBService.getStaff === 'function') ? DBService.getStaff() : [];
+          const st = staff.find(s =>
+            s.id === State.currentAgentId ||
+            (s.loginId && s.loginId === State.currentAgentId) ||
+            (s.contact && s.contact === State.currentAgentId) ||
+            (s.refCode && s.refCode === State.currentAgentId)
+          ) || staff[0] || null;
+          if (st) {
+            return {
+              id: st.id,
+              name: st.name || st.id,
+              nameEn: st.nameEn || st.name || st.id,
+              photoUrl: st.photoUrl || st.photo || ''
+            };
+          }
+        }
+        return DBService.getUser(State.currentUserId);
       },
       _getActiveVoiceRoomSender() {
         const firstOnly = (nm) => String(nm || '').trim().split(/\s+/)[0] || '';
