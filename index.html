@@ -9645,8 +9645,8 @@ Object.assign(App, {
                             <div class="text-[10px] font-semibold ${mut ? 'text-emerald-700' : 'text-gray-500'}">${mut ? 'Mutual Match ⭐' : `${esc(isMr() ? u.city : (u.cityEn || u.city))} • ${esc(u.age)}`}</div>
                           </div>
                         </div>
-                        ${already && !isExpired
-                          ? `<span class="px-2.5 py-1 rounded-full ${st === 'accepted' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'} text-[10px] font-bold">${st === 'accepted' ? (isMr() ? 'स्वीकारले' : 'Accepted') : (isMr() ? `⏱ ${leftSec}s वैध` : `⏱ ${leftSec}s left`)}</span>`
+                        ${already && st !== 'accepted' && !isExpired
+                          ? `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">${isMr() ? `⏱ ${leftSec}s वैध` : `⏱ ${leftSec}s left`}</span>`
                           : `<button onclick="App.sendPrivateRoomInvite('${pr.id}','${u.id}')" class="px-3 py-1.5 rounded-lg bg-brand-800 text-white text-[11px] font-bold">${isExpired ? (isMr() ? 'पुन्हा पाठवा' : 'Resend') : (isMr() ? 'निमंत्रण पाठवा' : 'Send Invite')}</button>`}
                       </div>`;
                   }).join('')}
