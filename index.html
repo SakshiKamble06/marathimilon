@@ -713,7 +713,7 @@
           icon: 'fa-handshake',
           isAssisted: true,
           descMr: 'समर्पित मध्यस्थाद्वारे ३ महिने निवडक परिचय.',
-          descEn: 'Dedicated Madhyasth-assisted introductions for 3 months.'
+          descEn: 'Dedicated Mediator-assisted introductions for 3 months.'
         }
       ],
       coupons: [
@@ -5778,7 +5778,7 @@ Object.assign(App, {
                 <p class="text-rose-100 text-sm sm:text-base leading-relaxed">
                   ${isMr()
                     ? 'सुरक्षित प्रोफाइल्स, मराठी व्हॉइस टायपिंग, मध्यस्थ सहाय्यित विवाह सेवा, पारदर्शक सदस्यत्व योजना आणि संपूर्ण गोपनीयतेची हमी.'
-                    : 'Verified profiles, Marathi voice typing, Madhyasth-assisted introductions, transparent subscription plans, and strict privacy protection.'}
+                    : 'Verified profiles, Marathi voice typing, Mediator-assisted introductions, transparent subscription plans, and strict privacy protection.'}
                 </p>
                 <div class="flex flex-wrap gap-2.5 pt-2">
                   <button onclick="App.navigate('plans')" class="px-5 py-2.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-900 font-bold text-sm shadow transition">
@@ -5835,8 +5835,8 @@ Object.assign(App, {
                   <h2 class="font-extrabold text-lg sm:text-xl">${isMr() ? 'मराठी मिलनसोबत काम करा व उत्पन्न कमवा' : 'Work With Marathi Milan Across Maharashtra'}</h2>
                   <p class="text-xs text-rose-100 max-w-2xl">
                     ${isMr()
-                      ? 'प्रत्येक जिल्ह्यात विश्वासू नेटवर्क उभारण्यासाठी आम्ही District Manager, Agent, Voice Host आणि Madhyasth यांची नियुक्ती करत आहोत. कमिशन दर Admin ठरवेल व थेट खात्यावर Payout मिळेल.'
-                      : 'We are hiring District Managers, Agents, Voice Hosts, and Madhyasths for all 36 districts of Maharashtra with transparent, Admin-configured commissions and direct payouts.'}
+                      ? 'प्रत्येक जिल्ह्यात विश्वासू नेटवर्क उभारण्यासाठी आम्ही जिल्हा व्यवस्थापक, एजंट, व्हॉइस होस्ट आणि मध्यस्थ यांची नियुक्ती करत आहोत. कमिशन दर Admin ठरवेल व थेट खात्यावर Payout मिळेल.'
+                      : 'We are hiring District Managers, Agents, Voice Hosts, and Mediators for all 36 districts of Maharashtra with transparent, Admin-configured commissions and direct payouts.'}
                   </p>
                 </div>
                 <button onclick="App.openDistrictManagerApplyModal('District Manager')"
@@ -5858,7 +5858,7 @@ Object.assign(App, {
                   <p class="text-[11px] text-rose-100">${isMr() ? 'समुदाय परिचय व्हॉइस रूमचे संचलन करा.' : 'Host moderated community voice rooms.'}</p>
                 </div>
                 <div class="rounded-2xl bg-white/10 border border-white/15 p-3 space-y-1">
-                  <div class="font-bold text-saffron-300"><i class="fa-solid fa-handshake mr-1"></i>Madhyasth</div>
+                  <div class="font-bold text-saffron-300"><i class="fa-solid fa-handshake mr-1"></i>Mediator</div>
                   <p class="text-[11px] text-rose-100">${isMr() ? 'संमती-आधारित कौटुंबिक परिचय व सहाय्य.' : 'Assist families with consent-based intros.'}</p>
                 </div>
               </div>
@@ -5993,8 +5993,8 @@ Object.assign(App, {
               </div>
               <div class="bg-white rounded-2xl border border-saffron-500/25 p-5 shadow-sm space-y-2">
                 <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-lg"><i class="fa-solid fa-handshake"></i></div>
-                <h2 class="font-bold text-brand-900 text-base">${isMr() ? 'मध्यस्थ सहाय्यित विवाह सेवा' : 'Madhyasth Assisted Service'}</h2>
-                <p class="text-xs text-gray-600 leading-relaxed">${isMr() ? 'जिल्हा व तालुका स्तरावरील विश्वासू मध्यस्थ कुटुंबांची नोंदणी आणि परिचय करून देण्यास मदत करतात.' : 'Trusted district and taluka-level Agents / Madhyasths help families register and coordinate respectful introductions.'}</p>
+                <h2 class="font-bold text-brand-900 text-base">${isMr() ? 'मध्यस्थ सहाय्यित विवाह सेवा' : 'Mediator Assisted Service'}</h2>
+                <p class="text-xs text-gray-600 leading-relaxed">${isMr() ? 'जिल्हा व तालुका स्तरावरील विश्वासू मध्यस्थ कुटुंबांची नोंदणी आणि परिचय करून देण्यास मदत करतात.' : 'Trusted district and taluka-level Agents / Mediators help families register and coordinate respectful introductions.'}</p>
               </div>
               <div class="bg-white rounded-2xl border border-saffron-500/25 p-5 shadow-sm space-y-2">
                 <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg"><i class="fa-solid fa-microphone-lines"></i></div>
@@ -6110,7 +6110,7 @@ Object.assign(App, {
                 <label class="font-semibold text-gray-700">${isMr() ? 'विषय' : 'Subject'}</label>
                 <select id="contact-subject" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white">
                   <option value="membership">${isMr() ? 'सदस्यत्व / प्लॅन माहिती' : 'Membership / Plan Help'}</option>
-                  <option value="agent">${isMr() ? 'मध्यस्थ म्हणून जोडायचे आहे' : 'Become an Agent / Madhyasth'}</option>
+                  <option value="agent">${isMr() ? 'मध्यस्थ म्हणून जोडायचे आहे' : 'Become an Agent / Mediator'}</option>
                   <option value="privacy">${isMr() ? 'गोपनीयता / डेटा विनंती' : 'Privacy / Data Request (DPDP)'}</option>
                   <option value="support">${isMr() ? 'तांत्रिक सहाय्य / इतर' : 'Technical Support / Other'}</option>
                 </select>
@@ -7903,7 +7903,7 @@ Object.assign(App, {
           { labelMr: 'कोणी प्रोफाइल पाहिली', labelEn: 'Who Viewed Me', fn: p => featureLabel(p.features.whoViewedMe) },
           { labelMr: 'प्रोफाइल बूस्ट्स', labelEn: 'Profile Boosts', fn: p => `<b>${p.limits.boosts}</b>` },
           { labelMr: 'कुंडली जुळणी', labelEn: 'Kundali Matching', fn: p => featureLabel(p.features.kundaliMatching) },
-          { labelMr: 'मध्यस्थ सहाय्य', labelEn: 'Madhyasthi Assistance', fn: p => featureLabel(p.features.madhyasthiAssistance) },
+          { labelMr: 'मध्यस्थ सहाय्य', labelEn: 'Mediator Assistance', fn: p => featureLabel(p.features.madhyasthiAssistance) },
           { labelMr: 'समर्पित सपोर्ट', labelEn: 'Dedicated Support', fn: p => featureLabel(p.features.dedicatedSupport) }
         ];
 
@@ -8038,7 +8038,7 @@ Object.assign(App, {
               </div>
 
               <div>
-                <label class="text-xs font-semibold text-gray-600">${isMr() ? 'मध्यस्थ / एजंट संदर्भ (पर्यायी)' : 'Agent / Madhyasth Referral (Optional)'}</label>
+                <label class="text-xs font-semibold text-gray-600">${isMr() ? 'मध्यस्थ / एजंट संदर्भ (पर्यायी)' : 'Agent / Mediator Referral (Optional)'}</label>
                 <select id="co-agent" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm bg-white">
                   <option value="">${isMr() ? 'नाही (थेट नोंदणी)' : 'None (Direct)'}</option>
                   ${agents.map(ag => `<option value="${ag.id}">${esc(isMr() ? ag.nameMr : ag.nameEn)}</option>`).join('')}
@@ -9002,7 +9002,7 @@ Object.assign(App, {
                 </div>
                 <div class="rounded-2xl bg-cream border border-saffron-500/20 p-3.5 space-y-1.5">
                   <div class="font-extrabold text-brand-900">${isMr() ? 'सिद्धार्थ व गौरवी (नाशिक)' : 'Siddharth & Gauravi (Nashik)'}</div>
-                  <p class="text-gray-600 leading-relaxed">${isMr() ? '“खाजगी व्हॉइस रूममध्ये संवाद झाल्यावर एकमेकांना समजून घेणे सोपे झाले. मध्यस्थ ताईंची मदत उत्तम होती.”' : '“Talking in the private voice room helped us connect naturally. Our Madhyasth was super helpful.”'}</p>
+                  <p class="text-gray-600 leading-relaxed">${isMr() ? '“खाजगी व्हॉइस रूममध्ये संवाद झाल्यावर एकमेकांना समजून घेणे सोपे झाले. मध्यस्थ ताईंची मदत उत्तम होती.”' : '“Talking in the private voice room helped us connect naturally. Our Mediator was super helpful.”'}</p>
                   <div class="text-[10px] font-bold text-amber-700">⭐⭐⭐⭐⭐ • ${isMr() ? 'साखरपुडा २०२६' : 'Engaged 2026'}</div>
                 </div>
                 <div class="rounded-2xl bg-cream border border-saffron-500/20 p-3.5 space-y-1.5">
@@ -15215,7 +15215,7 @@ Object.assign(App, {
             <div class="p-4 bg-rose-50 border-b border-brand-200 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-sitemap text-brand-700 mr-1.5"></i>${isMr() ? `टीम व्ह्यू — जिल्हा: ${esc(me.district || 'सर्व')}` : `Team View — District: ${esc(me.district || 'All')}`}</h3>
-                <p class="text-[11px] text-gray-600">${isMr() ? 'तुमच्या जिल्ह्याखालील सर्व Agents / Hosts / मध्यस्थ व टीमची एकूण विक्री.' : 'Agents, Hosts & Madhyasthis under your district and team sales.'}</p>
+                <p class="text-[11px] text-gray-600">${isMr() ? 'तुमच्या जिल्ह्याखालील सर्व Agents / Hosts / मध्यस्थ व टीमची एकूण विक्री.' : 'Agents, Hosts & Mediators under your district and team sales.'}</p>
               </div>
               <div class="flex flex-wrap gap-2 text-xs font-bold">
                 <span class="px-2.5 py-1 rounded-full bg-white border text-brand-900">${team.length} ${isMr() ? 'सदस्य' : 'Team'}</span>
@@ -17858,12 +17858,12 @@ Object.assign(App, {
           <div class="space-y-4">
             <!-- Admin Appointment Form -->
             <form onsubmit="App.appointStaff(event)" class="bg-white rounded-2xl border border-saffron-500/30 p-4 shadow-sm space-y-3">
-              <h2 class="font-bold text-sm text-brand-900"><i class="fa-solid fa-user-plus text-saffron-600 mr-1.5"></i>${isMr() ? 'नवीन Agent / मध्यस्थ / Host नियुक्ती फॉर्म' : 'Appoint Agent / Madhyasth / Voice Host'}</h2>
+              <h2 class="font-bold text-sm text-brand-900"><i class="fa-solid fa-user-plus text-saffron-600 mr-1.5"></i>${isMr() ? 'नवीन Agent / मध्यस्थ / Host नियुक्ती फॉर्म' : 'Appoint Agent / Mediator / Voice Host'}</h2>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                 <input name="name" required placeholder="${isMr() ? 'पूर्ण नाव' : 'Full Name'}" class="px-3 py-2 rounded-lg border" />
                 <select name="role" class="px-3 py-2 rounded-lg border bg-white">
                   <option value="Agent">Agent (MM-AG)</option>
-                  <option value="Madhyasth">Madhyasth / Matchmaker (MM-MD)</option>
+                  <option value="Madhyasth">Mediator / Matchmaker (MM-MD)</option>
                   <option value="Voice Host">Voice Host (MM-HS)</option>
                   <option value="Co-host">Co-host (MM-CH)</option>
                   <option value="District Manager">District Manager (MM-DM)</option>
@@ -17898,7 +17898,7 @@ Object.assign(App, {
                 <label class="font-semibold">${isMr() ? 'District Manager (₹)' : 'District Manager (₹)'}<input name="dmCommission" type="number" min="0" value="${commEvents.dmCommission ?? 200}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" /></label>
                 <label class="font-semibold">${isMr() ? 'Agent Default (₹)' : 'Agent Default (₹)'}<input name="agentCommission" type="number" min="0" value="${commEvents.agentCommission ?? 150}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" /></label>
                 <label class="font-semibold">${isMr() ? 'Voice Host (₹)' : 'Voice Host (₹)'}<input name="hostCommission" type="number" min="0" value="${commEvents.hostCommission ?? 100}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" /></label>
-                <label class="font-semibold">${isMr() ? 'Madhyasth (₹)' : 'Madhyasth (₹)'}<input name="madhyasthCommission" type="number" min="0" value="${commEvents.madhyasthCommission ?? 450}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" /></label>
+                <label class="font-semibold">${isMr() ? 'मध्यस्थ (₹)' : 'मध्यस्थ (₹)'}<input name="madhyasthCommission" type="number" min="0" value="${commEvents.madhyasthCommission ?? 450}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" /></label>
               </div>
               <button class="px-4 py-1.5 rounded-lg bg-saffron-500 text-brand-950 text-xs font-bold">${isMr() ? 'दर जतन करा' : 'Save Commission Rates'}</button>
             </form>
@@ -18147,7 +18147,7 @@ Object.assign(App, {
             <!-- Staff Wallet Balances (Agent / Madhyasth / Host) -->
             <div class="bg-white rounded-2xl border border-saffron-500/25 shadow-sm overflow-hidden">
               <div class="px-4 py-3 bg-cream border-b flex flex-wrap items-center justify-between gap-2">
-                <span class="font-bold text-sm text-brand-900"><i class="fa-solid fa-wallet text-saffron-600 mr-1.5"></i>${isMr() ? 'एजंट / मध्यस्थ / होस्ट वॉलेट शिल्लक' : 'Agent / Madhyasth / Host Wallet Balances'}</span>
+                <span class="font-bold text-sm text-brand-900"><i class="fa-solid fa-wallet text-saffron-600 mr-1.5"></i>${isMr() ? 'एजंट / मध्यस्थ / होस्ट वॉलेट शिल्लक' : 'Agent / Mediator / Host Wallet Balances'}</span>
                 <span class="text-[11px] text-gray-500">${staffList.length} ${isMr() ? 'खाती' : 'accounts'}</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-4">
@@ -18772,7 +18772,7 @@ Object.assign(App, {
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="text-xs font-bold text-brand-900">
                     <i class="fa-solid fa-user-plus text-amber-600 mr-1"></i>
-                    ${isMr() ? 'Agent / Host / Madhyasth निवडा (निमंत्रण पाठवा)' : 'Invite Agent / Host / Madhyasth'}
+                    ${isMr() ? 'एजंट / होस्ट / मध्यस्थ निवडा (निमंत्रण पाठवा)' : 'Invite Agent / Host / Mediator'}
                   </div>
                   <span class="text-[10px] text-gray-500">${isMr() ? 'त्यांच्या डॅशबोर्डवर लिंक व WhatsApp शेअर पर्याय दिसेल' : 'Invite link will appear on their dashboard + WhatsApp share'}</span>
                 </div>
@@ -18951,9 +18951,9 @@ Object.assign(App, {
               </a>
             </div>
             <div class="space-y-2">
-              <div class="text-xs font-bold text-gray-800">${isMr() ? 'निवडलेले Agent / Host / Madhyasth:' : 'Invited Agent / Host / Madhyasth:'}</div>
+              <div class="text-xs font-bold text-gray-800">${isMr() ? 'निवडलेले एजंट / होस्ट / मध्यस्थ:' : 'Invited Agent / Host / Mediator:'}</div>
               ${invitedStaff.length === 0
-                ? `<div class="text-xs text-gray-500 bg-gray-50 border rounded-xl p-3">${isMr() ? 'अद्याप कोणतेही Agent / Host / Madhyasth निवडले नाहीत. वरून लिंक कॉपी किंवा WhatsApp शेअर करू शकता.' : 'No specific staff selected yet. You can still copy or share the link above.'}</div>`
+                ? `<div class="text-xs text-gray-500 bg-gray-50 border rounded-xl p-3">${isMr() ? 'अद्याप कोणतेही एजंट / होस्ट / मध्यस्थ निवडले नाहीत. वरून लिंक कॉपी किंवा WhatsApp शेअर करू शकता.' : 'No specific staff selected yet. You can still copy or share the link above.'}</div>`
                 : `<div class="space-y-2 max-h-56 overflow-y-auto">
                     ${invitedStaff.map(s => `
                       <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border bg-gray-50 text-xs">
@@ -19332,7 +19332,7 @@ Object.assign(App, {
                 </select>
                 <select name="toRole" required class="px-3 py-2.5 rounded-xl border border-gray-300 bg-white font-semibold">
                   <option value="district_manager">District Manager (DM)</option>
-                  <option value="agent">Agent / Madhyasth</option>
+                  <option value="agent">Agent / Mediator</option>
                   <option value="host">Voice Host</option>
                   <option value="user">User (Member ID)</option>
                 </select>
@@ -19711,7 +19711,7 @@ Object.assign(App, {
         const assisted = DBService.getAddons().find(a => a.id === 'assisted_3m');
         return `
           <div class="bg-white rounded-2xl border border-rose-100 p-4 shadow-sm space-y-4">
-            <h3 class="font-bold text-brand-900 text-sm">${isMr() ? 'मध्यस्थ / एजंट कमिशन दर (संपादनयोग्य)' : 'Agent / Madhyasth Commission Structure (Editable)'}</h3>
+            <h3 class="font-bold text-brand-900 text-sm">${isMr() ? 'मध्यस्थ / एजंट कमिशन दर (संपादनयोग्य)' : 'Agent / Mediator Commission Structure (Editable)'}</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               ${plans.map(p => `
                 <form onsubmit="event.preventDefault(); DBService.updatePlan('${p.id}',{commission:Number(this.comm.value)}); toast('Commission saved!','success'); App.render();"
@@ -20208,7 +20208,7 @@ Object.assign(App, {
                 </section>
                 <section class="space-y-1.5">
                   <h2 class="font-extrabold text-brand-900 text-base">4. Assisted Matrimony Disclaimer</h2>
-                  <p>Under the Assisted Matrimony Service (₹2,999 / 3 Months), our Madhyasth team provides consent-based introductions only. There is no guarantee of marriage.</p>
+                  <p>Under the Assisted Matrimony Service (₹2,999 / 3 Months), our Mediator team provides consent-based introductions only. There is no guarantee of marriage.</p>
                 </section>
                 <section class="space-y-1.5">
                   <h2 class="font-extrabold text-brand-900 text-base">5. Grievance Officer & Contact Details</h2>
