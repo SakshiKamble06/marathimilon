@@ -8698,64 +8698,61 @@ Object.assign(App, {
           .slice(-3)
           .reverse();
 
+        const planBadgeCls = plan.id === 'platinum'
+          ? 'platinum-badge-premium'
+          : (plan.id === 'gold'
+              ? 'bg-amber-400 text-amber-950 border border-amber-300'
+              : (plan.id === 'silver'
+                  ? 'bg-sky-200 text-sky-950 border border-sky-300'
+                  : 'bg-white/15 text-rose-100 border border-white/25'));
         return `
-          <div class="space-y-5">
-            <!-- Mobile-Only Quick Shortcuts Bar (replaces hidden Desktop Sidebar on phones) -->
-            <div class="lg:hidden flex gap-2 overflow-x-auto hide-scrollbar pb-1 -mx-1 px-1">
-              ${[
-                { id: 'moments', icon: '✍️', label: isMr() ? 'माझे विचार' : 'Moments', cls: 'bg-saffron-500 text-brand-950 border-saffron-400' },
-                { id: 'interests', icon: '❤️', label: isMr() ? 'Interests' : 'Interests', cls: 'bg-white text-brand-900 border-saffron-500/30' },
-                { id: 'saved', icon: '🔖', label: isMr() ? 'Saved' : 'Saved', cls: 'bg-white text-brand-900 border-saffron-500/30' },
-                { id: 'secondmarriage', icon: '🌸', label: isMr() ? 'पुनर्विवाह' : 'Remarriage', cls: 'bg-white text-brand-900 border-saffron-500/30' },
-                { id: 'plans', icon: '👑', label: isMr() ? 'प्लॅन्स' : 'Plans', cls: 'bg-white text-brand-900 border-saffron-500/30' },
-                { id: 'settings', icon: '⚙️', label: isMr() ? 'Settings' : 'Settings', cls: 'bg-white text-brand-900 border-saffron-500/30' },
-                { id: 'help', icon: '❓', label: isMr() ? 'Help' : 'Help', cls: 'bg-white text-brand-900 border-saffron-500/30' }
-              ].map(s => `
-                <button type="button" onclick="App.navigate('${s.id}')" class="shrink-0 px-3 py-1.5 rounded-full border text-xs font-bold shadow-sm flex items-center gap-1.5 ${s.cls}">
-                  <span>${s.icon}</span><span>${esc(s.label)}</span>
-                </button>
-              `).join('')}
-            </div>
-
-            <!-- Sticky Welcome User Name Bar -->
-            <div class="sticky top-14 sm:top-16 z-30 -mx-1 px-3 py-2 rounded-2xl bg-brand-900/95 backdrop-blur-md text-white shadow-md border border-saffron-400/40 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot shrink-0"></span>
-                <span class="font-extrabold text-sm sm:text-base truncate">
-                  ${isMr() ? `नमस्कार, ${esc(me.name.split(' ')[0])} 🙏` : `Welcome, ${esc(me.nameEn.split(' ')[0])} 🙏`}
-                </span>
-              </div>
-              <span class="px-2.5 py-0.5 rounded-full bg-saffron-500/20 border border-saffron-400/50 text-[10px] font-bold text-saffron-300 shrink-0">
-                ${isMr() ? esc(plan.nameMr) : esc(plan.nameEn)}
-              </span>
-            </div>
-
-            <!-- 1. Welcome Banner -->
-            <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 text-white p-5 sm:p-7 shadow-lg border border-saffron-500/30">
-              <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-saffron-400/20 blur-2xl"></div>
-              <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="space-y-1.5">
-                  <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-saffron-400/40 text-[11px] font-semibold text-saffron-400">
-                    <i class="fa-solid fa-sparkles"></i>
-                    ${isMr() ? `${esc(plan.nameMr)} सदस्य` : `${esc(plan.nameEn)} Member`}
+          <div class="space-y-4">
+            <!-- 1. Single Sticky Welcome Header (No Duplicate Banner) -->
+            <section class="sticky top-14 sm:top-16 z-30 -mx-1 px-3.5 py-3 rounded-2xl bg-gradient-to-r from-brand-900 via-brand-800 to-brand-900/95 backdrop-blur-md text-white shadow-lg border border-saffron-400/40">
+              <div class="flex items-center justify-between gap-2.5">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot shrink-0"></span>
+                    <h1 class="font-extrabold text-base sm:text-lg truncate leading-tight">
+                      ${isMr() ? `नमस्कार, ${esc(me.name.split(' ')[0])} 🙏` : `Welcome, ${esc(me.nameEn.split(' ')[0])} 🙏`}
+                    </h1>
                   </div>
-                  <h1 class="text-2xl sm:text-3xl font-extrabold">
-                    ${isMr() ? `नमस्कार, ${esc(me.name.split(' ')[0])} 🙏` : `Welcome, ${esc(me.nameEn.split(' ')[0])} 🙏`}
-                  </h1>
-                  <p class="text-xs sm:text-sm text-rose-100 max-w-xl">
-                    ${isMr() ? 'आज तुमच्यासाठी निवडक मराठी स्थळे, थेट व्हॉइस रूम्स आणि नवीन संदेश तयार आहेत.' : 'Your daily curated Marathi matches, live voice rooms, and recent messages are ready.'}
+                  <p class="text-[10px] sm:text-xs text-rose-100/85 truncate mt-0.5 pl-4">
+                    ${isMr() ? 'निवडक मराठी स्थळे, थेट व्हॉइस रूम्स व संदेश तयार आहेत.' : 'Curated matches, live voice rooms & chats are ready.'}
                   </p>
                 </div>
-                <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto shrink-0">
-                  <button onclick="App.navigate('matches')" class="px-4 py-2.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-bold text-xs shadow transition text-center">
-                    <i class="fa-solid fa-heart mr-1"></i>${isMr() ? 'जुळण्या पहा' : 'View Matches'}
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${planBadgeCls}">
+                    <i class="fa-solid fa-crown mr-0.5"></i>${isMr() ? esc(plan.nameMr) : esc(plan.nameEn)}
+                  </span>
+                  <button type="button" onclick="App.navigate('dashboard')" class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-[11px] transition">
+                    <i class="fa-solid fa-wallet mr-1 text-saffron-400"></i>${isMr() ? 'माझे सदस्यत्व' : 'Plan'}
                   </button>
-                  <button onclick="App.navigate('dashboard')" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-semibold text-xs transition text-center">
-                    <i class="fa-solid fa-crown mr-1 text-saffron-400"></i>${isMr() ? 'माझे सदस्यत्व' : 'Subscription'}
+                  <button type="button" onclick="App.navigate('matches')" class="px-3 py-1.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-[11px] shadow transition">
+                    <i class="fa-solid fa-heart mr-1"></i>${isMr() ? 'जुळण्या' : 'Matches'}
                   </button>
                 </div>
               </div>
             </section>
+
+            <!-- 2. Rearranged Mobile-Friendly Quick Action Grid (4x2 on phone, 8-col on desktop) -->
+            <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">
+              ${[
+                { id: 'matches', icon: '💑', label: isMr() ? 'जुळण्या' : 'Matches', cls: 'bg-rose-50 border-rose-200 text-brand-900' },
+                { id: 'interests', icon: '❤️', label: isMr() ? 'पसंती' : 'Interests', cls: 'bg-white border-saffron-500/25 text-brand-900' },
+                { id: 'saved', icon: '🔖', label: isMr() ? 'सेव्ह' : 'Saved', cls: 'bg-white border-saffron-500/25 text-brand-900' },
+                { id: 'voicerooms', icon: '🎙️', label: isMr() ? 'व्हॉइस' : 'Voice', cls: 'bg-emerald-50 border-emerald-200 text-emerald-900' },
+                { id: 'moments', icon: '✍️', label: isMr() ? 'विचार' : 'Moments', cls: 'bg-amber-50 border-amber-200 text-brand-900' },
+                { id: 'secondmarriage', icon: '🌸', label: isMr() ? 'पुनर्विवाह' : 'Remarry', cls: 'bg-white border-saffron-500/25 text-brand-900' },
+                { id: 'plans', icon: '👑', label: isMr() ? 'प्लॅन्स' : 'Plans', cls: 'bg-white border-saffron-500/25 text-brand-900' },
+                { id: 'settings', icon: '⚙️', label: isMr() ? 'सेटिंग्ज' : 'Settings', cls: 'bg-white border-gray-200 text-gray-800' }
+              ].map(s => `
+                <button type="button" onclick="App.navigate('${s.id}')" class="flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-2xl border shadow-xs active:scale-95 transition hover:shadow-sm ${s.cls}">
+                  <span class="text-lg leading-none">${s.icon}</span>
+                  <span class="text-[10px] font-bold leading-tight truncate w-full text-center">${esc(s.label)}</span>
+                </button>
+              `).join('')}
+            </div>
 
             <!-- 1b. User Trust Score Card (Positive & Negative Point Rules) -->
             <section class="bg-white rounded-2xl border border-saffron-500/25 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
