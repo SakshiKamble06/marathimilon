@@ -457,7 +457,7 @@
         navContact: 'Contact Us',
         login: 'Login',
         userLogin: 'User Login',
-        adminLogin: 'Admin / Agent Login',
+        adminLogin: 'Admin / Mediator Login',
         logout: 'Logout',
         register: 'Register',
         matches: 'Matches',
@@ -5835,7 +5835,7 @@ Object.assign(App, {
                   <h2 class="font-extrabold text-lg sm:text-xl">${isMr() ? 'मराठी मिलनसोबत काम करा व उत्पन्न कमवा' : 'Work With Marathi Milan Across Maharashtra'}</h2>
                   <p class="text-xs text-rose-100 max-w-2xl">
                     ${isMr()
-                      ? 'प्रत्येक जिल्ह्यात विश्वासू नेटवर्क उभारण्यासाठी आम्ही जिल्हा व्यवस्थापक, एजंट, व्हॉइस होस्ट आणि मध्यस्थ यांची नियुक्ती करत आहोत. कमिशन दर Admin ठरवेल व थेट खात्यावर Payout मिळेल.'
+                      ? 'प्रत्येक जिल्ह्यात विश्वासू नेटवर्क उभारण्यासाठी आम्ही जिल्हा व्यवस्थापक, मध्यस्थ, व्हॉइस होस्ट आणि मध्यस्थ यांची नियुक्ती करत आहोत. कमिशन दर Admin ठरवेल व थेट खात्यावर Payout मिळेल.'
                       : 'We are hiring District Managers, Agents, Voice Hosts, and Mediators for all 36 districts of Maharashtra with transparent, Admin-configured commissions and direct payouts.'}
                   </p>
                 </div>
@@ -5850,7 +5850,7 @@ Object.assign(App, {
                   <p class="text-[11px] text-rose-100">${isMr() ? 'जिल्ह्यातील Agent टीम व कार्यक्रमांचे नेतृत्व.' : 'Lead district agents, events & local growth.'}</p>
                 </div>
                 <div class="rounded-2xl bg-white/10 border border-white/15 p-3 space-y-1">
-                  <div class="font-bold text-saffron-300"><i class="fa-solid fa-user-plus mr-1"></i>Agent</div>
+                  <div class="font-bold text-saffron-300"><i class="fa-solid fa-user-plus mr-1"></i>Mediator</div>
                   <p class="text-[11px] text-rose-100">${isMr() ? 'कुटुंबांची नोंदणी व Referral लिंकद्वारे कमाई.' : 'Onboard families & earn via referral link.'}</p>
                 </div>
                 <div class="rounded-2xl bg-white/10 border border-white/15 p-3 space-y-1">
@@ -5933,7 +5933,7 @@ Object.assign(App, {
                 </label>
               </div>
               <label class="block font-semibold">${isMr() ? 'सध्याचा व्यवसाय व तुमचे नेटवर्क (माहिती)' : 'Current Work & Local Network'}
-                <textarea name="message" rows="2" placeholder="${isMr() ? 'तुमच्या जिल्ह्यात तुम्ही किती कुटुंबे / एजंट जोडू शकता?' : 'Briefly describe your local network and motivation...'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300"></textarea>
+                <textarea name="message" rows="2" placeholder="${isMr() ? 'तुमच्या जिल्ह्यात तुम्ही किती कुटुंबे / मध्यस्थ जोडू शकता?' : 'Briefly describe your local network and motivation...'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300"></textarea>
               </label>
               <div class="flex gap-2 pt-1">
                 <button type="submit" class="flex-1 py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold text-xs shadow">
@@ -5994,7 +5994,7 @@ Object.assign(App, {
               <div class="bg-white rounded-2xl border border-saffron-500/25 p-5 shadow-sm space-y-2">
                 <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-lg"><i class="fa-solid fa-handshake"></i></div>
                 <h2 class="font-bold text-brand-900 text-base">${isMr() ? 'मध्यस्थ सहाय्यित विवाह सेवा' : 'Mediator Assisted Service'}</h2>
-                <p class="text-xs text-gray-600 leading-relaxed">${isMr() ? 'जिल्हा व तालुका स्तरावरील विश्वासू मध्यस्थ कुटुंबांची नोंदणी आणि परिचय करून देण्यास मदत करतात.' : 'Trusted district and taluka-level Agents / Mediators help families register and coordinate respectful introductions.'}</p>
+                <p class="text-xs text-gray-600 leading-relaxed">${isMr() ? 'जिल्हा व तालुका स्तरावरील विश्वासू मध्यस्थ कुटुंबांची नोंदणी आणि परिचय करून देण्यास मदत करतात.' : 'Trusted district and taluka-level Mediators help families register and coordinate respectful introductions.'}</p>
               </div>
               <div class="bg-white rounded-2xl border border-saffron-500/25 p-5 shadow-sm space-y-2">
                 <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg"><i class="fa-solid fa-microphone-lines"></i></div>
@@ -6110,7 +6110,7 @@ Object.assign(App, {
                 <label class="font-semibold text-gray-700">${isMr() ? 'विषय' : 'Subject'}</label>
                 <select id="contact-subject" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white">
                   <option value="membership">${isMr() ? 'सदस्यत्व / प्लॅन माहिती' : 'Membership / Plan Help'}</option>
-                  <option value="agent">${isMr() ? 'मध्यस्थ म्हणून जोडायचे आहे' : 'Become an Agent / Mediator'}</option>
+                  <option value="agent">${isMr() ? 'मध्यस्थ म्हणून जोडायचे आहे' : 'Become an Mediator'}</option>
                   <option value="privacy">${isMr() ? 'गोपनीयता / डेटा विनंती' : 'Privacy / Data Request (DPDP)'}</option>
                   <option value="support">${isMr() ? 'तांत्रिक सहाय्य / इतर' : 'Technical Support / Other'}</option>
                 </select>
@@ -6205,7 +6205,7 @@ Object.assign(App, {
             <div class="pt-3 border-t border-gray-100 text-center">
               <button onclick="State.portalLoginRole='admin'; App.navigate('admin-login');" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 underline">
                 <i class="fa-solid fa-user-shield"></i>
-                ${isMr() ? 'अ‍ॅडमिन / मध्यस्थ आहात का? स्वतंत्र लॉगिन येथे करा →' : 'Admin or Agent? Go to Admin / Agent Login →'}
+                ${isMr() ? 'अ‍ॅडमिन / मध्यस्थ आहात का? स्वतंत्र लॉगिन येथे करा →' : 'Admin or Agent? Go to Admin / Mediator Login →'}
               </button>
             </div>
           </div>
@@ -6407,7 +6407,7 @@ Object.assign(App, {
                 <i class="fa-solid ${isAgent ? 'fa-handshake' : 'fa-user-shield'}"></i>
               </div>
               <span class="inline-block px-2.5 py-0.5 rounded-full ${isAgent ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-700'} text-[10px] font-bold uppercase tracking-wider">
-                ${isMr() ? 'अ‍ॅडमिन / मध्यस्थ पोर्टल' : 'Admin & Agent Portal'}
+                ${isMr() ? 'अ‍ॅडमिन / मध्यस्थ पोर्टल' : 'Admin & Mediator Portal'}
               </span>
               <h2 class="text-xl font-bold text-slate-900">${t('adminLogin')}</h2>
               <p class="text-xs text-gray-500">${isMr() ? 'अधिकृत अ‍ॅडमिन आणि मध्यस्थ साठी स्वतंत्र प्रवेश' : 'Dedicated sign-in for authorized Admin & Agent accounts'}</p>
@@ -6425,7 +6425,7 @@ Object.assign(App, {
               <div>
                 <label class="text-xs font-semibold text-slate-700">
                   ${isAgent
-                    ? (isMr() ? 'मध्यस्थ मोबाईल नंबर / आयडी' : 'Agent Mobile Number / ID')
+                    ? (isMr() ? 'मध्यस्थ मोबाईल नंबर / आयडी' : 'Mediator Mobile Number / ID')
                     : (isMr() ? 'अ‍ॅडमिन ईमेल / मोबाईल नंबर' : 'Admin Email / Mobile Number')}
                 </label>
                 <input id="admin-login-id" type="text" required value="${esc(savedId)}" autocomplete="username" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 ${isAgent ? 'focus:ring-amber-600' : 'focus:ring-slate-800'}" />
@@ -6451,7 +6451,7 @@ Object.assign(App, {
               <button type="submit" class="w-full py-2.5 rounded-xl ${isAgent ? 'bg-amber-600 hover:bg-amber-700' : 'bg-slate-900 hover:bg-slate-800'} text-white font-bold text-sm shadow transition">
                 <i class="fa-solid ${isAgent ? 'fa-right-to-bracket' : 'fa-lock text-amber-400'} mr-1.5"></i>
                 ${isAgent
-                  ? (isMr() ? 'मध्यस्थ लॉगिन' : 'Agent Login')
+                  ? (isMr() ? 'मध्यस्थ लॉगिन' : 'Mediator Login')
                   : (isMr() ? 'अ‍ॅडमिन लॉगिन' : 'Admin Login')}
               </button>
             </form>
@@ -6489,7 +6489,7 @@ Object.assign(App, {
           ) : null;
           const matched = matchedStaff || matchedAgent;
           if (!matched) {
-            toast(isMr() ? 'Staff / Agent लॉगिन ID किंवा मोबाईल नंबर चुकीचा आहे.' : 'Invalid Staff / Agent Login ID or mobile number.', 'error');
+            toast(isMr() ? 'Staff / Agent लॉगिन ID किंवा मोबाईल नंबर चुकीचा आहे.' : 'Invalid Staff / Mediator Login ID or mobile number.', 'error');
             return;
           }
           if (matchedStaff && matchedStaff.status === 'Suspended') {
@@ -7989,7 +7989,7 @@ Object.assign(App, {
       },
 
       /* -------------------------------------------------------------------
-       * CHECKOUT MODAL (Coupon + Optional Agent Referral + Invoice)
+       * CHECKOUT MODAL (Coupon + Optional Mediator Referral + Invoice)
        * ------------------------------------------------------------------- */
       openCheckout(itemType, itemId) {
         if (State.role === 'guest') {
@@ -8028,12 +8028,12 @@ Object.assign(App, {
               </div>
 
               <div>
-                <label class="text-xs font-semibold text-gray-600">${isMr() ? 'मध्यस्थ / एजंट संदर्भ (पर्यायी)' : 'Agent / Mediator Referral (Optional)'}</label>
+                <label class="text-xs font-semibold text-gray-600">${isMr() ? 'मध्यस्थ संदर्भ (पर्यायी)' : 'Mediator Referral (Optional)'}</label>
                 <select id="co-agent" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm bg-white">
                   <option value="">${isMr() ? 'नाही (थेट नोंदणी)' : 'None (Direct)'}</option>
                   ${agents.map(ag => `<option value="${ag.id}">${esc(isMr() ? ag.nameMr : ag.nameEn)}</option>`).join('')}
                 </select>
-                <div class="text-[11px] text-gray-500 mt-1">${isMr() ? 'निवडल्यास एजंट कमिशन आपोआप नोंदवले जाईल.' : 'Agent commission is automatically recorded if selected.'}</div>
+                <div class="text-[11px] text-gray-500 mt-1">${isMr() ? 'निवडल्यास मध्यस्थ कमिशन आपोआप नोंदवले जाईल.' : 'Agent commission is automatically recorded if selected.'}</div>
               </div>
             ` : ''}
 
@@ -15205,7 +15205,7 @@ Object.assign(App, {
             <div class="p-4 bg-rose-50 border-b border-brand-200 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-sitemap text-brand-700 mr-1.5"></i>${isMr() ? `टीम व्ह्यू — जिल्हा: ${esc(me.district || 'सर्व')}` : `Team View — District: ${esc(me.district || 'All')}`}</h3>
-                <p class="text-[11px] text-gray-600">${isMr() ? 'तुमच्या जिल्ह्याखालील सर्व Agents / Hosts / मध्यस्थ व टीमची एकूण विक्री.' : 'Agents, Hosts & Mediators under your district and team sales.'}</p>
+                <p class="text-[11px] text-gray-600">${isMr() ? 'तुमच्या जिल्ह्याखालील सर्व होस्ट / मध्यस्थ व टीमची एकूण विक्री.' : 'Hosts & Mediators under your district and team sales.'}</p>
               </div>
               <div class="flex flex-wrap gap-2 text-xs font-bold">
                 <span class="px-2.5 py-1 rounded-full bg-white border text-brand-900">${team.length} ${isMr() ? 'सदस्य' : 'Team'}</span>
@@ -16241,7 +16241,7 @@ Object.assign(App, {
                 <span class="text-gray-600">${isMr() ? 'कालावधी:' : 'Duration:'}</span>
                 <b>${esc(isMr() ? plan.durationLabelMr : plan.durationLabelEn)}</b>
               </div>
-              ${plan.commission > 0 ? `<div class="flex justify-between text-emerald-800"><span>${isMr() ? 'तुमचे एजंट कमिशन:' : 'Your Agent Commission:'}</span><b>${formatINR(plan.commission)}</b></div>` : ''}
+              ${plan.commission > 0 ? `<div class="flex justify-between text-emerald-800"><span>${isMr() ? 'तुमचे मध्यस्थ कमिशन:' : 'Your Mediator Commission:'}</span><b>${formatINR(plan.commission)}</b></div>` : ''}
             </div>
 
             ${plan.price > 0 ? `
@@ -17426,7 +17426,7 @@ Object.assign(App, {
                   <i class="fa-solid fa-key text-amber-600 mr-1.5"></i>${isMr() ? 'अ‍ॅडमिन पासवर्ड अपडेट करा' : 'Update Admin Password'}
                 </h2>
                 <p class="text-xs text-gray-500">
-                  ${isMr() ? 'अ‍ॅडमिन लॉगिन सुरक्षेसाठी नवीन पासवर्ड सेट किंवा बदला.' : 'Set or change the password required on the separate Admin / Agent Login page.'}
+                  ${isMr() ? 'अ‍ॅडमिन लॉगिन सुरक्षेसाठी नवीन पासवर्ड सेट किंवा बदला.' : 'Set or change the password required on the separate Admin / Mediator Login page.'}
                 </p>
               </div>
               <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${hasPass ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}">
@@ -17644,7 +17644,7 @@ Object.assign(App, {
                   <div class="p-3 rounded-xl bg-cream border border-saffron-500/15"><div class="text-gray-500">Male / Female</div><div class="font-extrabold text-brand-900 text-base mt-0.5">${malePct}% / ${femalePct}%</div></div>
                   <div class="p-3 rounded-xl bg-cream border border-saffron-500/15"><div class="text-gray-500">Free vs Premium</div><div class="font-extrabold text-saffron-700 text-base mt-0.5">${freePct}% / ${premPct}%</div></div>
                   <div class="p-3 rounded-xl bg-cream border border-saffron-500/15"><div class="text-gray-500">${isMr() ? 'मंजूर संपर्क अनलॉक' : 'Approved Unlocks'}</div><div class="font-extrabold text-emerald-700 text-base mt-0.5">${DBService.getUnlockRequests().filter(r => r.status === 'approved').length}</div></div>
-                  <div class="p-3 rounded-xl bg-cream border border-saffron-500/15"><div class="text-gray-500">Active Agents / Hosts</div><div class="font-extrabold text-brand-800 text-base mt-0.5">${staff.filter(s => s.status === 'Active').length}</div></div>
+                  <div class="p-3 rounded-xl bg-cream border border-saffron-500/15"><div class="text-gray-500">Active Mediators / Hosts</div><div class="font-extrabold text-brand-800 text-base mt-0.5">${staff.filter(s => s.status === 'Active').length}</div></div>
                 </div>
                 <div class="flex gap-2">
                   <button onclick="State.adminTab='staff'; App.render();" class="flex-1 py-2 rounded-xl bg-brand-800 text-white text-xs font-bold">${isMr() ? '+ नवीन नियुक्ती' : '+ Appoint Staff'}</button>
@@ -17848,11 +17848,11 @@ Object.assign(App, {
           <div class="space-y-4">
             <!-- Admin Appointment Form -->
             <form onsubmit="App.appointStaff(event)" class="bg-white rounded-2xl border border-saffron-500/30 p-4 shadow-sm space-y-3">
-              <h2 class="font-bold text-sm text-brand-900"><i class="fa-solid fa-user-plus text-saffron-600 mr-1.5"></i>${isMr() ? 'नवीन Agent / मध्यस्थ / Host नियुक्ती फॉर्म' : 'Appoint Agent / Mediator / Voice Host'}</h2>
+              <h2 class="font-bold text-sm text-brand-900"><i class="fa-solid fa-user-plus text-saffron-600 mr-1.5"></i>${isMr() ? 'नवीन Agent / मध्यस्थ / Host नियुक्ती फॉर्म' : 'Appoint Mediator / Voice Host'}</h2>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                 <input name="name" required placeholder="${isMr() ? 'पूर्ण नाव' : 'Full Name'}" class="px-3 py-2 rounded-lg border" />
                 <select name="role" class="px-3 py-2 rounded-lg border bg-white">
-                  <option value="Agent">Agent (MM-AG)</option>
+                  <option value="Agent">Mediator (MM-AG)</option>
                   <option value="Madhyasth">Mediator / Matchmaker (MM-MD)</option>
                   <option value="Voice Host">Voice Host (MM-HS)</option>
                   <option value="Co-host">Co-host (MM-CH)</option>
@@ -18137,7 +18137,7 @@ Object.assign(App, {
             <!-- Staff Wallet Balances (Agent / Madhyasth / Host) -->
             <div class="bg-white rounded-2xl border border-saffron-500/25 shadow-sm overflow-hidden">
               <div class="px-4 py-3 bg-cream border-b flex flex-wrap items-center justify-between gap-2">
-                <span class="font-bold text-sm text-brand-900"><i class="fa-solid fa-wallet text-saffron-600 mr-1.5"></i>${isMr() ? 'एजंट / मध्यस्थ / होस्ट वॉलेट शिल्लक' : 'Agent / Mediator / Host Wallet Balances'}</span>
+                <span class="font-bold text-sm text-brand-900"><i class="fa-solid fa-wallet text-saffron-600 mr-1.5"></i>${isMr() ? 'मध्यस्थ / होस्ट वॉलेट शिल्लक' : 'Mediator / Host Wallet Balances'}</span>
                 <span class="text-[11px] text-gray-500">${staffList.length} ${isMr() ? 'खाती' : 'accounts'}</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-4">
@@ -18470,7 +18470,7 @@ Object.assign(App, {
             <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
               <div class="bg-white rounded-2xl border p-3.5"><div class="text-[11px] text-gray-500">${isMr() ? 'एकूण विक्री' : 'Total Sales'}</div><div class="text-xl font-extrabold text-emerald-700">${formatINR(totalSales)}</div></div>
               <div class="bg-white rounded-2xl border p-3.5"><div class="text-[11px] text-gray-500">Refunds</div><div class="text-xl font-extrabold text-rose-700">${formatINR(totalRefunds)}</div></div>
-              <div class="bg-white rounded-2xl border p-3.5"><div class="text-[11px] text-gray-500">Agent Comm.</div><div class="text-xl font-extrabold text-amber-700">${formatINR(totalAgentComm)}</div></div>
+              <div class="bg-white rounded-2xl border p-3.5"><div class="text-[11px] text-gray-500">Mediator Comm.</div><div class="text-xl font-extrabold text-amber-700">${formatINR(totalAgentComm)}</div></div>
               <div class="bg-white rounded-2xl border p-3.5"><div class="text-[11px] text-gray-500">Host Incentives</div><div class="text-xl font-extrabold text-amber-700">${formatINR(hostIncentives)}</div></div>
               <div class="bg-cream rounded-2xl border border-saffron-400 p-3.5 col-span-2 lg:col-span-1"><div class="text-[11px] text-gray-600">Net Remaining</div><div class="text-xl font-extrabold text-brand-900">${formatINR(netRemaining)}</div></div>
             </div>
@@ -18591,7 +18591,7 @@ Object.assign(App, {
           rooms: isMr() ? 'व्हॉइस रूम्स' : 'Voice Rooms',
           members: isMr() ? 'सदस्य / KYC' : 'Members / KYC',
           payments: isMr() ? 'पेमेंट / Payout' : 'Payments / Payout',
-          staff: isMr() ? 'स्टाफ / एजंट' : 'Staff / Agent',
+          staff: isMr() ? 'स्टाफ / मध्यस्थ' : 'Staff / Agent',
           moderation: isMr() ? 'तक्रार / Broadcast' : 'Complaints / Broadcast',
           settings: isMr() ? 'सेटिंग्ज / सुरक्षा' : 'Settings / Security',
           other: isMr() ? 'इतर' : 'Other'
@@ -18762,7 +18762,7 @@ Object.assign(App, {
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="text-xs font-bold text-brand-900">
                     <i class="fa-solid fa-user-plus text-amber-600 mr-1"></i>
-                    ${isMr() ? 'एजंट / होस्ट / मध्यस्थ निवडा (निमंत्रण पाठवा)' : 'Invite Agent / Host / Mediator'}
+                    ${isMr() ? 'होस्ट / मध्यस्थ निवडा (निमंत्रण पाठवा)' : 'Invite Host / Mediator'}
                   </div>
                   <span class="text-[10px] text-gray-500">${isMr() ? 'त्यांच्या डॅशबोर्डवर लिंक व WhatsApp शेअर पर्याय दिसेल' : 'Invite link will appear on their dashboard + WhatsApp share'}</span>
                 </div>
@@ -18941,9 +18941,9 @@ Object.assign(App, {
               </a>
             </div>
             <div class="space-y-2">
-              <div class="text-xs font-bold text-gray-800">${isMr() ? 'निवडलेले एजंट / होस्ट / मध्यस्थ:' : 'Invited Agent / Host / Mediator:'}</div>
+              <div class="text-xs font-bold text-gray-800">${isMr() ? 'निवडलेले होस्ट / मध्यस्थ:' : 'Invited Host / Mediator:'}</div>
               ${invitedStaff.length === 0
-                ? `<div class="text-xs text-gray-500 bg-gray-50 border rounded-xl p-3">${isMr() ? 'अद्याप कोणतेही एजंट / होस्ट / मध्यस्थ निवडले नाहीत. वरून लिंक कॉपी किंवा WhatsApp शेअर करू शकता.' : 'No specific staff selected yet. You can still copy or share the link above.'}</div>`
+                ? `<div class="text-xs text-gray-500 bg-gray-50 border rounded-xl p-3">${isMr() ? 'अद्याप कोणतेही होस्ट / मध्यस्थ निवडले नाहीत. वरून लिंक कॉपी किंवा WhatsApp शेअर करू शकता.' : 'No specific staff selected yet. You can still copy or share the link above.'}</div>`
                 : `<div class="space-y-2 max-h-56 overflow-y-auto">
                     ${invitedStaff.map(s => `
                       <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border bg-gray-50 text-xs">
@@ -19192,7 +19192,7 @@ Object.assign(App, {
       viewAdminSubscriptions() {
         const subTabs = [
           { id: 'plans', label: isMr() ? 'प्लॅन्स व किमती' : 'Plans & Prices' },
-          { id: 'commissions', label: isMr() ? 'एजंट कमिशन' : 'Agent Commissions' },
+          { id: 'commissions', label: isMr() ? 'मध्यस्थ कमिशन' : 'Mediator Commissions' },
           { id: 'coupons', label: isMr() ? 'कूपन्स' : 'Coupons' },
           { id: 'epins', label: isMr() ? '🔑 ई-पिन' : '🔑 E-Pins' },
           { id: 'users', label: isMr() ? 'मॅन्युअल सक्रियता' : 'Manual Activation' },
@@ -19314,7 +19314,7 @@ Object.assign(App, {
             </form>
 
             <form onsubmit="App.adminTransferEPin(event)" class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm space-y-3 text-xs">
-              <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-right-left text-amber-600 mr-1.5"></i>${isMr() ? 'ई-पिन ट्रान्सफर करा' : 'Transfer E-Pin (ID / DM / Agent / Host)'}</h3>
+              <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-right-left text-amber-600 mr-1.5"></i>${isMr() ? 'ई-पिन ट्रान्सफर करा' : 'Transfer E-Pin (ID / DM / Mediator / Host)'}</h3>
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                 <select name="code" required class="px-3 py-2.5 rounded-xl border border-gray-300 bg-white font-mono">
                   <option value="">${isMr() ? '-- ई-पिन निवडा --' : '-- Select E-Pin --'}</option>
@@ -19322,7 +19322,7 @@ Object.assign(App, {
                 </select>
                 <select name="toRole" required class="px-3 py-2.5 rounded-xl border border-gray-300 bg-white font-semibold">
                   <option value="district_manager">District Manager (DM)</option>
-                  <option value="agent">Agent / Mediator</option>
+                  <option value="agent">Mediator</option>
                   <option value="host">Voice Host</option>
                   <option value="user">User (Member ID)</option>
                 </select>
@@ -19701,7 +19701,7 @@ Object.assign(App, {
         const assisted = DBService.getAddons().find(a => a.id === 'assisted_3m');
         return `
           <div class="bg-white rounded-2xl border border-rose-100 p-4 shadow-sm space-y-4">
-            <h3 class="font-bold text-brand-900 text-sm">${isMr() ? 'मध्यस्थ / एजंट कमिशन दर (संपादनयोग्य)' : 'Agent / Mediator Commission Structure (Editable)'}</h3>
+            <h3 class="font-bold text-brand-900 text-sm">${isMr() ? 'मध्यस्थ कमिशन दर (संपादनयोग्य)' : 'Mediator Commission Structure (Editable)'}</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               ${plans.map(p => `
                 <form onsubmit="event.preventDefault(); DBService.updatePlan('${p.id}',{commission:Number(this.comm.value)}); toast('Commission saved!','success'); App.render();"
@@ -19724,7 +19724,7 @@ Object.assign(App, {
                 </form>
               ` : ''}
             </div>
-            <p class="text-xs text-gray-500">${isMr() ? 'टीप: पेमेंट परतावा केल्यास संबंधित एजंटचे कमिशन आपोआप वजा होते.' : 'Note: Refunding a payment automatically creates a negative adjustment in the agent commission ledger.'}</p>
+            <p class="text-xs text-gray-500">${isMr() ? 'टीप: पेमेंट परतावा केल्यास संबंधित मध्यस्थाचे कमिशन आपोआप वजा होते.' : 'Note: Refunding a payment automatically creates a negative adjustment in the agent commission ledger.'}</p>
           </div>
         `;
       },
