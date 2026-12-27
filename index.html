@@ -20289,6 +20289,75 @@ Object.assign(App, {
       });
     }
     window._mmDeferredInstallPrompt = null;
+    window._mmShowAppPermissionsPrompt = () => {
+      if (document.getElementById('mm-perm-setup-modal')) return;
+      const overlay = document.createElement('div');
+      overlay.id = 'mm-perm-setup-modal';
+      overlay.className = 'fixed inset-0 z-[90] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4';
+      const notifState = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
+      overlay.innerHTML = `
+        <div class="w-full sm:max-w-sm bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-saffron-400/40 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b pb-3">
+            <div class="flex items-center gap-2.5">
+              <img src="./icon.svg" alt="" class="w-9 h-9 rounded-xl shrink-0" />
+              <div>
+                <h3 class="font-extrabold text-brand-900 text-sm">अ‍ॅप परवानग्या सेटअप</h3>
+                <p class="text-[11px] text-gray-500">मराठी मिलन अ‍ॅप पूर्ण क्षमतेने वापरण्यासाठी</p>
+              </div>
+            </div>
+            <button id="mm-perm-close" type="button" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <div class="p-3 rounded-2xl bg-cream border border-saffron-400/30 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-brand-900"><i class="fa-solid fa-microphone text-emerald-600 mr-1.5"></i>मायक्रोफोन परवानगी</div>
+                <div class="text-[11px] text-gray-600">व्हॉइस रूम्स व मराठी व्हॉइस टायपिंगसाठी</div>
+              </div>
+              <button id="mm-perm-mic-btn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shrink-0">परवानगी द्या</button>
+            </div>
+            <div class="p-3 rounded-2xl bg-cream border border-saffron-400/30 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-brand-900"><i class="fa-solid fa-bell text-amber-600 mr-1.5"></i>नोटिफिकेशन परवानगी</div>
+                <div class="text-[11px] text-gray-600">संदेश, पसंती व व्हॉइस रूम निमंत्रणांसाठी</div>
+              </div>
+              <button id="mm-perm-notif-btn" type="button" class="px-3 py-1.5 rounded-xl ${notifState === 'granted' ? 'bg-emerald-100 text-emerald-800' : 'bg-brand-800 hover:bg-brand-900 text-white'} font-bold text-[11px] shrink-0">${notifState === 'granted' ? 'मंजूर ✓' : 'परवानगी द्या'}</button>
+            </div>
+          </div>
+          <p class="text-[10px] text-gray-500 leading-snug"><i class="fa-solid fa-shield-halved text-emerald-700 mr-1"></i>आम्ही फक्त आवश्यक त्या २ परवानग्याच मागतो. कधीही ब्राउझर सेटिंग्जमधून बदलता येतील.</p>
+          <button id="mm-perm-done" type="button" class="w-full py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold text-xs shadow">पूर्ण झाले</button>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      const close = () => overlay.remove();
+      document.getElementById('mm-perm-close').onclick = close;
+      document.getElementById('mm-perm-done').onclick = close;
+      document.getElementById('mm-perm-mic-btn').onclick = async () => {
+        const btn = document.getElementById('mm-perm-mic-btn');
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach(t => t.stop());
+          btn.textContent = 'मंजूर ✓';
+          btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-[11px] shrink-0';
+        } catch (err) {
+          btn.textContent = 'नाकारले';
+          btn.className = 'px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 font-bold text-[11px] shrink-0';
+        }
+      };
+      document.getElementById('mm-perm-notif-btn').onclick = async () => {
+        const btn = document.getElementById('mm-perm-notif-btn');
+        if (typeof Notification === 'undefined') { btn.textContent = 'उपलब्ध नाही'; return; }
+        try {
+          const res = await Notification.requestPermission();
+          if (res === 'granted') {
+            btn.textContent = 'मंजूर ✓';
+            btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-[11px] shrink-0';
+          } else {
+            btn.textContent = 'नाकारले';
+            btn.className = 'px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 font-bold text-[11px] shrink-0';
+          }
+        } catch (err) {}
+      };
+    };
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       window._mmDeferredInstallPrompt = e;
@@ -20296,16 +20365,22 @@ Object.assign(App, {
       const bar = document.createElement('div');
       bar.id = 'mm-pwa-install-bar';
       bar.className = 'fixed bottom-16 sm:bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:max-w-xs z-50 bg-brand-900 text-white rounded-2xl shadow-2xl border border-saffron-400/50 p-3 flex items-center justify-between gap-2.5';
-      bar.innerHTML = '<div class="flex items-center gap-2.5 min-w-0"><img src="./icon.svg" alt="" class="w-9 h-9 rounded-xl shrink-0" /><div class="min-w-0"><div class="text-xs font-extrabold truncate">मराठी मिलन अ‍ॅप</div><div class="text-[10px] text-rose-100">मोबाइलवर इन्स्टॉल करा</div></div></div><div class="flex items-center gap-1.5 shrink-0"><button id="mm-pwa-install-btn" type="button" class="px-3 py-1.5 rounded-xl bg-saffron-500 text-brand-950 font-extrabold text-[11px]">Install</button><button id="mm-pwa-dismiss-btn" type="button" class="w-7 h-7 rounded-full bg-white/15 text-white text-xs"><i class="fa-solid fa-xmark"></i></button></div>';
+      bar.innerHTML = '<div class="flex items-center gap-2.5 min-w-0"><img src="./icon.svg" alt="" class="w-9 h-9 rounded-xl shrink-0" /><div class="min-w-0"><div class="text-xs font-extrabold truncate">मराठी मिलन अ‍ॅप</div><div class="text-[10px] text-rose-100">मोबाइलवर इन्स्टॉल करा</div></div></div><div class="flex items-center gap-1.5 shrink-0"><button id="mm-pwa-install-btn" type="button" class="px-3 py-1.5 rounded-xl bg-saffron-500 text-brand-950 font-extrabold text-[11px]">इन्स्टॉल करा</button><button id="mm-pwa-dismiss-btn" type="button" class="w-7 h-7 rounded-full bg-white/15 text-white text-xs"><i class="fa-solid fa-xmark"></i></button></div>';
       document.body.appendChild(bar);
       document.getElementById('mm-pwa-install-btn').onclick = async () => {
         if (!window._mmDeferredInstallPrompt) return;
         window._mmDeferredInstallPrompt.prompt();
-        await window._mmDeferredInstallPrompt.userChoice.catch(() => {});
+        const choice = await window._mmDeferredInstallPrompt.userChoice.catch(() => ({ outcome: 'dismissed' }));
         window._mmDeferredInstallPrompt = null;
         bar.remove();
+        if (choice && choice.outcome === 'accepted') {
+          setTimeout(() => window._mmShowAppPermissionsPrompt(), 500);
+        }
       };
       document.getElementById('mm-pwa-dismiss-btn').onclick = () => bar.remove();
+    });
+    window.addEventListener('appinstalled', () => {
+      setTimeout(() => window._mmShowAppPermissionsPrompt(), 600);
     });
   </script>
 </body>
