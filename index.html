@@ -3247,7 +3247,7 @@
           el.dispatchEvent(new Event('input'));
         }
         if (onDone) onDone(transcript);
-        toast((isMr() ? 'नोंदवले: ' : 'Captured: ') + transcript, 'success');
+        toast((isMr() ? 'नोंदवले:' : 'Captured: ') + transcript, 'success');
       };
       rec.onerror = (e) => {
         State.micListening = false;
@@ -4850,7 +4850,7 @@
           const session = await sb.getSession();
           if (!session?.user) {
             if (showToast) {
-              toast(isMr() ? 'कृपया आधी Admin Email + Password ने लॉगिन करा (Supabase Auth).' : 'Please sign in with your Supabase Admin Email & Password first.', 'warn');
+              toast(isMr() ? 'कृपया आधी Admin Email + पासवर्ड ने लॉगिन करा.' : 'Please sign in with your Supabase Admin Email & Password first.', 'warn');
             }
             return 0;
           }
@@ -5002,7 +5002,7 @@
         } catch (err) {
           console.warn('syncAllFromSupabase error:', err?.message || err);
           if (showToast) {
-            toast((isMr() ? 'Supabase सिंक त्रुटी: ' : 'Supabase sync failed: ') + (err?.message || 'Check login / RLS'), 'error');
+            toast((isMr() ? 'Supabase सिंक त्रुटी:' : 'Supabase sync failed: ') + (err?.message || 'Check login / RLS'), 'error');
           }
           return 0;
         }
@@ -5281,17 +5281,17 @@
               </div>
               <div class="text-[11px] text-gray-600">${esc(city)} • ${esc(u.education)}</div>
               <div class="text-[10px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
-                <i class="fa-solid fa-lock mr-1"></i>${isMr() ? 'गोपनीयता नियम: नवीन नोंदणी (Registration) केल्याशिवाय ही प्रोफाइल दिसणार नाही.' : 'Privacy rule: Full profile stays locked until the recipient completes free registration.'}
+                <i class="fa-solid fa-lock mr-1"></i>${isMr() ? 'गोपनीयता नियम: नवीन नोंदणी केल्याशिवाय ही प्रोफाइल दिसणार नाही.' : 'Privacy rule: Full profile stays locked until the recipient completes free registration.'}
               </div>
             </div>
 
             <div class="space-y-1.5 text-xs">
               <label class="font-semibold text-gray-700">${isMr() ? 'कोणासाठी शेअर करत आहात?' : 'Sharing For:'}</label>
               <select id="share-for-select" onchange="App.updateShareProfilePreview('${esc(u.id)}', this.value)" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs">
-                <option value="self">${isMr() ? 'स्वतःसाठी (For Myself)' : 'For Myself'}</option>
-                <option value="brother">${isMr() ? 'भावासाठी (For Brother)' : 'For Brother'}</option>
-                <option value="sister">${isMr() ? 'बहिणीसाठी (For Sister)' : 'For Sister'}</option>
-                <option value="relative">${isMr() ? 'नातेवाईकासाठी / मित्रासाठी (For Relative / Friend)' : 'For Relative / Friend'}</option>
+                <option value="self">${isMr() ? 'स्वतःसाठी' : 'For Myself'}</option>
+                <option value="brother">${isMr() ? 'भावासाठी' : 'For Brother'}</option>
+                <option value="sister">${isMr() ? 'बहिणीसाठी' : 'For Sister'}</option>
+                <option value="relative">${isMr() ? 'नातेवाईकासाठी / मित्रासाठी' : 'For Relative / Friend'}</option>
               </select>
             </div>
 
@@ -5434,7 +5434,7 @@
         if (role === 'user') {
           const allUsers = DBService.getUsers();
           if (!allUsers.length) {
-            toast(isMr() ? 'सध्या कोणताही युझर नोंदणीकृत नाही — कृपया आधी नोंदणी (Register) करा!' : 'No registered users yet — please register first!', 'warn');
+            toast(isMr() ? 'सध्या कोणताही युझर नोंदणीकृत नाही — कृपया आधी नोंदणी करा!' : 'No registered users yet — please register first!', 'warn');
             State.role = 'guest';
             State.view = 'register';
             this.render();
@@ -5676,10 +5676,10 @@
                 <i class="fa-solid fa-id-card"></i><span>${isMr() ? 'माझे सदस्यत्व डॅशबोर्ड' : 'Subscription Dashboard'}</span>
               </button>
               <button onclick="App.navigate('plans')" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold ${State.view === 'plans' ? 'bg-saffron-100 text-brand-900' : 'text-brand-700 hover:bg-brand-50'}">
-                <i class="fa-solid fa-crown text-saffron-600"></i><span>${isMr() ? 'सदस्यत्व प्लॅन्स (Upgrade)' : 'Subscription Plans'}</span>
+                <i class="fa-solid fa-crown text-saffron-600"></i><span>${isMr() ? 'सदस्यत्व प्लॅन्स' : 'Subscription Plans'}</span>
               </button>
               <button onclick="App.logout()" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-rose-700 hover:bg-rose-50 border border-rose-200/70 transition">
-                <i class="fa-solid fa-right-from-bracket"></i><span>${isMr() ? 'लॉगआउट (Logout)' : 'Logout'}</span>
+                <i class="fa-solid fa-right-from-bracket"></i><span>${isMr() ? 'लॉगआउट' : 'Logout'}</span>
               </button>
             </div>
           </div>
@@ -5703,8 +5703,8 @@
             { id: 'home', icon: 'fa-house', label: isMr() ? 'Home' : 'Home' },
             { id: 'matches', icon: 'fa-heart', label: isMr() ? 'Matches' : 'Matches' },
             { id: 'voicerooms', icon: 'fa-microphone-lines', label: isMr() ? 'Voice' : 'Voice' },
-            { id: 'chat', icon: 'fa-comments', label: isMr() ? 'Chat' : 'Chat' },
-            { id: 'myprofile', icon: 'fa-user', label: isMr() ? 'Profile' : 'Profile' }
+            { id: 'chat', icon: 'fa-comments', label: isMr() ? 'चॅट' : 'Chat' },
+            { id: 'myprofile', icon: 'fa-user', label: isMr() ? 'प्रोफाइल' : 'Profile' }
           ];
         } else if (State.role === 'agent') {
           items = [
@@ -5797,7 +5797,7 @@ Object.assign(App, {
             <!-- Preview Subscription Cards -->
             <section>
               <div class="flex items-center justify-between mb-3">
-                <h2 class="font-bold text-lg text-brand-900">${isMr() ? 'सदस्यत्व योजना (Subscription Plans)' : 'Subscription Plans'}</h2>
+                <h2 class="font-bold text-lg text-brand-900">${isMr() ? 'सदस्यत्व योजना' : 'Subscription Plans'}</h2>
                 <button onclick="App.navigate('plans')" class="text-xs font-semibold text-brand-700 hover:underline">${isMr() ? 'संपूर्ण तुलना पहा →' : 'Full Comparison →'}</button>
               </div>
               ${this.renderPlanCardsGrid()}
@@ -5806,7 +5806,7 @@ Object.assign(App, {
             <!-- Landing Success Stories Teaser -->
             <section class="bg-white rounded-2xl border border-saffron-500/25 p-5 shadow-sm space-y-3">
               <div class="flex items-center justify-between">
-                <h2 class="font-bold text-lg text-brand-900">💍 ${isMr() ? 'यशोगाथा (Success Stories)' : 'Success Stories'}</h2>
+                <h2 class="font-bold text-lg text-brand-900">💍 ${isMr() ? 'यशोगाथा' : 'Success Stories'}</h2>
                 <span class="text-xs font-bold text-emerald-700">${isMr() ? 'विश्वासार्ह जोड्या' : 'Verified Couples'}</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -5998,12 +5998,12 @@ Object.assign(App, {
               <div class="bg-white rounded-2xl border border-saffron-500/25 p-5 shadow-sm space-y-2">
                 <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-lg"><i class="fa-solid fa-handshake"></i></div>
                 <h2 class="font-bold text-brand-900 text-base">${isMr() ? 'मध्यस्थ सहाय्यित विवाह सेवा' : 'Madhyasth Assisted Service'}</h2>
-                <p class="text-xs text-gray-600 leading-relaxed">${isMr() ? 'जिल्हा व तालुका स्तरावरील विश्वासू मध्यस्थ (Agents) कुटुंबांची नोंदणी आणि परिचय करून देण्यास मदत करतात.' : 'Trusted district and taluka-level Agents / Madhyasths help families register and coordinate respectful introductions.'}</p>
+                <p class="text-xs text-gray-600 leading-relaxed">${isMr() ? 'जिल्हा व तालुका स्तरावरील विश्वासू मध्यस्थ कुटुंबांची नोंदणी आणि परिचय करून देण्यास मदत करतात.' : 'Trusted district and taluka-level Agents / Madhyasths help families register and coordinate respectful introductions.'}</p>
               </div>
               <div class="bg-white rounded-2xl border border-saffron-500/25 p-5 shadow-sm space-y-2">
                 <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg"><i class="fa-solid fa-microphone-lines"></i></div>
                 <h2 class="font-bold text-brand-900 text-base">${isMr() ? 'खाजगी व्हॉइस रूम्स व मराठी व्हॉइस टायपिंग' : 'Private Voice Rooms & Voice Typing'}</h2>
-                <p class="text-xs text-gray-600 leading-relaxed">${isMr() ? 'Silver, Gold व Platinum सदस्य म्युच्युअल मॅचसाठी पासवर्ड-सुरक्षित कायमस्वरूपी खाजगी रूम तयार करू शकतात.' : 'Silver, Gold & Platinum members can host permanent password-protected private voice rooms for mutual matches.'}</p>
+                <p class="text-xs text-gray-600 leading-relaxed">${isMr() ? 'सिल्व्हर, गोल्ड व प्लॅटिनम सदस्य म्युच्युअल मॅचसाठी पासवर्ड-सुरक्षित कायमस्वरूपी खाजगी रूम तयार करू शकतात.' : 'Silver, Gold & Platinum members can host permanent password-protected private voice rooms for mutual matches.'}</p>
               </div>
               <div class="bg-white rounded-2xl border border-saffron-500/25 p-5 shadow-sm space-y-2">
                 <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center text-lg"><i class="fa-solid fa-user-check"></i></div>
@@ -6094,7 +6094,7 @@ Object.assign(App, {
             </div>
 
             <form onsubmit="App.submitContactForm(event)" class="bg-white rounded-2xl border border-saffron-500/25 p-5 sm:p-6 shadow-sm space-y-4">
-              <h2 class="font-extrabold text-brand-900 text-lg">${isMr() ? 'संदेश पाठवा (Inquiry Form)' : 'Send Us a Message'}</h2>
+              <h2 class="font-extrabold text-brand-900 text-lg">${isMr() ? 'संदेश पाठवा' : 'Send Us a Message'}</h2>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
                   <label class="font-semibold text-gray-700">${isMr() ? 'तुमचे नाव *' : 'Full Name *'}</label>
@@ -6114,8 +6114,8 @@ Object.assign(App, {
                 <label class="font-semibold text-gray-700">${isMr() ? 'विषय' : 'Subject'}</label>
                 <select id="contact-subject" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white">
                   <option value="membership">${isMr() ? 'सदस्यत्व / प्लॅन माहिती' : 'Membership / Plan Help'}</option>
-                  <option value="agent">${isMr() ? 'मध्यस्थ (Agent) म्हणून जोडायचे आहे' : 'Become an Agent / Madhyasth'}</option>
-                  <option value="privacy">${isMr() ? 'गोपनीयता / डेटा विनंती (DPDP)' : 'Privacy / Data Request (DPDP)'}</option>
+                  <option value="agent">${isMr() ? 'मध्यस्थ म्हणून जोडायचे आहे' : 'Become an Agent / Madhyasth'}</option>
+                  <option value="privacy">${isMr() ? 'गोपनीयता / डेटा विनंती' : 'Privacy / Data Request (DPDP)'}</option>
                   <option value="support">${isMr() ? 'तांत्रिक सहाय्य / इतर' : 'Technical Support / Other'}</option>
                 </select>
               </div>
@@ -6174,7 +6174,7 @@ Object.assign(App, {
                 <i class="fa-solid fa-user"></i>
               </div>
               <h2 class="text-xl font-bold text-brand-900">${t('userLogin')}</h2>
-              <p class="text-xs text-gray-500">${isMr() ? 'केवळ वधू / वर (User) साठी प्रवेश' : 'Sign in for Bride / Groom (User) accounts'}</p>
+              <p class="text-xs text-gray-500">${isMr() ? 'केवळ वधू / वर साठी प्रवेश' : 'Sign in for Bride / Groom (User) accounts'}</p>
             </div>
             <form onsubmit="App.handleLoginSubmit(event)" class="space-y-3">
               <div>
@@ -6259,7 +6259,7 @@ Object.assign(App, {
             this.startSupabaseRealtimeSync();
             // Never cache plaintext passwords in localStorage when using live Supabase Auth
             localStorage.removeItem('mm_saved_login_v1');
-            toast(isMr() ? 'यशस्वीरित्या लॉगिन झाले! (Supabase Auth)' : 'Signed in securely! (Supabase Auth)', 'success');
+            toast(isMr() ? 'यशस्वीरित्या लॉगिन झाले!' : 'Signed in securely! (Supabase Auth)', 'success');
             this.render();
           }).catch((err) => {
             // Fallback for Agent-registered or locally password-updated users when exact local password matches
@@ -6290,7 +6290,7 @@ Object.assign(App, {
               this.loginAs('user', localMatch.id);
               return;
             }
-            toast((isMr() ? 'लॉगिन अयशस्वी: ' : 'Login failed: ') + (err?.message || 'Invalid credentials'), 'error');
+            toast((isMr() ? 'लॉगिन अयशस्वी:' : 'Login failed: ') + (err?.message || 'Invalid credentials'), 'error');
           });
           return;
         }
@@ -6344,7 +6344,7 @@ Object.assign(App, {
               <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <form onsubmit="App.submitForgotPasswordRequest(event)" class="space-y-3 text-xs">
-              <label class="block font-semibold">${isMr() ? 'तुमचा मोबाईल नंबर / Login ID / Email *' : 'Your Mobile / Login ID / Email *'}
+              <label class="block font-semibold">${isMr() ? 'तुमचा मोबाईल नंबर / लॉगिन ID / Email *' : 'Your Mobile / Login ID / Email *'}
                 <input name="userIdInput" required value="${esc(prefill)}" placeholder="98XXXXXXXX / name@gmail.com" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300" />
               </label>
               <label class="block font-semibold">${isMr() ? 'टीप / नाव (पर्यायी)' : 'Your Name / Note (optional)'}
@@ -6414,14 +6414,14 @@ Object.assign(App, {
                 ${isMr() ? 'अ‍ॅडमिन / मध्यस्थ पोर्टल' : 'Admin & Agent Portal'}
               </span>
               <h2 class="text-xl font-bold text-slate-900">${t('adminLogin')}</h2>
-              <p class="text-xs text-gray-500">${isMr() ? 'अधिकृत अ‍ॅडमिन आणि मध्यस्थ (Agent) साठी स्वतंत्र प्रवेश' : 'Dedicated sign-in for authorized Admin & Agent accounts'}</p>
+              <p class="text-xs text-gray-500">${isMr() ? 'अधिकृत अ‍ॅडमिन आणि मध्यस्थ साठी स्वतंत्र प्रवेश' : 'Dedicated sign-in for authorized Admin & Agent accounts'}</p>
             </div>
             <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
               <button type="button" onclick="App.switchPortalLoginRole('admin')" class="py-2 rounded-lg text-xs font-bold transition ${!isAgent ? 'bg-slate-900 text-white shadow' : 'text-slate-600 hover:text-slate-900'}">
-                <i class="fa-solid fa-user-shield mr-1"></i>${isMr() ? 'अ‍ॅडमिन (Admin)' : 'Admin'}
+                <i class="fa-solid fa-user-shield mr-1"></i>${isMr() ? 'अ‍ॅडमिन' : 'Admin'}
               </button>
               <button type="button" onclick="App.switchPortalLoginRole('agent')" class="py-2 rounded-lg text-xs font-bold transition ${isAgent ? 'bg-amber-600 text-white shadow' : 'text-slate-600 hover:text-slate-900'}">
-                <i class="fa-solid fa-handshake mr-1"></i>${isMr() ? 'मध्यस्थ (Agent)' : 'Agent'}
+                <i class="fa-solid fa-handshake mr-1"></i>${isMr() ? 'मध्यस्थ' : 'Agent'}
               </button>
             </div>
             <form onsubmit="App.handleAdminLoginSubmit(event)" class="space-y-3">
@@ -6472,7 +6472,7 @@ Object.assign(App, {
             <div class="pt-2 border-t border-gray-100 text-center">
               <button onclick="App.navigate('login')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 hover:underline">
                 <i class="fa-solid fa-arrow-left"></i>
-                ${isMr() ? 'वधू / वर (User) लॉगिन पेजवर जा' : 'Back to User Login Page'}
+                ${isMr() ? 'वधू / वर लॉगिन पेजवर जा' : 'Back to User Login Page'}
               </button>
             </div>
           </div>
@@ -6503,11 +6503,11 @@ Object.assign(App, {
           ) : null;
           const matched = matchedStaff || matchedAgent;
           if (!matched) {
-            toast(isMr() ? 'Staff / Agent Login ID किंवा मोबाईल नंबर चुकीचा आहे.' : 'Invalid Staff / Agent Login ID or mobile number.', 'error');
+            toast(isMr() ? 'Staff / Agent लॉगिन ID किंवा मोबाईल नंबर चुकीचा आहे.' : 'Invalid Staff / Agent Login ID or mobile number.', 'error');
             return;
           }
           if (matchedStaff && matchedStaff.status === 'Suspended') {
-            toast(isMr() ? 'तुमचे खाते Admin ने तात्पुरते बंद (Suspended) केले आहे.' : 'Your staff account is currently suspended.', 'error');
+            toast(isMr() ? 'तुमचे खाते Admin ने तात्पुरते बंद केले आहे.' : 'Your staff account is currently suspended.', 'error');
             return;
           }
           if (matchedStaff) {
@@ -6556,12 +6556,12 @@ Object.assign(App, {
             State.adminTab = 'overview';
             this.startAdminIdleLogout();
             localStorage.removeItem('mm_saved_admin_login_v1');
-            toast(isMr() ? 'Admin म्हणून सुरक्षित लॉगिन झाले! (Supabase Auth)' : 'Signed in as Admin! (Supabase Auth)', 'success');
+            toast(isMr() ? 'Admin म्हणून सुरक्षित लॉगिन झाले!' : 'Signed in as Admin! (Supabase Auth)', 'success');
             await this.syncAllFromSupabase(true);
             this.startSupabaseRealtimeSync();
             this.render();
           }).catch((err) => {
-            toast((isMr() ? 'Admin लॉगिन अयशस्वी: ' : 'Admin login failed: ') + (err?.message || 'Invalid credentials'), 'error');
+            toast((isMr() ? 'Admin लॉगिन अयशस्वी:' : 'Admin login failed: ') + (err?.message || 'Invalid credentials'), 'error');
           });
           return;
         }
@@ -6573,7 +6573,7 @@ Object.assign(App, {
           return;
         }
         if (!ap.password) {
-          toast(isMr() ? 'कृपया आधी Supabase Admin Email + Password ने लॉगिन करा किंवा Admin पासवर्ड सेट करा.' : 'Please sign in with your Supabase Admin Email & Password first.', 'error');
+          toast(isMr() ? 'कृपया आधी Supabase Admin Email + पासवर्ड ने लॉगिन करा किंवा Admin पासवर्ड सेट करा.' : 'Please sign in with your Supabase Admin Email & Password first.', 'error');
           return;
         }
         if (password !== ap.password) {
@@ -7326,7 +7326,7 @@ Object.assign(App, {
               toast(isMr() ? 'त्वरित नोंदणी यशस्वी व Supabase वर ऑनलाइन सेव्ह झाली!' : 'Quick registration saved online to Supabase!', 'success');
             }
           }).catch((err) => {
-            toast((isMr() ? 'Supabase सेव्ह त्रुटी: ' : 'Supabase warning: ') + (err?.message || 'Error'), 'warn');
+            toast((isMr() ? 'Supabase सेव्ह त्रुटी:' : 'Supabase warning: ') + (err?.message || 'Error'), 'warn');
           });
         }
         closeModal();
@@ -7388,7 +7388,7 @@ Object.assign(App, {
         const valid = birth.getFullYear() === yyyy && birth.getMonth() === (mm - 1) && birth.getDate() === dd && yyyy >= 1940;
         if (!valid) {
           if (ageEl) ageEl.value = '';
-          if (msgEl) { msgEl.className = 'text-[10px] mt-0.5 text-rose-600 font-bold'; msgEl.textContent = isMr() ? 'अवैध तारीख (DD-MM-YYYY)' : 'Invalid date (DD-MM-YYYY)'; }
+          if (msgEl) { msgEl.className = 'text-[10px] mt-0.5 text-rose-600 font-bold'; msgEl.textContent = isMr() ? 'अवैध तारीख' : 'Invalid date (DD-MM-YYYY)'; }
           return { ok: false, age: 0, dobISO: '' };
         }
         const today = new Date();
@@ -7415,7 +7415,7 @@ Object.assign(App, {
         const maritalStatus = (document.getElementById('reg-marital')?.value || 'never_married');
         const dobCheck = this.calcRegAgeFromDob(document.getElementById('reg-dob'));
         if (!dobCheck.ok) {
-          toast(isMr() ? 'कृपया वैध जन्म तारीख (DD-MM-YYYY) टाका (वय किमान १८ वर्षे).' : 'Please enter a valid Date of Birth (DD-MM-YYYY), minimum age 18.', 'error');
+          toast(isMr() ? 'कृपया वैध जन्म तारीख टाका (वय किमान १८ वर्षे).' : 'Please enter a valid Date of Birth (DD-MM-YYYY), minimum age 18.', 'error');
           return;
         }
         const age = dobCheck.age;
@@ -7597,7 +7597,7 @@ Object.assign(App, {
               toast(isMr() ? 'हा ईमेल/मोबाईल आधीच नोंदणीकृत आहे! कृपया लॉगिन करा.' : 'This email/mobile is already registered! Please log in.', 'error');
             } else {
               console.warn('Supabase signup sync skipped:', err?.message || err);
-              toast((isMr() ? 'Supabase सेव्ह त्रुटी: ' : 'Supabase save warning: ') + (err?.message || 'Check Email Confirmation setting'), 'warn');
+              toast((isMr() ? 'Supabase सेव्ह त्रुटी:' : 'Supabase save warning: ') + (err?.message || 'Check Email Confirmation setting'), 'warn');
             }
           });
         } else if (regEPinCode && !localEPinOk) {
@@ -7692,7 +7692,7 @@ Object.assign(App, {
                 <div>
                   <div class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-brand-800">
                     <i class="fa-solid fa-envelope-open-text text-saffron-600"></i>
-                    ${isMr() ? 'अधिकृत स्वागत पत्र (Welcome Letter)' : 'Official Welcome Letter'}
+                    ${isMr() ? 'अधिकृत स्वागत पत्र' : 'Official Welcome Letter'}
                   </div>
                   <h3 class="text-xl font-extrabold text-brand-900 mt-0.5">${t('appName')}</h3>
                   <div class="text-[11px] text-gray-500">${esc(pc.companyName)} • ${today}</div>
@@ -7711,7 +7711,7 @@ Object.assign(App, {
 
               <div class="rounded-xl bg-white border-2 border-dashed border-brand-300 p-3.5 space-y-2 text-xs">
                 <div class="font-bold text-brand-900 text-center uppercase tracking-wider text-[10px]">
-                  ${isMr() ? 'तुमचे लॉगिन तपशील (Login Details)' : 'Your Login Details'}
+                  ${isMr() ? 'तुमचे लॉगिन तपशील' : 'Your Login Details'}
                 </div>
                 <div class="flex items-center justify-between gap-2 bg-rose-50/70 rounded-lg px-3 py-2">
                   <span>${isMr() ? 'User ID (मोबाईल):' : 'User ID (Mobile):'} <b class="font-mono text-brand-900 text-sm">${esc(loginId)}</b></span>
@@ -7719,7 +7719,7 @@ Object.assign(App, {
                 </div>
                 <div class="flex items-center justify-between gap-2 bg-emerald-50/70 rounded-lg px-3 py-2">
                   <span>${isMr() ? 'Password:' : 'Password:'} <b class="font-mono text-emerald-800 text-sm">${esc(loginPassword)}</b></span>
-                  <button type="button" onclick="navigator.clipboard?.writeText('${esc(loginPassword)}'); toast('${isMr() ? 'Password कॉपी झाला!' : 'Password copied!'}','success');" class="no-print text-[10px] font-bold text-emerald-800 underline">Copy</button>
+                  <button type="button" onclick="navigator.clipboard?.writeText('${esc(loginPassword)}'); toast('${isMr() ? 'पासवर्ड कॉपी झाला!' : 'Password copied!'}','success');" class="no-print text-[10px] font-bold text-emerald-800 underline">Copy</button>
                 </div>
                 ${extra.invoiceId ? `<div class="text-[11px] text-center text-gray-600">${isMr() ? `पावती क्र.: <b>${esc(extra.invoiceId)}</b>` : `Invoice: <b>${esc(extra.invoiceId)}</b>`}${extra.commission > 0 ? ` • ${isMr() ? `कमिशन: <b>${formatINR(extra.commission)}</b>` : `Commission: <b>${formatINR(extra.commission)}</b>`}` : ''}</div>` : ''}
               </div>
@@ -7735,7 +7735,7 @@ Object.assign(App, {
               <p class="text-[10px] text-gray-500">
                 <i class="fa-solid fa-shield-halved text-brand-700 mr-1"></i>
                 ${isMr()
-                  ? 'गोपनीयता हमी: तुमचा फोन नंबर, ईमेल व पत्ता परस्पर संमतीशिवाय किंवा अ‍ॅडमिन मंजुरीशिवाय कोणासही दाखवला जात नाही (DPDP Act 2023).'
+                  ? 'गोपनीयता हमी: तुमचा फोन नंबर, ईमेल व पत्ता परस्पर संमतीशिवाय किंवा अ‍ॅडमिन मंजुरीशिवाय कोणासही दाखवला जात नाही.'
                   : 'Privacy Note: Your phone number, email & address remain locked until mutual consent or Admin approval (DPDP Act 2023).'}
               </p>
             </div>
@@ -7930,7 +7930,7 @@ Object.assign(App, {
               <form onsubmit="App.userRedeemEPin(event)" autocomplete="off" class="bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 text-white rounded-2xl border border-saffron-400/50 p-4 sm:p-5 shadow-md space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 class="font-extrabold text-sm sm:text-base flex items-center gap-2"><i class="fa-solid fa-key text-saffron-400"></i>${isMr() ? 'ई-पिन (E-Pin) वापरून प्लॅन सक्रिय करा' : 'Activate Plan with E-Pin'}</h2>
+                    <h2 class="font-extrabold text-sm sm:text-base flex items-center gap-2"><i class="fa-solid fa-key text-saffron-400"></i>${isMr() ? 'ई-पिन वापरून प्लॅन सक्रिय करा' : 'Activate Plan with E-Pin'}</h2>
                     <p class="text-[11px] text-rose-100">${isMr() ? 'Admin, DM, Agent किंवा Host कडून मिळालेला ई-पिन कोड येथे टाका — तुमचा प्लॅन लगेच अपग्रेड होईल!' : 'Enter the E-Pin received from Admin, DM, Agent, or Host to activate your paid plan instantly.'}</p>
                   </div>
                 </div>
@@ -8026,7 +8026,7 @@ Object.assign(App, {
             </div>
 
             <div class="bg-rose-50/70 border border-rose-100 rounded-xl p-3.5">
-              <div class="text-xs text-gray-500">${itemType === 'plan' ? (isMr() ? 'सदस्यत्व प्लॅन' : 'Subscription Plan') : (isMr() ? 'अतिरिक्त सेवा (Add-on)' : 'Add-on Service')}</div>
+              <div class="text-xs text-gray-500">${itemType === 'plan' ? (isMr() ? 'सदस्यत्व प्लॅन' : 'Subscription Plan') : (isMr() ? 'अतिरिक्त सेवा' : 'Add-on Service')}</div>
               <div class="font-bold text-brand-900 text-base">${esc(itemName)}</div>
               <div class="text-xl font-extrabold text-brand-800 mt-1">${formatINR(item.price)}</div>
             </div>
@@ -8232,7 +8232,7 @@ Object.assign(App, {
         DBService.logActivity(`Subscription upgraded: ${user.name} -> ${item.nameEn} (${invId})${sbSynced ? ' [Supabase synced]' : ''}`);
         closeModal();
         if (sbWarnMsg) {
-          toast((isMr() ? 'प्लॅन लोकल सेव्ह झाला, पण Supabase सिंक अयशस्वी: ' : 'Plan saved locally, Supabase sync failed: ') + sbWarnMsg, 'warn');
+          toast((isMr() ? 'प्लॅन लोकल सेव्ह झाला, पण Supabase सिंक अयशस्वी:' : 'Plan saved locally, Supabase sync failed: ') + sbWarnMsg, 'warn');
         } else {
           toast(
             isMr() ? '✔ पेमेंट यशस्वी! तुमची योजना सक्रिय व अपडेट झाली आहे.' : '✔ Payment successful! Your subscription is active and updated.',
@@ -8291,7 +8291,7 @@ Object.assign(App, {
                 <div class="flex items-start gap-3">
                   <div class="w-10 h-10 rounded-xl bg-amber-200 text-amber-900 flex items-center justify-center shrink-0"><i class="fa-solid fa-bell text-lg"></i></div>
                   <div>
-                    <div class="font-bold text-amber-950 text-sm">${isMr() ? 'नूतनीकरण स्मरणपत्र (Renewal Reminder)' : 'Renewal Reminder'}</div>
+                    <div class="font-bold text-amber-950 text-sm">${isMr() ? 'नूतनीकरण स्मरणपत्र' : 'Renewal Reminder'}</div>
                     <div class="text-xs text-amber-900">${isMr() ? `तुमचा ${plan.nameMr} प्लॅन ${daysLeft <= 0 ? 'संपला आहे' : `${daysLeft} दिवसांत संपणार आहे`}. खंड न पडण्यासाठी आत्ताच नूतनीकरण करा.` : `Your ${plan.nameEn} plan ${daysLeft <= 0 ? 'has expired' : `expires in ${daysLeft} days`}. Renew now to keep your benefits uninterrupted.`}</div>
                   </div>
                 </div>
@@ -8628,7 +8628,7 @@ Object.assign(App, {
         const me = DBService.getUser(State.currentUserId);
         if (!me) return;
         if (me.goldTrialClaimed) {
-          toast(isMr() ? 'तुम्ही २४ तासांचा Free Gold Trial आधीच वापरला आहे. MILAN10 कूपन वापरा!' : 'You already used your 24h Free Gold Trial. Use coupon MILAN10!', 'info');
+          toast(isMr() ? 'तुम्ही २४ तासांचा मोफत गोल्ड Trial आधीच वापरला आहे. MILAN10 कूपन वापरा!' : 'You already used your 24h Free Gold Trial. Use coupon MILAN10!', 'info');
           this.navigate('plans');
           return;
         }
@@ -8653,7 +8653,7 @@ Object.assign(App, {
           messageEn: 'Gold benefits are unlocked for 24 hours. Use coupon MILAN10 for 10% off later.',
           channels: { inApp: 'delivered', email: 'sent (demo)', push: 'delivered (push)' }
         });
-        toast(isMr() ? '🎉 २४ तासांचा Free Gold Trial सुरू झाला! (कूपन: MILAN10)' : '🎉 24h Free Gold Trial activated! (Coupon: MILAN10)', 'success');
+        toast(isMr() ? '🎉 २४ तासांचा मोफत गोल्ड Trial सुरू झाला! (कूपन: MILAN10)' : '🎉 24h Free Gold Trial activated! (Coupon: MILAN10)', 'success');
         this.render();
       },
       _getMidnightCountdown() {
@@ -8804,7 +8804,7 @@ Object.assign(App, {
                       <div class="text-[10px] font-bold text-rose-700">${isMr() ? 'ऑफर कूपन: MILAN10 (10% सूट)' : 'Offer Coupon: MILAN10 (10% OFF)'}</div>
                     </div>
                     <button type="button" onclick="App.navigate('plans')" class="w-full py-2 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold shadow">
-                      <i class="fa-solid fa-crown text-saffron-400 mr-1"></i>${me.planId === 'free' ? (isMr() ? 'Silver/Gold अपग्रेड करा' : 'Upgrade to Silver/Gold') : (isMr() ? 'प्लॅन्स पहा' : 'View Plans')}
+                      <i class="fa-solid fa-crown text-saffron-400 mr-1"></i>${me.planId === 'free' ? (isMr() ? 'सिल्व्हर/गोल्ड अपग्रेड करा' : 'Upgrade to Silver/Gold') : (isMr() ? 'प्लॅन्स पहा' : 'View Plans')}
                     </button>
                   </div>
 
@@ -8828,7 +8828,7 @@ Object.assign(App, {
                   <div class="text-[10px] font-extrabold uppercase tracking-wider bg-white/40 inline-block px-2 py-0.5 rounded-full">
                     🎉 ${isMr() ? 'विकेंड / सण विशेष ऑफर' : 'Weekend / Festival Special'}
                   </div>
-                  <div class="font-extrabold text-sm sm:text-base">${isMr() ? '२४ तासांचा Free Gold Trial + MILAN10 कूपन!' : '24-Hour Free Gold Trial + MILAN10 Coupon!'}</div>
+                  <div class="font-extrabold text-sm sm:text-base">${isMr() ? '२४ तासांचा मोफत गोल्ड Trial + MILAN10 कूपन!' : '24-Hour Free Gold Trial + MILAN10 Coupon!'}</div>
                   <p class="text-[11px] font-medium">${isMr() ? 'खाजगी व्हॉइस रूम, Who Liked Me व अमर्यादित संवाद आजच मोफत अनुभवा.' : 'Unlock Private Voice Rooms, Who Liked Me & unlimited chat free for 24 hours.'}</p>
                 </div>
                 <button type="button" onclick="App.activateGoldTrial24h()" class="px-4 py-2.5 rounded-xl bg-brand-900 hover:bg-brand-800 text-white text-xs font-extrabold shadow shrink-0">
@@ -8881,7 +8881,7 @@ Object.assign(App, {
                 <p class="text-xs text-gray-600">
                   ${completion.missing.length === 0
                     ? (isMr() ? 'उत्कृष्ट! तुमची प्रोफाइल १००% पूर्ण व विश्वासार्ह आहे.' : 'Great! Your profile is 100% complete and verified.')
-                    : (isMr() ? 'अपूर्ण तपशील: ' : 'Pending: ') + completion.missing.map(m => esc(isMr() ? m.labelMr : m.labelEn)).join(', ')}
+                    : (isMr() ? 'अपूर्ण तपशील:' : 'Pending: ') + completion.missing.map(m => esc(isMr() ? m.labelMr : m.labelEn)).join(', ')}
                 </p>
               </div>
               <button onclick="App.navigate('myprofile')" class="w-full sm:w-auto shrink-0 px-4 py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold">
@@ -8929,7 +8929,7 @@ Object.assign(App, {
               <!-- Public Voice Rooms (Live Count — Direct Yo Room Join) -->
               <section class="bg-white rounded-2xl border border-saffron-500/25 p-4 shadow-sm space-y-3">
                 <div class="flex items-center justify-between">
-                  <h2 class="font-bold text-brand-900 text-sm">🎙️ ${isMr() ? 'सार्वजनिक व्हॉइस रूम्स (Public Live Rooms)' : 'Public Voice Rooms (Live)'}</h2>
+                  <h2 class="font-bold text-brand-900 text-sm">🎙️ ${isMr() ? 'सार्वजनिक व्हॉइस रूम्स' : 'Public Voice Rooms (Live)'}</h2>
                   <button onclick="App.navigate('voicerooms')" class="text-[11px] font-bold text-brand-700 hover:underline">${isMr() ? 'सर्व रूम्स →' : 'All Rooms →'}</button>
                 </div>
                 <div class="space-y-2.5">
@@ -8984,7 +8984,7 @@ Object.assign(App, {
                               <span class="font-bold text-xs text-brand-900 truncate">${esc(partner ? (isMr() ? partner.name : partner.nameEn) : (isMr() ? 'सदस्य' : 'Member'))}</span>
                               <span class="text-[10px] text-gray-500 shrink-0">${esc(m.time || '')}</span>
                             </div>
-                            <p class="text-xs text-gray-600 truncate">${isSentByMe ? (isMr() ? 'तुम्ही: ' : 'You: ') : ''}${esc(m.text || '')}</p>
+                            <p class="text-xs text-gray-600 truncate">${isSentByMe ? (isMr() ? 'तुम्ही:' : 'You: ') : ''}${esc(m.text || '')}</p>
                           </div>
                         </button>
                       `;
@@ -9020,8 +9020,8 @@ Object.assign(App, {
             <!-- 8. Marathi Marriage Tips & Ready-made Icebreakers -->
             <section class="bg-gradient-to-br from-rose-50 via-cream to-amber-50 rounded-2xl border border-saffron-500/25 p-4 sm:p-5 shadow-sm space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="font-bold text-brand-900 text-sm">💡 ${isMr() ? 'मराठी विवाह टिप्स व रेडीमेड संदेश (Icebreakers)' : 'Marriage Tips & Ready Icebreakers'}</h2>
-                <button type="button" onclick="App.navigate('plans')" class="text-[11px] font-bold text-brand-700 underline">${isMr() ? 'Silver/Gold ऑफर पहा →' : 'See Upgrade Offers →'}</button>
+                <h2 class="font-bold text-brand-900 text-sm">💡 ${isMr() ? 'मराठी विवाह टिप्स व रेडीमेड संदेश' : 'Marriage Tips & Ready Icebreakers'}</h2>
+                <button type="button" onclick="App.navigate('plans')" class="text-[11px] font-bold text-brand-700 underline">${isMr() ? 'सिल्व्हर/गोल्ड ऑफर पहा →' : 'See Upgrade Offers →'}</button>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div class="bg-white rounded-xl border border-rose-100 p-3 space-y-1">
@@ -9077,9 +9077,9 @@ Object.assign(App, {
         const msF = State.smStatusFilter || '';
         const genF = State.smGenderFilter || '';
         const statusLabels = {
-          divorced: isMr() ? 'घटस्फोटित (Divorced)' : 'Divorced',
-          widowed: isMr() ? 'विधुर / विधवा (Widowed)' : 'Widowed',
-          separated: isMr() ? 'विभक्त (Separated)' : 'Separated'
+          divorced: isMr() ? 'घटस्फोटित' : 'Divorced',
+          widowed: isMr() ? 'विधुर / विधवा' : 'Widowed',
+          separated: isMr() ? 'विभक्त' : 'Separated'
         };
         const profiles = DBService.getUsers().filter(u =>
           this._isCrossGender(u, me) &&
@@ -9108,13 +9108,13 @@ Object.assign(App, {
                 ${['', 'divorced', 'widowed', 'separated'].map(st => `
                   <button onclick="State.smStatusFilter='${st}'; App.render();"
                     class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${msF === st ? 'bg-brand-800 text-white' : 'bg-cream border border-saffron-500/25 text-brand-900'}">
-                    ${st ? esc(statusLabels[st]) : (isMr() ? 'सर्व (All)' : 'All')}
+                    ${st ? esc(statusLabels[st]) : (isMr() ? 'सर्व' : 'All')}
                   </button>`).join('')}
               </div>
               <select onchange="State.smGenderFilter=this.value; App.render();" class="px-3 py-1.5 rounded-xl border bg-white text-xs font-semibold">
                 <option value="">${isMr() ? 'वर आणि वधू' : 'All Genders'}</option>
-                <option value="female" ${genF === 'female' ? 'selected' : ''}>${isMr() ? 'वधू (Bride)' : 'Bride (Female)'}</option>
-                <option value="male" ${genF === 'male' ? 'selected' : ''}>${isMr() ? 'वर (Groom)' : 'Groom (Male)'}</option>
+                <option value="female" ${genF === 'female' ? 'selected' : ''}>${isMr() ? 'वधू' : 'Bride (Female)'}</option>
+                <option value="male" ${genF === 'male' ? 'selected' : ''}>${isMr() ? 'वर' : 'Groom (Male)'}</option>
               </select>
             </div>
 
@@ -9426,10 +9426,10 @@ Object.assign(App, {
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h1 class="text-2xl font-extrabold text-brand-900">🎙️ ${isMr() ? 'व्हॉइस रूम्स — थेट संवाद' : 'Voice Rooms — Live Conversations'}</h1>
-                <p class="text-xs text-gray-600">${isMr() ? 'सार्वजनिक समुदाय रूम्स आणि Silver / Gold / Platinum साठी कायमस्वरूपी खाजगी पासवर्ड रूम.' : 'Community rooms and permanent password-protected Private Rooms for Silver / Gold / Platinum.'}</p>
+                <p class="text-xs text-gray-600">${isMr() ? 'सार्वजनिक समुदाय रूम्स आणि सिल्व्हर / गोल्ड / प्लॅटिनम साठी कायमस्वरूपी खाजगी पासवर्ड रूम.' : 'Community rooms and permanent password-protected Private Rooms for Silver / Gold / Platinum.'}</p>
               </div>
               <span class="px-3 py-1 rounded-full text-xs font-bold ${canSpeak ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-700'}">
-                ${canSpeak ? (isMr() ? 'बोलण्याची परवानगी सक्रिय' : 'Speak Access Active') : (isMr() ? 'फक्त ऐकणे (Free)' : 'Listen Only (Free)')}
+                ${canSpeak ? (isMr() ? 'बोलण्याची परवानगी सक्रिय' : 'Speak Access Active') : (isMr() ? 'फक्त ऐकणे' : 'Listen Only (Free)')}
               </span>
             </div>
 
@@ -9437,7 +9437,7 @@ Object.assign(App, {
             <section class="bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 text-white rounded-3xl p-5 shadow-lg border border-saffron-500/40 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 class="font-extrabold text-base flex items-center gap-2"><i class="fa-solid fa-lock text-saffron-400"></i>${isMr() ? 'कायमस्वरूपी खाजगी व्हॉइस रूम (Silver / Gold / Platinum)' : 'Permanent Private Voice Room (Silver / Gold / Platinum)'}</h2>
+                  <h2 class="font-extrabold text-base flex items-center gap-2"><i class="fa-solid fa-lock text-saffron-400"></i>${isMr() ? 'कायमस्वरूपी खाजगी व्हॉइस रूम' : 'Permanent Private Voice Room (Silver / Gold / Platinum)'}</h2>
                   <p class="text-xs text-rose-100">${isMr() ? 'म्युच्युअल मॅच प्रोफाइलला निमंत्रण पाठवा. निमंत्रण स्वीकारल्यावर किंवा रूम पासवर्ड टाकल्यावरच प्रवेश मिळेल.' : 'Invite Mutual Match profiles. Entry is allowed after accepting the invite OR entering the room password.'}</p>
                 </div>
                 <span class="px-2.5 py-1 rounded-full bg-saffron-500 text-brand-950 text-[10px] font-extrabold">PERMANENT • LOCKED</span>
@@ -9448,7 +9448,7 @@ Object.assign(App, {
                 if (!canCreatePrivate) {
                   return `<div class="bg-white/10 border border-white/20 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="text-xs space-y-1">
-                      <div class="font-extrabold text-saffron-300"><i class="fa-solid fa-crown mr-1"></i>${isMr() ? 'फक्त Silver, Gold आणि Platinum सदस्यांसाठी' : 'Exclusive to Silver, Gold & Platinum Members'}</div>
+                      <div class="font-extrabold text-saffron-300"><i class="fa-solid fa-crown mr-1"></i>${isMr() ? 'फक्त सिल्व्हर, गोल्ड आणि प्लॅटिनम सदस्यांसाठी' : 'Exclusive to Silver, Gold & Platinum Members'}</div>
                       <p class="text-rose-100">${isMr() ? 'कायमस्वरूपी खाजगी पासवर्ड रूम तयार करण्यासाठी आणि म्युच्युअल मॅचला निमंत्रित करण्यासाठी प्लॅन अपग्रेड करा.' : 'Upgrade your plan to create a permanent password-protected private room and invite mutual matches.'}</p>
                     </div>
                     <button type="button" onclick="App.navigate('plans')" class="px-4 py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-xs shrink-0">${t('upgrade')}</button>
@@ -9472,7 +9472,7 @@ Object.assign(App, {
                       ${isMr() ? 'फक्त रूमचे नाव आणि पासवर्ड टाकून तुमची खाजगी रूम तयार करा.' : 'Create your private room in seconds with just a name and password.'}
                     </div>
                     <button type="button" onclick="App.openCreatePrivateRoomModal()" class="py-2.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-md shrink-0">
-                      <i class="fa-solid fa-plus mr-1.5"></i>${isMr() ? 'रूम तयार करा (Create Room)' : 'Create Room'}
+                      <i class="fa-solid fa-plus mr-1.5"></i>${isMr() ? 'रूम तयार करा' : 'Create Room'}
                     </button>
                   </div>`;
               })()}
@@ -9503,7 +9503,7 @@ Object.assign(App, {
                           <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
                               <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold ${isHost ? 'bg-emerald-500/30 text-emerald-200' : 'bg-saffron-500 text-brand-950'}">${isHost ? (isMr() ? '👑 माझी रूम (Owner)' : '👑 Owner Room') : (isMr() ? '📩 निमंत्रित रूम' : '📩 Invited Room')}</span>
+                                <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold ${isHost ? 'bg-emerald-500/30 text-emerald-200' : 'bg-saffron-500 text-brand-950'}">${isHost ? (isMr() ? '👑 माझी रूम' : '👑 Owner Room') : (isMr() ? '📩 निमंत्रित रूम' : '📩 Invited Room')}</span>
                                 ${!isHost && myStatus !== 'accepted' && expTs > 0 ? `<span data-invite-countdown="${pr.id}" data-exp-ts="${expTs}" class="px-1.5 py-0.5 rounded bg-rose-600/80 text-white text-[9px] font-mono font-bold">⏱️ ${leftSec}s</span>` : ''}
                                 <span class="font-bold text-xs truncate">${esc(pr.title)}</span>
                                 <span class="px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 text-[9px] font-bold"><i class="fa-solid fa-crown mr-0.5 text-saffron-300"></i>${esc(String(((() => { const o = DBService.getUser(pr.hostId); return o ? (isMr() ? o.name : o.nameEn) : ''; })()) || '').trim().split(/\s+/)[0] || (isMr() ? 'होस्ट' : 'Owner'))}</span>
@@ -9594,7 +9594,7 @@ Object.assign(App, {
             `}
             <p class="text-xs text-gray-500 bg-white border border-saffron-500/20 rounded-xl p-3">
               <i class="fa-solid fa-shield-halved text-brand-700 mr-1"></i>
-              ${isMr() ? 'मायक्रोफोन केवळ तुमच्या स्पष्ट परवानगीनंतरच वापरला जातो. ' : 'Microphone is only accessed with your explicit permission. '}
+              ${isMr() ? 'मायक्रोफोन केवळ तुमच्या स्पष्ट परवानगीनंतरच वापरला जातो.' : 'Microphone is only accessed with your explicit permission. '}
               <button onclick="App.openPrivacy()" class="text-brand-700 font-bold underline">${t('privacy')}</button>
             </p>
           </div>
@@ -9603,7 +9603,7 @@ Object.assign(App, {
       openCreatePrivateRoomModal() {
         const me = DBService.getUser(State.currentUserId);
         if (!['silver', 'gold', 'platinum'].includes(me?.planId || 'free')) {
-          toast(isMr() ? 'खाजगी रूम फक्त Silver, Gold आणि Platinum साठी उपलब्ध आहे.' : 'Private rooms are only for Silver, Gold & Platinum plans.', 'error');
+          toast(isMr() ? 'खाजगी रूम फक्त सिल्व्हर, गोल्ड आणि प्लॅटिनम साठी उपलब्ध आहे.' : 'Private rooms are only for Silver, Gold & Platinum plans.', 'error');
           this.navigate('plans');
           return;
         }
@@ -9617,13 +9617,13 @@ Object.assign(App, {
             </div>
             <form onsubmit="App.createPrivateRoom(event)" autocomplete="off" class="space-y-3 text-xs">
               <div>
-                <label class="block font-bold text-gray-700 mb-1">${isMr() ? 'रूमचे नाव (Room Name)' : 'Room Name'}</label>
+                <label class="block font-bold text-gray-700 mb-1">${isMr() ? 'रूमचे नाव' : 'Room Name'}</label>
                 <input name="title" type="text" required autocomplete="off"
                   placeholder="${isMr() ? 'उदा. माझा खाजगी रूम' : 'e.g. My Private Room'}"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
               </div>
               <div>
-                <label class="block font-bold text-gray-700 mb-1">${isMr() ? 'रूम पासवर्ड (Password)' : 'Room Password'}</label>
+                <label class="block font-bold text-gray-700 mb-1">${isMr() ? 'रूम पासवर्ड' : 'Room Password'}</label>
                 <input name="password" type="text" required autocomplete="off"
                   placeholder="${isMr() ? 'उदा. 4821' : 'e.g. 4821'}"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 font-mono font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -9633,7 +9633,7 @@ Object.assign(App, {
                   ${isMr() ? 'रद्द करा' : 'Cancel'}
                 </button>
                 <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow">
-                  <i class="fa-solid fa-check mr-1"></i>${isMr() ? 'Done (तयार करा)' : 'Done'}
+                  <i class="fa-solid fa-check mr-1"></i>${isMr() ? 'पूर्ण (तयार करा)' : 'Done'}
                 </button>
               </div>
             </form>
@@ -9644,7 +9644,7 @@ Object.assign(App, {
         e.preventDefault();
         const me = DBService.getUser(State.currentUserId);
         if (!['silver', 'gold', 'platinum'].includes(me?.planId || 'free')) {
-          toast(isMr() ? 'कायमस्वरूपी खाजगी रूम फक्त Silver, Gold आणि Platinum साठी उपलब्ध आहे.' : 'Permanent private rooms are only for Silver, Gold & Platinum plans.', 'error');
+          toast(isMr() ? 'कायमस्वरूपी खाजगी रूम फक्त सिल्व्हर, गोल्ड आणि प्लॅटिनम साठी उपलब्ध आहे.' : 'Permanent private rooms are only for Silver, Gold & Platinum plans.', 'error');
           this.navigate('plans');
           return;
         }
@@ -9739,9 +9739,9 @@ Object.assign(App, {
           .filter(u => u.id !== me.id && crossGenderCheck(u))
           .sort((a, b) => Number(isMutual(b)) - Number(isMutual(a)));
         const genderListLabel = me?.gender === 'male'
-          ? (isMr() ? 'वधू यादी (Female Profiles)' : 'Bride List (Female)')
+          ? (isMr() ? 'वधू यादी' : 'Bride List (Female)')
           : me?.gender === 'female'
-            ? (isMr() ? 'वर यादी (Male Profiles)' : 'Groom List (Male)')
+            ? (isMr() ? 'वर यादी' : 'Groom List (Male)')
             : (isMr() ? 'क्रॉस-जेंडर सदस्य यादी' : 'Cross-Gender Members');
         const invitedIds = Array.isArray(pr.invitedIds) ? pr.invitedIds : (pr.invitedId ? [pr.invitedId] : []);
         const statusMap = pr.inviteStatus || {};
@@ -10227,7 +10227,7 @@ Object.assign(App, {
         const welcomeMsg = {
           from: 'system',
           text: isMr()
-            ? 'रूममध्ये स्वागत आहे! येथील चॅट तात्पुरते (Temporary) आहे — बाहेर पडल्यावर जुने संदेश दिसणार नाहीत. फोन नंबर लॉकच राहतो.'
+            ? 'रूममध्ये स्वागत आहे! येथील चॅट तात्पुरते आहे — बाहेर पडल्यावर जुने संदेश दिसणार नाहीत. फोन नंबर लॉकच राहतो.'
             : 'Welcome to the room! Chat here is temporary — old messages clear when you leave. Contacts stay locked.'
         };
         const msgs = [welcomeMsg, ...tempMsgs];
@@ -10251,7 +10251,7 @@ Object.assign(App, {
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-8 h-8 rounded-full ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद (Mute) करा' : 'Mute Room')}"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
+                <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-8 h-8 rounded-full ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद करा' : 'Mute Room')}"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
                 ${isHost ? `<button type="button" onclick="App.openEditPrivateRoomModal('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300" title="${isMr() ? 'रूम बदला' : 'Edit Room'}"><i class="fa-solid fa-pen-to-square text-xs"></i></button>` : ''}
                 ${isHost ? `<button type="button" onclick="App.confirmDeletePrivateRoom('${pr.id}')" class="w-8 h-8 rounded-full bg-rose-700/80 hover:bg-rose-700 text-white" title="${isMr() ? 'रूम हटवा' : 'Delete Room'}"><i class="fa-solid fa-trash text-xs"></i></button>` : ''}
                 <button onclick="App.exitPrivateRoom('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 shrink-0" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}"><i class="fa-solid fa-chevron-down text-xs"></i></button>
@@ -10282,7 +10282,7 @@ Object.assign(App, {
                   ${seat1Occupied ? `<span data-voice-bars="${esc(seat1User.id)}" class="inline-flex items-end gap-0.5 h-4" aria-hidden="true"><span class="w-1 bg-emerald-400 rounded-full transition-all duration-100" style="height:3px;opacity:0.35"></span><span class="w-1 bg-emerald-400 rounded-full transition-all duration-100" style="height:3px;opacity:0.35"></span><span class="w-1 bg-emerald-400 rounded-full transition-all duration-100" style="height:3px;opacity:0.35"></span></span>` : ''}
                 </div>
                 <div ${seat1Occupied ? `data-voice-status="${esc(seat1User.id)}"` : ''} class="text-[10px] px-2.5 py-0.5 rounded-full ${seat1Occupied ? (seat1Muted ? 'bg-rose-500/20 text-rose-200 border border-rose-400/30' : 'bg-white/10 text-gray-300') : 'bg-saffron-500/20 text-saffron-200 border border-saffron-400/40'} font-semibold">
-                  ${seat1Occupied ? (seat1Muted ? (isMr() ? 'माइक बंद' : 'Muted') : (isMr() ? 'शांत (आवाज नाही)' : 'Quiet (No sound)')) : (isMr() ? 'सीटवर बसा (Tap)' : 'Tap to Take Seat')}
+                  ${seat1Occupied ? (seat1Muted ? (isMr() ? 'माइक बंद' : 'Muted') : (isMr() ? 'शांत (आवाज नाही)' : 'Quiet (No sound)')) : (isMr() ? 'सीटवर बसा' : 'Tap to Take Seat')}
                 </div>
               </div>
 
@@ -10314,7 +10314,7 @@ Object.assign(App, {
                   ${seat2Occupied ? `<span data-voice-bars="${esc(seat2User.id)}" class="inline-flex items-end gap-0.5 h-4" aria-hidden="true"><span class="w-1 bg-emerald-400 rounded-full transition-all duration-100" style="height:3px;opacity:0.35"></span><span class="w-1 bg-emerald-400 rounded-full transition-all duration-100" style="height:3px;opacity:0.35"></span><span class="w-1 bg-emerald-400 rounded-full transition-all duration-100" style="height:3px;opacity:0.35"></span></span>` : ''}
                 </div>
                 <div ${seat2Occupied ? `data-voice-status="${esc(seat2User.id)}"` : ''} class="text-[10px] px-2.5 py-0.5 rounded-full ${seat2Occupied ? (seat2Muted ? 'bg-rose-500/20 text-rose-200 border border-rose-400/30' : 'bg-white/10 text-gray-300') : 'bg-saffron-500/20 text-saffron-200 border border-saffron-400/40'} font-semibold">
-                  ${seat2Occupied ? (seat2Muted ? (isMr() ? 'माइक बंद' : 'Muted') : (isMr() ? 'शांत (आवाज नाही)' : 'Quiet (No sound)')) : (isMr() ? 'सीटवर बसा (Tap)' : 'Tap to Take Seat')}
+                  ${seat2Occupied ? (seat2Muted ? (isMr() ? 'माइक बंद' : 'Muted') : (isMr() ? 'शांत (आवाज नाही)' : 'Quiet (No sound)')) : (isMr() ? 'सीटवर बसा' : 'Tap to Take Seat')}
                 </div>
               </div>
             </div>
@@ -10349,7 +10349,7 @@ Object.assign(App, {
                   </button>`
                 : `<button onclick="App.takePrivateRoomSeat('${pr.id}', ${!seat1Occupied ? 1 : 2})"
                     class="px-3 py-1.5 rounded-full text-[10px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shrink-0">
-                    <i class="fa-solid fa-chair mr-1"></i>${isMr() ? 'सीटवर बसा (Mic Off)' : 'Take Seat (Mic Off)'}
+                    <i class="fa-solid fa-chair mr-1"></i>${isMr() ? 'सीटवर बसा' : 'Take Seat (Mic Off)'}
                   </button>`}
               ${isHost && (!seat1Occupied || !seat2Occupied)
                 ? `<button onclick="App.openPrivateSeatInviteModal('${pr.id}')"
@@ -10490,12 +10490,12 @@ Object.assign(App, {
           btn.className = `w-8 h-8 rounded-full flex items-center justify-center ${muted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}`;
           btn.title = muted
             ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room')
-            : (isMr() ? 'रूम आवाज बंद (Mute) करा' : 'Mute Room');
+            : (isMr() ? 'रूम आवाज बंद करा' : 'Mute Room');
           btn.innerHTML = `<i class="fa-solid ${muted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i>`;
         });
         toast(muted
-          ? (isMr() ? 'रूमचा आवाज म्यूट (Mute) केला आहे.' : 'Room audio muted.')
-          : (isMr() ? 'रूमचा आवाज सुरू (Unmute) केला आहे.' : 'Room audio unmuted.'), 'info');
+          ? (isMr() ? 'रूमचा आवाज म्यूट केला आहे.' : 'Room audio muted.')
+          : (isMr() ? 'रूमचा आवाज सुरू केला आहे.' : 'Room audio unmuted.'), 'info');
       },
       async togglePrivateRoomMic(roomId) {
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
@@ -10571,7 +10571,7 @@ Object.assign(App, {
           <div class="p-5 space-y-4">
             <div class="flex items-center justify-between border-b pb-3">
               <div>
-                <h3 class="font-extrabold text-brand-900 text-lg"><i class="fa-solid fa-pen-to-square text-saffron-600 mr-1.5"></i>${isMr() ? 'खाजगी रूम बदला (Edit Room)' : 'Modify Private Room'}</h3>
+                <h3 class="font-extrabold text-brand-900 text-lg"><i class="fa-solid fa-pen-to-square text-saffron-600 mr-1.5"></i>${isMr() ? 'खाजगी रूम बदला' : 'Modify Private Room'}</h3>
                 <p class="text-[11px] text-gray-500">ID: <span class="font-mono font-bold">${esc(pr.roomCode || pr.id.slice(-5).toUpperCase())}</span></p>
               </div>
               <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
@@ -10736,7 +10736,7 @@ Object.assign(App, {
         const subText = rtc.joined
           ? (rtc.mode === 'p2p'
               ? (isMr() ? `लाइव्ह ऑडिओ • ${rtc.peersCount} कनेक्ट` : `Live Audio • ${rtc.peersCount} peers`)
-              : (isMr() ? 'माइक सुरू (Local)' : 'Mic Active (Local)'))
+              : (isMr() ? 'माइक सुरू' : 'Mic Active (Local)'))
           : (min.canSpeak
               ? (isMr() ? 'रूम सुरू आहे (श्रोता)' : 'In room (Listener)')
               : (isMr() ? 'श्रोता मोड' : 'Listen Only'));
@@ -10761,7 +10761,7 @@ Object.assign(App, {
               </button>
               <button type="button" onclick="App.restorePublicVoiceRoom()"
                 class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition"
-                title="${isMr() ? 'रूम मोठा करा (Restore)' : 'Expand Room'}">
+                title="${isMr() ? 'रूम मोठा करा' : 'Expand Room'}">
                 <i class="fa-solid fa-up-right-and-down-left-from-center text-[11px]"></i>
               </button>
               <button type="button" onclick="App.exitPublicVoiceRoom('${r.id}')"
@@ -10971,7 +10971,7 @@ Object.assign(App, {
         if (canSpeak) {
           await MicManager.ensureOnce();
         } else {
-          toast(isMr() ? 'तुम्ही श्रोता (Listen Only) म्हणून जोडले गेलात.' : 'Joined as Listener (Free Plan).', 'info');
+          toast(isMr() ? 'तुम्ही श्रोता म्हणून जोडले गेलात.' : 'Joined as Listener (Free Plan).', 'info');
         }
         this.openPublicVoiceRoom(roomId || DBService.getVoiceRooms()[0]?.id, canSpeak);
       },
@@ -11060,7 +11060,7 @@ Object.assign(App, {
         if (!r) return;
         const meCheck = DBService.getUser(State.currentUserId);
         if (meCheck && Array.isArray(r.bannedIds) && r.bannedIds.includes(meCheck.id) && !this.canManagePublicRoom(r)) {
-          toast(isMr() ? 'तुम्हाला या रूममधून कायमचे ब्लॉक (Ban) करण्यात आले आहे.' : 'You have been permanently banned from this room.', 'error');
+          toast(isMr() ? 'तुम्हाला या रूममधून कायमचे ब्लॉक करण्यात आले आहे.' : 'You have been permanently banned from this room.', 'error');
           return;
         }
         this._ensurePublicRoomRealtime(roomId);
@@ -11129,7 +11129,7 @@ Object.assign(App, {
         const pubWelcomeMsg = {
           from: 'system',
           text: isMr()
-            ? 'रूममध्ये स्वागत आहे! येथील चॅट तात्पुरते (Temporary) आहे — बाहेर पडल्यावर जुने संदेश दिसणार नाहीत. कृपया आदराने संवाद साधा.'
+            ? 'रूममध्ये स्वागत आहे! येथील चॅट तात्पुरते आहे — बाहेर पडल्यावर जुने संदेश दिसणार नाहीत. कृपया आदराने संवाद साधा.'
             : 'Welcome to the room! Chat here is temporary — old messages clear when you leave. Please keep the conversation respectful.'
         };
         const msgs = [pubWelcomeMsg, ...tempPubMsgs];
@@ -11153,7 +11153,7 @@ Object.assign(App, {
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-8 h-8 rounded-full flex items-center justify-center ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद (Mute) करा' : 'Mute Room')}"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
+                <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-8 h-8 rounded-full flex items-center justify-center ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद करा' : 'Mute Room')}"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
                 ${this.canManagePublicRoom(r) ? `
                   <button type="button" onclick="App.openHostManageRoomModal('${r.id}')" class="w-8 h-8 rounded-full bg-saffron-500/90 hover:bg-saffron-400 text-brand-950 flex items-center justify-center shadow" title="${isMr() ? 'होस्ट कंट्रोल्स' : 'Host Controls'}">
                     <i class="fa-solid fa-sliders text-xs"></i>
@@ -11167,7 +11167,7 @@ Object.assign(App, {
                   class="w-8 h-8 rounded-full bg-[#25D366]/90 hover:bg-[#25D366] text-white flex items-center justify-center shadow" title="${isMr() ? 'WhatsApp आमंत्रण' : 'Invite on WhatsApp'}">
                   <i class="fa-brands fa-whatsapp text-sm"></i>
                 </a>
-                <button type="button" onclick="App.minimizePublicVoiceRoom('${r.id}', ${canSpeak})" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center" title="${isMr() ? 'लहान करा (Minimize)' : 'Minimize Room'}"><i class="fa-solid fa-minus text-xs"></i></button>
+                <button type="button" onclick="App.minimizePublicVoiceRoom('${r.id}', ${canSpeak})" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center" title="${isMr() ? 'लहान करा' : 'Minimize Room'}"><i class="fa-solid fa-minus text-xs"></i></button>
                 <button onclick="App.exitPublicVoiceRoom('${r.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-rose-700" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}"><i class="fa-solid fa-xmark text-xs"></i></button>
               </div>
             </div>
@@ -11202,7 +11202,7 @@ Object.assign(App, {
               const liveText = rtc.joined
                 ? (rtc.mode === 'p2p'
                     ? (isMr() ? `WebRTC Live (${rtc.peersCount} कनेक्ट)` : `WebRTC Live (${rtc.peersCount} peers)`)
-                    : (isMr() ? 'WebRTC माइक सुरू (Local)' : 'WebRTC Mic Active (Local)'))
+                    : (isMr() ? 'WebRTC माइक सुरू' : 'WebRTC Mic Active (Local)'))
                 : (isMr() ? 'ऑडिओ जोडण्यासाठी सीटवर बसा' : 'Take a seat to enable live WebRTC audio');
               return `<div class="px-4 py-1.5 bg-black/20 border-b border-white/10 flex items-center justify-between gap-2 text-[10px]">
                 <span id="rtc-status-text" class="flex items-center gap-1.5 ${rtc.joined ? 'text-emerald-300 font-bold' : 'text-rose-200'}">
@@ -12165,7 +12165,7 @@ Object.assign(App, {
                 <button type="button" onclick="App.togglePublicSeat('${r.id}', true, ${num})" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white"><i class="fa-solid fa-chair mr-1.5"></i>${isMr() ? 'या सीटवर बसा' : 'Take This Seat'}</button>
               ` : `
                 <button type="button" onclick="App.forceMuteSeatUser('${r.id}', ${num})" class="w-full py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950"><i class="fa-solid ${occ.muted ? 'fa-microphone' : 'fa-microphone-slash'} mr-1.5"></i>${occ.muted ? (isMr() ? 'माईक अनम्युट करा' : 'Unmute Mic') : (isMr() ? 'Force Mute (माईक बंद करा)' : 'Force Mute Mic')}</button>
-                <button type="button" onclick="App.takeDownSeatUser('${r.id}', ${num})" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900"><i class="fa-solid fa-arrow-down mr-1.5"></i>${isMr() ? 'ऑडियन्समध्ये पाठवा (Take Down)' : 'Take Down to Audience'}</button>
+                <button type="button" onclick="App.takeDownSeatUser('${r.id}', ${num})" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900"><i class="fa-solid fa-arrow-down mr-1.5"></i>${isMr() ? 'ऑडियन्समध्ये पाठवा' : 'Take Down to Audience'}</button>
                 ${occ.role === 'CO-HOST'
                   ? `<button type="button" onclick="App.demoteRoomCoHost('${r.id}', ${num})" class="w-full py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900"><i class="fa-solid fa-user-minus mr-1.5"></i>${isMr() ? 'Co-Host अधिकार काढा' : 'Remove Co-Host'}</button>`
                   : `<button type="button" onclick="App.promoteRoomCoHost('${r.id}', ${num})" class="w-full py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white"><i class="fa-solid fa-user-shield text-saffron-400 mr-1.5"></i>${isMr() ? 'Co-Host / Moderator नेमा' : 'Make Co-Host / Moderator'}</button>`}
@@ -12212,7 +12212,7 @@ Object.assign(App, {
                 <label class="block font-semibold text-gray-700">${isMr() ? 'रूमचे नाव' : 'Room Title'}
                   <input name="title" required value="${esc(isMr() ? r.titleMr : r.titleEn)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold text-gray-700">${isMr() ? 'वेळ (Start Time)' : 'Start Time'}
+                <label class="block font-semibold text-gray-700">${isMr() ? 'वेळ' : 'Start Time'}
                   <input name="startTime" value="${esc(r.startTime || '')}" placeholder="08:30 PM" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
                 <label class="block font-semibold text-gray-700">${isMr() ? 'Host नाव' : 'Host Name'}
@@ -12222,7 +12222,7 @@ Object.assign(App, {
                   <input name="coHost" value="${esc(r.coHost || '')}" placeholder="${isMr() ? 'उदा. प्रिया मराठे' : 'e.g. Priya Marathe'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
               </div>
-              <label class="block font-semibold text-gray-700">${isMr() ? 'रूम सूचना / विषय (Announcement)' : 'Room Notice / Announcement'}
+              <label class="block font-semibold text-gray-700">${isMr() ? 'रूम सूचना / विषय' : 'Room Notice / Announcement'}
                 <input name="notice" value="${esc(r.notice || '')}" placeholder="${isMr() ? 'उदा. कृपया आदराने संवाद साधा.' : 'e.g. Please keep the discussion respectful.'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
               </label>
 
@@ -12234,7 +12234,7 @@ Object.assign(App, {
                     <option value="low" ${r.audioQuality === 'low' ? 'selected' : ''}>${isMr() ? 'Low Data (4G Saver)' : 'Low Data (4G Saver)'}</option>
                   </select>
                 </label>
-                <label class="block font-semibold text-gray-700">${isMr() ? 'कमाल स्पीकर्स (Seats)' : 'Max Speakers'}
+                <label class="block font-semibold text-gray-700">${isMr() ? 'कमाल स्पीकर्स' : 'Max Speakers'}
                   <select name="maxSpeakers" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white">
                     ${[2, 4, 6, 8].map(n => `<option value="${n}" ${(Number(r.maxSpeakers) || 6) === n ? 'selected' : ''}>${n} ${isMr() ? 'स्पीकर्स' : 'Speakers'}</option>`).join('')}
                   </select>
@@ -12266,7 +12266,7 @@ Object.assign(App, {
                 <label class="flex items-center gap-2 p-2.5 rounded-xl bg-cream border cursor-pointer">
                   <input type="checkbox" name="inviteOnly" ${r.inviteOnly ? 'checked' : ''} class="accent-brand-800 w-4 h-4" />
                   <div>
-                    <div class="font-bold text-gray-900">${isMr() ? 'फक्त निमंत्रितांसाठी (Lock)' : 'Invite-Only Room Lock'}</div>
+                    <div class="font-bold text-gray-900">${isMr() ? 'फक्त निमंत्रितांसाठी' : 'Invite-Only Room Lock'}</div>
                     <div class="text-[10px] text-gray-500">${isMr() ? 'फक्त लिंक असलेले जॉईन करू शकतील' : 'Only invited members join'}</div>
                   </div>
                 </label>
@@ -12447,7 +12447,7 @@ Object.assign(App, {
                   </div>
                 </div>
               `).join('')}
-              ${moreCount > 0 ? `<div class="py-2.5 text-center text-[11px] text-gray-500 font-semibold">+ ${moreCount} ${isMr() ? 'इतर श्रोते (Listeners)' : 'more listeners'}</div>` : ''}
+              ${moreCount > 0 ? `<div class="py-2.5 text-center text-[11px] text-gray-500 font-semibold">+ ${moreCount} ${isMr() ? 'इतर श्रोते' : 'more listeners'}</div>` : ''}
             </div>
             <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-brand-800 text-white text-xs font-bold">${isMr() ? 'बंद करा' : 'Close'}</button>
           </div>
@@ -12555,7 +12555,7 @@ Object.assign(App, {
             <section class="bg-white rounded-3xl border border-saffron-500/25 p-5 shadow-sm space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 class="font-extrabold text-base text-brand-900"><i class="fa-solid fa-id-card text-saffron-600 mr-1.5"></i>${isMr() ? 'KYC कागदपत्र पडताळणी (Document Upload)' : 'KYC Document Verification'}</h2>
+                  <h2 class="font-extrabold text-base text-brand-900"><i class="fa-solid fa-id-card text-saffron-600 mr-1.5"></i>${isMr() ? 'KYC कागदपत्र पडताळणी' : 'KYC Document Verification'}</h2>
                   <p class="text-xs text-gray-500">${isMr() ? 'तुमचे ओळखपत्र सुरक्षितपणे अपलोड करा; अ‍ॅडमिन तपासणी करून मंजुरी देतील.' : 'Upload your ID proof securely. Admin will review and approve/reject it.'}</p>
                 </div>
                 <span class="px-3 py-1 rounded-full text-xs font-bold ${me.kycStatus === 'approved' ? 'bg-emerald-100 text-emerald-800' : me.kycStatus === 'rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900'}">
@@ -12579,10 +12579,10 @@ Object.assign(App, {
               <form onsubmit="App.uploadKycDoc(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <label class="block font-semibold text-gray-700">${isMr() ? 'कागदपत्राचा प्रकार' : 'Document Type'}
                   <select name="docType" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white">
-                    <option value="Aadhaar Card">${isMr() ? 'आधार कार्ड (Aadhaar)' : 'Aadhaar Card'}</option>
-                    <option value="PAN Card">${isMr() ? 'पॅन कार्ड (PAN)' : 'PAN Card'}</option>
+                    <option value="Aadhaar Card">${isMr() ? 'आधार कार्ड' : 'Aadhaar Card'}</option>
+                    <option value="PAN Card">${isMr() ? 'पॅन कार्ड' : 'PAN Card'}</option>
                     <option value="Driving License">${isMr() ? 'ड्रायव्हिंग लायसन्स' : 'Driving License'}</option>
-                    <option value="Voter ID">${isMr() ? 'मतदार ओळखपत्र (Voter ID)' : 'Voter ID'}</option>
+                    <option value="Voter ID">${isMr() ? 'मतदार ओळखपत्र' : 'Voter ID'}</option>
                   </select>
                 </label>
                 <label class="block font-semibold text-gray-700">${isMr() ? 'ओळखपत्र क्रमांक (शेवटचे ४ अंक)' : 'ID Number (masked preview)'}
@@ -12681,8 +12681,8 @@ Object.assign(App, {
                   <input id="kyc-admin-note" value="${esc(d.adminNote || '')}" placeholder="${isMr() ? 'उदा. कागदपत्र स्पष्ट नाही / सर्व तपशील बरोबर आहेत' : 'e.g. Verified successfully / Document unclear'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-xs" />
                 </label>
                 <div class="flex gap-2">
-                  <button onclick="App.decideKyc('${u.id}','approved')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"><i class="fa-solid fa-check mr-1"></i>${isMr() ? 'मंजूर करा (Approve)' : 'Approve KYC'}</button>
-                  <button onclick="App.decideKyc('${u.id}','rejected')" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"><i class="fa-solid fa-xmark mr-1"></i>${isMr() ? 'नाकारा (Reject)' : 'Reject KYC'}</button>
+                  <button onclick="App.decideKyc('${u.id}','approved')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"><i class="fa-solid fa-check mr-1"></i>${isMr() ? 'मंजूर करा' : 'Approve KYC'}</button>
+                  <button onclick="App.decideKyc('${u.id}','rejected')" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"><i class="fa-solid fa-xmark mr-1"></i>${isMr() ? 'नाकारा' : 'Reject KYC'}</button>
                 </div>
               </div>
             ` : `
@@ -12759,7 +12759,7 @@ Object.assign(App, {
           return;
         }
         if (!file.type || !file.type.startsWith('image/')) {
-          toast(isMr() ? 'कृपया फक्त इमेज फाइल (JPG/PNG/WEBP) निवडा.' : 'Please select an image file (JPG/PNG/WEBP).', 'error');
+          toast(isMr() ? 'कृपया फक्त इमेज फाइल निवडा.' : 'Please select an image file (JPG/PNG/WEBP).', 'error');
           return;
         }
         if (file.size > 10 * 1024 * 1024) {
@@ -12817,7 +12817,7 @@ Object.assign(App, {
             console.warn('Supabase DP upload failed, falling back to compressed local save:', err?.message || err);
             saveLocalPreview(
               compressed.dataUrl,
-              (isMr() ? 'फोटो लोकल सेव्ह झाला (Supabase त्रुटी: ' : 'Photo saved locally (Supabase error: ') + (err?.message || 'Storage policy / login error') + ')',
+              (isMr() ? 'फोटो लोकल सेव्ह झाला (Supabase त्रुटी:' : 'Photo saved locally (Supabase error: ') + (err?.message || 'Storage policy / login error') + ')',
               'warn'
             );
             return;
@@ -12855,42 +12855,42 @@ Object.assign(App, {
                 <label class="block font-semibold">${isMr() ? 'पूर्ण नाव (मराठी)' : 'Full Name (Marathi)'}
                   <input name="name" required value="${esc(u.name)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'पूर्ण नाव (English)' : 'Full Name (English)'}
+                <label class="block font-semibold">${isMr() ? 'पूर्ण नाव' : 'Full Name (English)'}
                   <input name="nameEn" value="${esc(u.nameEn || u.name)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
                 <label class="block font-semibold">${isMr() ? 'नवीन पासवर्ड (ऐच्छिक)' : 'New Password (optional)'}
                   <input name="password" type="password" placeholder="${isMr() ? 'बदलायचा असल्यास लिहा' : 'Leave blank to keep same'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                   ${isAdmin ? `<div class="mt-1 text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
-                    <i class="fa-solid fa-eye mr-1"></i>${isMr() ? 'सध्याचा / जुना पासवर्ड:' : 'Current / Old Password:'} <span class="font-mono select-all">${esc(u.loginPassword || u.password || (isMr() ? 'सेट नाही (Supabase Auth)' : 'Not set (Supabase Auth)'))}</span>
+                    <i class="fa-solid fa-eye mr-1"></i>${isMr() ? 'सध्याचा / जुना पासवर्ड:' : 'Current / Old Password:'} <span class="font-mono select-all">${esc(u.loginPassword || u.password || (isMr() ? 'सेट नाही' : 'Not set (Supabase Auth)'))}</span>
                   </div>` : ''}
                 </label>
-                <label class="block font-semibold">${isMr() ? 'लिंग (Gender)' : 'Gender'}
+                <label class="block font-semibold">${isMr() ? 'लिंग' : 'Gender'}
                   <select name="gender" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white">
-                    <option value="male" ${u.gender === 'male' ? 'selected' : ''}>${isMr() ? 'वर (Male)' : 'Male'}</option>
-                    <option value="female" ${u.gender === 'female' ? 'selected' : ''}>${isMr() ? 'वधू (Female)' : 'Female'}</option>
+                    <option value="male" ${u.gender === 'male' ? 'selected' : ''}>${isMr() ? 'वर' : 'Male'}</option>
+                    <option value="female" ${u.gender === 'female' ? 'selected' : ''}>${isMr() ? 'वधू' : 'Female'}</option>
                   </select>
                 </label>
-                <label class="block font-semibold">${isMr() ? 'वैवाहिक स्थिती (Marital Status)' : 'Marital Status'}
+                <label class="block font-semibold">${isMr() ? 'वैवाहिक स्थिती' : 'Marital Status'}
                   <select name="maritalStatus" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white">
-                    <option value="never_married" ${(u.maritalStatus || 'never_married') === 'never_married' ? 'selected' : ''}>${isMr() ? 'अविवाहित (Unmarried)' : 'Unmarried'}</option>
-                    <option value="married" ${u.maritalStatus === 'married' ? 'selected' : ''}>${isMr() ? 'विवाहित (Married)' : 'Married'}</option>
-                    <option value="divorced" ${u.maritalStatus === 'divorced' ? 'selected' : ''}>${isMr() ? 'घटस्फोटित (Divorced)' : 'Divorced'}</option>
-                    <option value="widower" ${u.maritalStatus === 'widower' ? 'selected' : ''}>${isMr() ? 'विधुर (Widower)' : 'Widower'}</option>
-                    <option value="widow" ${u.maritalStatus === 'widow' ? 'selected' : ''}>${isMr() ? 'विधवा (Widow)' : 'Widow'}</option>
+                    <option value="never_married" ${(u.maritalStatus || 'never_married') === 'never_married' ? 'selected' : ''}>${isMr() ? 'अविवाहित' : 'Unmarried'}</option>
+                    <option value="married" ${u.maritalStatus === 'married' ? 'selected' : ''}>${isMr() ? 'विवाहित' : 'Married'}</option>
+                    <option value="divorced" ${u.maritalStatus === 'divorced' ? 'selected' : ''}>${isMr() ? 'घटस्फोटित' : 'Divorced'}</option>
+                    <option value="widower" ${u.maritalStatus === 'widower' ? 'selected' : ''}>${isMr() ? 'विधुर' : 'Widower'}</option>
+                    <option value="widow" ${u.maritalStatus === 'widow' ? 'selected' : ''}>${isMr() ? 'विधवा' : 'Widow'}</option>
                     <option value="widowed" ${u.maritalStatus === 'widowed' ? 'selected' : ''}>${isMr() ? 'विधुर / विधवा' : 'Widowed'}</option>
-                    <option value="separated" ${u.maritalStatus === 'separated' ? 'selected' : ''}>${isMr() ? 'विभक्त (Separated)' : 'Separated'}</option>
+                    <option value="separated" ${u.maritalStatus === 'separated' ? 'selected' : ''}>${isMr() ? 'विभक्त' : 'Separated'}</option>
                   </select>
                 </label>
                 <label class="block font-semibold">${isMr() ? 'वय' : 'Age'}
                   <input name="age" type="number" min="18" max="70" required value="${esc(u.age)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'उंची (Height)' : 'Height'}
+                <label class="block font-semibold">${isMr() ? 'उंची' : 'Height'}
                   <input name="height" value="${esc(u.height || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
                 <label class="block font-semibold">${isMr() ? 'शहर (मराठी)' : 'City (Marathi)'}
                   <input name="city" required value="${esc(u.city)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'शहर (English)' : 'City (English)'}
+                <label class="block font-semibold">${isMr() ? 'शहर' : 'City (English)'}
                   <input name="cityEn" value="${esc(u.cityEn || u.city)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
                 <label class="block font-semibold">${isMr() ? 'शिक्षण' : 'Education'}
@@ -12905,60 +12905,60 @@ Object.assign(App, {
                 <label class="block font-semibold">${isMr() ? 'समाज / जात' : 'Community / Caste'}
                   <input name="community" value="${esc(u.community || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'पोटजात (Sub-Caste)' : 'Sub-Caste'}
+                <label class="block font-semibold">${isMr() ? 'पोटजात' : 'Sub-Caste'}
                   <input name="subCaste" value="${esc(u.subCaste || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'धर्म (Religion)' : 'Religion'}
+                <label class="block font-semibold">${isMr() ? 'धर्म' : 'Religion'}
                   <input name="religion" value="${esc(u.religion || (isMr() ? 'हिंदू' : 'Hindu'))}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
 
                 <div class="sm:col-span-2 pt-2 border-t text-[11px] font-extrabold text-brand-800 uppercase tracking-wide">
                   <i class="fa-solid fa-star-and-crescent mr-1"></i>${isMr() ? 'बायोडाटा: जन्म व कुंडली माहिती' : 'Biodata: Birth & Horoscope Details'}
                 </div>
-                <label class="block font-semibold">${isMr() ? 'जन्म तारीख (DOB)' : 'Date of Birth'}
+                <label class="block font-semibold">${isMr() ? 'जन्म तारीख' : 'Date of Birth'}
                   <input name="dob" type="date" value="${esc(u.dob || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'जन्म वेळ (Birth Time)' : 'Birth Time'}
+                <label class="block font-semibold">${isMr() ? 'जन्म वेळ' : 'Birth Time'}
                   <input name="birthTime" type="time" value="${esc(u.birthTime || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'जन्म ठिकाण (Birth Place)' : 'Birth Place'}
+                <label class="block font-semibold">${isMr() ? 'जन्म ठिकाण' : 'Birth Place'}
                   <input name="birthPlace" value="${esc(u.birthPlace || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'वजन (kg)' : 'Weight (kg)'}
+                <label class="block font-semibold">${isMr() ? 'वजन' : 'Weight (kg)'}
                   <input name="weight" value="${esc(u.weight || '')}" placeholder="उदा. 65 kg" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'वर्ण / रंग (Complexion)' : 'Complexion'}
+                <label class="block font-semibold">${isMr() ? 'वर्ण / रंग' : 'Complexion'}
                   <input name="complexion" value="${esc(u.complexion || '')}" placeholder="${isMr() ? 'गोरा / गव्हाळ' : 'Fair / Wheatish'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'रक्तगट (Blood Group)' : 'Blood Group'}
+                <label class="block font-semibold">${isMr() ? 'रक्तगट' : 'Blood Group'}
                   <input name="bloodGroup" value="${esc(u.bloodGroup || '')}" placeholder="O+, A+, B+, AB+" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'रास (Rashi)' : 'Rashi'}
+                <label class="block font-semibold">${isMr() ? 'रास' : 'Rashi'}
                   <input name="rashi" value="${esc(u.rashi || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'नक्षत्र (Nakshatra)' : 'Nakshatra'}
+                <label class="block font-semibold">${isMr() ? 'नक्षत्र' : 'Nakshatra'}
                   <input name="nakshatra" value="${esc(u.nakshatra || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'गोत्र (Gotra)' : 'Gotra'}
+                <label class="block font-semibold">${isMr() ? 'गोत्र' : 'Gotra'}
                   <input name="gotra" value="${esc(u.gotra || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'देवक (Devak)' : 'Devak'}
+                <label class="block font-semibold">${isMr() ? 'देवक' : 'Devak'}
                   <input name="devak" value="${esc(u.devak || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'नाडी / गण (Nadi / Gan)' : 'Nadi / Gan'}
+                <label class="block font-semibold">${isMr() ? 'नाडी / गण' : 'Nadi / Gan'}
                   <input name="nadiGan" value="${esc(u.nadiGan || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'मांगलिक (Manglik)' : 'Manglik'}
+                <label class="block font-semibold">${isMr() ? 'मांगलिक' : 'Manglik'}
                   <select name="manglik" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white">
-                    <option value="no" ${(u.manglik || 'no') === 'no' ? 'selected' : ''}>${isMr() ? 'नाही (No)' : 'No'}</option>
-                    <option value="yes" ${u.manglik === 'yes' ? 'selected' : ''}>${isMr() ? 'होय (Yes)' : 'Yes'}</option>
-                    <option value="partial" ${u.manglik === 'partial' ? 'selected' : ''}>${isMr() ? 'अंशतः (Partial)' : 'Partial'}</option>
+                    <option value="no" ${(u.manglik || 'no') === 'no' ? 'selected' : ''}>${isMr() ? 'नाही' : 'No'}</option>
+                    <option value="yes" ${u.manglik === 'yes' ? 'selected' : ''}>${isMr() ? 'होय' : 'Yes'}</option>
+                    <option value="partial" ${u.manglik === 'partial' ? 'selected' : ''}>${isMr() ? 'अंशतः' : 'Partial'}</option>
                     <option value="dont_know" ${u.manglik === 'dont_know' ? 'selected' : ''}>${isMr() ? 'माहित नाही' : 'Don’t Know'}</option>
                   </select>
                 </label>
 
                 <div class="sm:col-span-2 pt-2 border-t text-[11px] font-extrabold text-brand-800 uppercase tracking-wide">
-                  <i class="fa-solid fa-people-roof mr-1"></i>${isMr() ? 'कौटुंबिक माहिती (Family Details)' : 'Family Details'}
+                  <i class="fa-solid fa-people-roof mr-1"></i>${isMr() ? 'कौटुंबिक माहिती' : 'Family Details'}
                 </div>
                 <label class="block font-semibold">${isMr() ? 'वडिलांचे नाव' : 'Father’s Name'}
                   <input name="fatherName" value="${esc(u.fatherName || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
@@ -12978,7 +12978,7 @@ Object.assign(App, {
                 <label class="block font-semibold">${isMr() ? 'बहीण (संख्या व विवाहित)' : 'Sisters (count & status)'}
                   <input name="sisters" value="${esc(u.sisters || '')}" placeholder="उदा. १ अविवाहित" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'मूळ गाव (Native Place)' : 'Native Place'}
+                <label class="block font-semibold">${isMr() ? 'मूळ गाव' : 'Native Place'}
                   <input name="nativePlace" value="${esc(u.nativePlace || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
                 <label class="block font-semibold">${isMr() ? 'मामाचे कुल / आडनाव' : 'Maternal Uncle (Mama Kul)'}
@@ -12991,14 +12991,14 @@ Object.assign(App, {
                 <label class="block font-semibold">${isMr() ? 'कंपनी / नोकरीचे ठिकाण' : 'Company / Work Location'}
                   <input name="workLocation" value="${esc(u.workLocation || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'आहार (Diet)' : 'Diet'}
+                <label class="block font-semibold">${isMr() ? 'आहार' : 'Diet'}
                   <select name="diet" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white">
-                    <option value="veg" ${(u.diet || 'veg') === 'veg' ? 'selected' : ''}>${isMr() ? 'शाकाहारी (Veg)' : 'Vegetarian'}</option>
-                    <option value="non_veg" ${u.diet === 'non_veg' ? 'selected' : ''}>${isMr() ? 'मांसाहारी (Non-Veg)' : 'Non-Vegetarian'}</option>
-                    <option value="eggetarian" ${u.diet === 'eggetarian' ? 'selected' : ''}>${isMr() ? 'अंडे खाणारे (Egg)' : 'Eggetarian'}</option>
+                    <option value="veg" ${(u.diet || 'veg') === 'veg' ? 'selected' : ''}>${isMr() ? 'शाकाहारी' : 'Vegetarian'}</option>
+                    <option value="non_veg" ${u.diet === 'non_veg' ? 'selected' : ''}>${isMr() ? 'मांसाहारी' : 'Non-Vegetarian'}</option>
+                    <option value="eggetarian" ${u.diet === 'eggetarian' ? 'selected' : ''}>${isMr() ? 'अंडे खाणारे' : 'Eggetarian'}</option>
                   </select>
                 </label>
-                <label class="block font-semibold sm:col-span-2">${isMr() ? 'जोडीदाराकडून अपेक्षा (Partner Expectations)' : 'Partner Expectations'}
+                <label class="block font-semibold sm:col-span-2">${isMr() ? 'जोडीदाराकडून अपेक्षा' : 'Partner Expectations'}
                   <textarea name="expectations" rows="2" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300">${esc(u.expectations || '')}</textarea>
                 </label>
                 <label class="block font-semibold">${isMr() ? 'मोबाईल (लॉक केलेला)' : 'Mobile (Locked)'}
@@ -13050,8 +13050,8 @@ Object.assign(App, {
           <div class="p-5 space-y-4">
             <div class="flex items-start justify-between gap-2 border-b pb-3">
               <div>
-                <h3 class="font-extrabold text-brand-900 text-base"><i class="fa-solid fa-quote-left text-saffron-600 mr-1.5"></i>${isMr() ? 'तुमचा बायो लिहा (Bio)' : 'Edit Profile Bio'}</h3>
-                <p class="text-[11px] text-gray-500">${isMr() ? 'Instagram सारखा छोटा, आकर्षक बायो — ओळी बदलून (Enter) व इमोजी वापरता येतात.' : 'Write a short, expressive bio — supports line breaks and emojis.'}</p>
+                <h3 class="font-extrabold text-brand-900 text-base"><i class="fa-solid fa-quote-left text-saffron-600 mr-1.5"></i>${isMr() ? 'तुमचा बायो लिहा' : 'Edit Profile Bio'}</h3>
+                <p class="text-[11px] text-gray-500">${isMr() ? 'Instagram सारखा छोटा, आकर्षक बायो — ओळी बदलून व इमोजी वापरता येतात.' : 'Write a short, expressive bio — supports line breaks and emojis.'}</p>
               </div>
               <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -13246,7 +13246,7 @@ Object.assign(App, {
                 await sb.updateProfile(targetSbId, patch);
               } catch (err) {
                 console.warn('Supabase profile sync warning:', err?.message || err);
-                toast((isMr() ? 'Supabase प्रोफाइल सिंक अयशस्वी: ' : 'Supabase profile sync failed: ') + (err?.message || 'Error'), 'warn');
+                toast((isMr() ? 'Supabase प्रोफाइल सिंक अयशस्वी:' : 'Supabase profile sync failed: ') + (err?.message || 'Error'), 'warn');
               }
               try {
                 await sb.updatePrivateContact(targetSbId, {
@@ -13266,12 +13266,12 @@ Object.assign(App, {
                 if (client && client.auth && typeof client.auth.updateUser === 'function') {
                   client.auth.updateUser({ password: newPass }).then(({ error }) => {
                     if (error) {
-                      toast((isMr() ? 'Supabase पासवर्ड बदलता आला नाही: ' : 'Supabase password update failed: ') + error.message, 'error');
+                      toast((isMr() ? 'Supabase पासवर्ड बदलता आला नाही:' : 'Supabase password update failed: ') + error.message, 'error');
                     } else {
                       toast(isMr() ? '✔ नवीन पासवर्ड Supabase वर यशस्वीरित्या अपडेट झाला!' : '✔ New password updated in Supabase Auth!', 'success');
                     }
                   }).catch((err) => {
-                    toast((isMr() ? 'Supabase पासवर्ड अपडेट त्रुटी: ' : 'Supabase password update failed: ') + (err?.message || 'Error'), 'error');
+                    toast((isMr() ? 'Supabase पासवर्ड अपडेट त्रुटी:' : 'Supabase password update failed: ') + (err?.message || 'Error'), 'error');
                   });
                 }
               } else {
@@ -13280,13 +13280,13 @@ Object.assign(App, {
                     if (res && res.ok) {
                       toast(isMr() ? '✔ सदस्याचा पासवर्ड Supabase मध्ये बदलला!' : '✔ Member password updated in Supabase Auth!', 'success');
                     } else {
-                      toast((isMr() ? 'Admin पासवर्ड अपडेट त्रुटी: ' : 'Admin reset failed: ') + (res?.error || 'Deploy admin-reset-password function'), 'warn');
+                      toast((isMr() ? 'Admin पासवर्ड अपडेट त्रुटी:' : 'Admin reset failed: ') + (res?.error || 'Deploy admin-reset-password function'), 'warn');
                     }
                   })
                   .catch(() => {
                     toast(
                       isMr()
-                        ? 'लक्ष द्या: Supabase मधील दुसऱ्या युझरचा पासवर्ड बदलण्यासाठी `admin-reset-password` Edge Function डिप्लॉय करा (किंवा Supabase Dashboard → Auth → Users मधून बदला).'
+                        ? 'लक्ष द्या: Supabase मधील दुसऱ्या युझरचा पासवर्ड बदलण्यासाठी `admin-reset-password` Edge Function डिप्लॉय करा (किंवा Supabase डॅशबोर्ड → Auth → Users मधून बदला).'
                         : 'Note: Deploy the `admin-reset-password` Edge Function (or change it in Supabase Dashboard → Auth → Users) to update another member’s Auth password.',
                       'warn'
                     );
@@ -13356,7 +13356,7 @@ Object.assign(App, {
 
         if (sbErrMsg) {
           toast(
-            (isMr() ? 'KYC लोकल सेव्ह झाले, पण Supabase त्रुटी: ' : 'KYC saved locally, Supabase error: ') + sbErrMsg,
+            (isMr() ? 'KYC लोकल सेव्ह झाले, पण Supabase त्रुटी:' : 'KYC saved locally, Supabase error: ') + sbErrMsg,
             'warn'
           );
         } else {
@@ -13377,7 +13377,7 @@ Object.assign(App, {
             <div class="bg-white rounded-2xl border border-saffron-500/25 divide-y divide-gray-100 shadow-sm">
               <div class="p-4 flex items-center justify-between">
                 <div>
-                  <div class="font-bold text-sm text-brand-900">${isMr() ? 'भाषा निवडा (Language)' : 'App Language'}</div>
+                  <div class="font-bold text-sm text-brand-900">${isMr() ? 'भाषा निवडा' : 'App Language'}</div>
                   <div class="text-xs text-gray-500">${isMr() ? 'सध्याची भाषा: मराठी' : 'Current language: English'}</div>
                 </div>
                 <button onclick="App.toggleLang()" class="px-4 py-2 rounded-xl bg-saffron-500 text-brand-950 text-xs font-bold">${isMr() ? 'Switch to English' : 'मराठीत बदला'}</button>
@@ -13400,7 +13400,7 @@ Object.assign(App, {
               </div>
               <button onclick="App.openPrivacy()" class="w-full p-4 flex items-center justify-between text-left hover:bg-cream">
                 <div>
-                  <div class="font-bold text-sm text-brand-900">${isMr() ? 'गोपनीयता धोरण (DPDP Act 2023)' : 'Privacy Policy (DPDP Act 2023)'}</div>
+                  <div class="font-bold text-sm text-brand-900">${isMr() ? 'गोपनीयता धोरण' : 'Privacy Policy (DPDP Act 2023)'}</div>
                   <div class="text-xs text-gray-500">${isMr() ? 'डेटा वापर, माइक परवानगी व खाते हटवण्याची विनंती.' : 'Data usage, mic permissions & deletion request.'}</div>
                 </div>
                 <i class="fa-solid fa-chevron-right text-gray-400"></i>
@@ -13582,9 +13582,9 @@ Object.assign(App, {
         const plans = DBService.getPlans();
 
         const matchLabel = me?.gender === 'male'
-          ? (isMr() ? 'वधू प्रोफाइल्स (Female Matches)' : 'Bride Profiles (Female Matches)')
+          ? (isMr() ? 'वधू प्रोफाइल्स' : 'Bride Profiles (Female Matches)')
           : me?.gender === 'female'
-            ? (isMr() ? 'वर प्रोफाइल्स (Male Matches)' : 'Groom Profiles (Male Matches)')
+            ? (isMr() ? 'वर प्रोफाइल्स' : 'Groom Profiles (Male Matches)')
             : (isMr() ? 'जुळण्या' : 'Matches');
 
         const selCls = 'w-full px-2.5 py-2 rounded-xl bg-white border border-rose-200 text-xs font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-600';
@@ -14079,7 +14079,7 @@ Object.assign(App, {
                       ${tab === 'received' && n.type === 'voice_room_invite' ? `
                         <div class="flex flex-wrap gap-1.5 pt-1.5">
                           ${n.roomId ? `<button type="button" onclick="closeModal(); App.openPrivateRoomEntryGate('${esc(n.roomId)}')" class="px-3 py-1.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 text-[11px] font-extrabold shadow-xs"><i class="fa-solid fa-key mr-1"></i>${isMr() ? 'पासवर्डने प्रवेश' : 'Enter with Password'}</button>` : ''}
-                          ${n.fromUserId ? `<button type="button" onclick="App.askPrivateRoomPassword('${esc(n.fromUserId)}', '${esc(n.roomId || '')}')" class="px-3 py-1.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-[11px] font-bold shadow-xs"><i class="fa-solid fa-comment-dots mr-1"></i>${isMr() ? 'पासवर्ड विचारा (Inbox)' : 'Ask Password (Inbox)'}</button>` : ''}
+                          ${n.fromUserId ? `<button type="button" onclick="App.askPrivateRoomPassword('${esc(n.fromUserId)}', '${esc(n.roomId || '')}')" class="px-3 py-1.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-[11px] font-bold shadow-xs"><i class="fa-solid fa-comment-dots mr-1"></i>${isMr() ? 'पासवर्ड विचारा' : 'Ask Password (Inbox)'}</button>` : ''}
                         </div>
                       ` : ''}
                       <div class="flex flex-wrap gap-1.5 pt-1 text-[10px] font-bold">
@@ -14094,7 +14094,7 @@ Object.assign(App, {
             <div class="text-[10px] text-gray-500 bg-cream border border-saffron-500/20 rounded-xl p-2.5">
               <i class="fa-solid fa-circle-info text-brand-700 mr-1"></i>
               ${isMr()
-                ? 'Phase 1 डेमो: In-App अलर्ट्स तत्काळ जतन होतात, ब्राउझर परवानगी असल्यास रिअल पुश नोटिफिकेशन येते. Phase 2 (Supabase) मध्ये प्रत्यक्ष SMTP/Email आणि FCM मोबाईल पुश जोडता येईल.'
+                ? 'Phase 1 डेमो: In-App अलर्ट्स तत्काळ जतन होतात, ब्राउझर परवानगी असल्यास रिअल पुश नोटिफिकेशन येते. Phase 2 मध्ये प्रत्यक्ष SMTP/Email आणि FCM मोबाईल पुश जोडता येईल.'
                 : 'Phase 1 Demo: In-App alerts persist instantly and native browser push fires when permitted. Phase 2 (Supabase) connects live Email SMTP and FCM mobile push.'}
             </div>
           </div>
@@ -14191,14 +14191,14 @@ Object.assign(App, {
           return;
         }
         if (plan.limits.interestsPerDay !== -1 && (me.usage.interestsUsed || 0) >= plan.limits.interestsPerDay) {
-          toast(isMr() ? 'आजची पसंती विनंत्यांची (Interest) मर्यादा संपली आहे. प्लॅन अपग्रेड करा.' : 'Daily interest limit reached. Upgrade your plan.', 'warn');
+          toast(isMr() ? 'आजची पसंती विनंत्यांची मर्यादा संपली आहे. प्लॅन अपग्रेड करा.' : 'Daily interest limit reached. Upgrade your plan.', 'warn');
           this.navigate('plans');
           return;
         }
         me.interestSentIds.push(targetId);
         me.usage.interestsUsed = (me.usage.interestsUsed || 0) + 1;
         DBService.updateUser(me.id, { interestSentIds: me.interestSentIds, usage: me.usage });
-        toast(isMr() ? 'पसंती विनंती (Interest) पाठवली!' : 'Interest sent!', 'success');
+        toast(isMr() ? 'पसंती विनंती पाठवली!' : 'Interest sent!', 'success');
         this.dispatchProfileNotification(targetId, 'like');
         // Persist to Supabase interests when active (use Supabase UUIDs!)
         if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
@@ -14234,7 +14234,7 @@ Object.assign(App, {
                   ${isMr() ? 'प्रोफाइल पाहण्यासाठी मोफत नोंदणी करा' : 'Register Free to View This Profile'}
                 </h2>
                 <p class="text-xs text-gray-600">
-                  ${isMr() ? 'गोपनीयता व सुरक्षेसाठी नवीन नोंदणी (Registration) केल्याशिवाय पूर्ण प्रोफाइल पाहता येत नाही.' : 'For privacy & safety, full profile details are locked until you complete free registration.'}
+                  ${isMr() ? 'गोपनीयता व सुरक्षेसाठी नवीन नोंदणी केल्याशिवाय पूर्ण प्रोफाइल पाहता येत नाही.' : 'For privacy & safety, full profile details are locked until you complete free registration.'}
                 </p>
               </div>
               ${refCode ? `<div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800"><i class="fa-solid fa-gift mr-1"></i>${isMr() ? `रेफरल कोड: ${esc(refCode)}` : `Referral Code: ${esc(refCode)}`}</div>` : ''}
@@ -14262,7 +14262,7 @@ Object.assign(App, {
             <div class="flex items-center justify-between gap-2">
               <button onclick="App.navigate('matches')" class="text-xs font-bold text-brand-700"><i class="fa-solid fa-arrow-left mr-1"></i>${isMr() ? 'मागे जा' : 'Back to Matches'}</button>
               <button type="button" onclick="App.openShareProfileModal('${u.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
-                <i class="fa-brands fa-whatsapp mr-1"></i>${isMr() ? 'WhatsApp शेअर (Ref Code)' : 'Share on WhatsApp (Ref)'}
+                <i class="fa-brands fa-whatsapp mr-1"></i>${isMr() ? 'WhatsApp शेअर' : 'Share on WhatsApp (Ref)'}
               </button>
             </div>
             <div class="bg-white rounded-2xl border border-rose-100 p-5 shadow-sm space-y-4 no-screenshot no-screenshot-target">
@@ -14345,8 +14345,8 @@ Object.assign(App, {
                 return `
                   <div class="rounded-2xl p-4 border ${hasKundali ? 'bg-amber-50/70 border-saffron-400/50' : 'bg-gray-50 border-gray-200'} flex items-center justify-between gap-3">
                     <div>
-                      <div class="font-bold text-sm text-brand-900"><i class="fa-solid fa-sun text-saffron-600 mr-1.5"></i>${isMr() ? 'जन्मकुंडली व गुणमिलन (Kundali)' : 'Horoscope / Kundali Matching'}</div>
-                      <div class="text-xs text-gray-600">${hasKundali ? `${isMr() ? k.statusMr : k.statusEn} (${k.gunas}/${k.max} ${isMr() ? 'गुण' : 'Gunas'})` : (isMr() ? 'कुंडली जुळणीसाठी Gold / Platinum प्लॅन आवश्यक.' : 'Upgrade to Gold / Platinum to view Kundali score.')}</div>
+                      <div class="font-bold text-sm text-brand-900"><i class="fa-solid fa-sun text-saffron-600 mr-1.5"></i>${isMr() ? 'जन्मकुंडली व गुणमिलन' : 'Horoscope / Kundali Matching'}</div>
+                      <div class="text-xs text-gray-600">${hasKundali ? `${isMr() ? k.statusMr : k.statusEn} (${k.gunas}/${k.max} ${isMr() ? 'गुण' : 'Gunas'})` : (isMr() ? 'कुंडली जुळणीसाठी गोल्ड / प्लॅटिनम प्लॅन आवश्यक.' : 'Upgrade to Gold / Platinum to view Kundali score.')}</div>
                     </div>
                     ${hasKundali
                       ? `<div class="px-3 py-1.5 rounded-xl bg-saffron-500 text-brand-950 font-extrabold text-sm shrink-0">${k.gunas}/${k.max}</div>`
@@ -14382,10 +14382,10 @@ Object.assign(App, {
         const note = isMr() ? 'परस्पर संमतीने संपर्क माहितीसाठी विनंती.' : 'Requesting contact details with mutual consent.';
         if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
           DBService.getSupabase().requestContactUnlock(toUserId, note).then(() => {
-            toast(isMr() ? 'संपर्क संमती विनंती पाठवली आहे (Supabase).' : 'Consent request submitted securely (Supabase).', 'success');
+            toast(isMr() ? 'संपर्क संमती विनंती पाठवली आहे.' : 'Consent request submitted securely (Supabase).', 'success');
             this.render();
           }).catch((err) => {
-            toast((isMr() ? 'विनंती अयशस्वी: ' : 'Request failed: ') + (err?.message || 'Error'), 'error');
+            toast((isMr() ? 'विनंती अयशस्वी:' : 'Request failed: ') + (err?.message || 'Error'), 'error');
           });
           return;
         }
@@ -14455,8 +14455,8 @@ Object.assign(App, {
           return `
             <div class="bg-white rounded-3xl border border-saffron-500/25 p-8 text-center space-y-3 shadow-sm">
               <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-50 text-brand-800 flex items-center justify-center text-2xl"><i class="fa-solid fa-comments"></i></div>
-              <h1 class="text-xl font-extrabold text-brand-900">${isMr() ? 'खाजगी इनबॉक्स (Inbox)' : 'Private Inbox'}</h1>
-              <p class="text-xs text-gray-600 max-w-md mx-auto">${isMr() ? 'कोणत्याही प्रोफाइलला Mutual Match नसतानाही तुम्ही ३ प्राथमिक संदेश पाठवू शकता. Mutual Match झाल्यावर अमर्यादित संवाद सुरू होईल.' : 'You can send up to 3 starter messages to any profile even before a mutual match.'}</p>
+              <h1 class="text-xl font-extrabold text-brand-900">${isMr() ? 'खाजगी इनबॉक्स' : 'Private Inbox'}</h1>
+              <p class="text-xs text-gray-600 max-w-md mx-auto">${isMr() ? 'कोणत्याही प्रोफाइलला परस्पर जुळणी नसतानाही तुम्ही ३ प्राथमिक संदेश पाठवू शकता. परस्पर जुळणी झाल्यावर अमर्यादित संवाद सुरू होईल.' : 'You can send up to 3 starter messages to any profile even before a mutual match.'}</p>
               <button onclick="App.navigate('matches')" class="px-5 py-2.5 rounded-xl bg-brand-800 text-white text-xs font-bold">${isMr() ? 'जुळण्या पहा' : 'Explore Matches'}</button>
             </div>
           `;
@@ -14482,8 +14482,8 @@ Object.assign(App, {
           <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h1 class="text-2xl font-extrabold text-brand-900">💬 ${isMr() ? 'इनबॉक्स संदेश (Inbox)' : 'Inbox Messages'}</h1>
-                <p class="text-xs text-gray-600">${isMr() ? 'Mutual Match नसल्यास जास्तीत जास्त ३ संदेश • Mutual Match झाल्यावर अमर्यादित संवाद.' : 'Up to 3 starter messages for non-mutual profiles • Unlimited after mutual match.'}</p>
+                <h1 class="text-2xl font-extrabold text-brand-900">💬 ${isMr() ? 'इनबॉक्स संदेश' : 'Inbox Messages'}</h1>
+                <p class="text-xs text-gray-600">${isMr() ? 'परस्पर जुळणी नसल्यास जास्तीत जास्त ३ संदेश • परस्पर जुळणी झाल्यावर अमर्यादित संवाद.' : 'Up to 3 starter messages for non-mutual profiles • Unlimited after mutual match.'}</p>
               </div>
               <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
                 <i class="fa-solid fa-lock mr-1"></i>${mutuals.length} ${isMr() ? 'Mutual Matches' : 'Mutual Matches'}
@@ -14582,7 +14582,7 @@ Object.assign(App, {
                   return `
                     <div class="px-3 py-2 bg-cream border-t border-saffron-500/20 space-y-1.5">
                       <div class="flex flex-wrap items-center justify-between gap-1 text-[10px]">
-                        <span class="font-bold text-brand-900">💡 ${isMr() ? 'रेडीमेड मराठी संदेश (Icebreakers):' : 'Quick Icebreakers:'}</span>
+                        <span class="font-bold text-brand-900">💡 ${isMr() ? 'रेडीमेड मराठी संदेश:' : 'Quick Icebreakers:'}</span>
                         ${isFree ? `<span class="font-bold ${usedToday >= 2 ? 'text-rose-700' : 'text-amber-800'}">${isMr() ? `मोफत संदेश: ${usedToday}/2 आज` : `Free messages: ${usedToday}/2 today`}</span>` : ''}
                       </div>
                       <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5 items-center">
@@ -14682,7 +14682,7 @@ Object.assign(App, {
         }
         this.dispatchProfileNotification(toId, 'message', txt);
         toast(isOnline
-          ? (isMr() ? '✓ संदेश पाठवला (Sent)' : '✓ Message Sent')
+          ? (isMr() ? '✓ संदेश पाठवला' : '✓ Message Sent')
           : (isMr() ? '✓ ऑफलाइन सदस्यासाठी संदेश जतन केला — ऑनलाइन आल्यावर पोहोचेल.' : '✓ Saved for offline user — will deliver when online.'), 'info');
         this.render();
         // WhatsApp-style progression ONLY when recipient is online; offline stays single tick (✓)
@@ -14695,7 +14695,7 @@ Object.assign(App, {
             DBService.updateChatStatus(msgId, 'read');
             if (State.view === 'chat') {
               this.render();
-              toast(isMr() ? '✓✓ संदेश वाचला गेला (Read)' : '✓✓ Message Read', 'success');
+              toast(isMr() ? '✓✓ संदेश वाचला गेला' : '✓✓ Message Read', 'success');
             }
           }, 2800);
         }
@@ -14915,7 +14915,7 @@ Object.assign(App, {
                       ${isMr() ? 'प्लॅन निवडून नवीन सदस्य नोंदणी करा' : 'Select Plan & Register New Member'}
                     </h2>
                     <p class="text-xs text-gray-500">
-                      ${isMr() ? 'पायरी १: प्लॅन निवडा → पायरी २: नोंदणी फॉर्म भरा → पायरी ३: पेमेंट पूर्ण करा → User ID व Password मिळवा.' : 'Step 1: Select plan → Step 2: Fill registration form → Step 3: Complete payment → Get User ID & Password.'}
+                      ${isMr() ? 'पायरी १: प्लॅन निवडा → पायरी २: नोंदणी फॉर्म भरा → पायरी ३: पेमेंट पूर्ण करा → User ID व पासवर्ड मिळवा.' : 'Step 1: Select plan → Step 2: Fill registration form → Step 3: Complete payment → Get User ID & Password.'}
                     </p>
                   </div>
                 </div>
@@ -14981,7 +14981,7 @@ Object.assign(App, {
               </section>
 
               <section class="bg-white rounded-2xl border border-saffron-500/20 shadow-sm overflow-hidden">
-                <div class="px-4 py-3 bg-cream border-b font-bold text-sm text-brand-900">${isMr() ? 'कमिशन खातेवही (Ledger) — Refund समायोजनासह' : 'Commission Ledger (Refund-Adjusted)'}</div>
+                <div class="px-4 py-3 bg-cream border-b font-bold text-sm text-brand-900">${isMr() ? 'कमिशन खातेवही — Refund समायोजनासह' : 'Commission Ledger (Refund-Adjusted)'}</div>
                 <div class="divide-y divide-gray-100">
                   ${ledger.map(c => `
                     <div class="p-3.5 flex items-center justify-between text-sm">
@@ -15046,12 +15046,12 @@ Object.assign(App, {
                   </button>
                 </div>
                 <div class="bg-white rounded-2xl border border-saffron-500/20 p-5">
-                  <div class="text-xs text-gray-500">${isMr() ? 'एकूण कमाई (Earnings)' : 'Total Earnings'}</div>
+                  <div class="text-xs text-gray-500">${isMr() ? 'एकूण कमाई' : 'Total Earnings'}</div>
                   <div class="text-2xl font-extrabold text-brand-900 mt-1">${formatINR(totalEarnings)}</div>
                   <div class="text-[11px] text-gray-500 mt-2">${esc(me.commissionPlan || '')}</div>
                 </div>
                 <div class="bg-white rounded-2xl border border-saffron-500/20 p-5">
-                  <div class="text-xs text-gray-500">${isMr() ? 'आतापर्यंत मिळालेली रक्कम (Paid)' : 'Total Paid Out'}</div>
+                  <div class="text-xs text-gray-500">${isMr() ? 'आतापर्यंत मिळालेली रक्कम' : 'Total Paid Out'}</div>
                   <div class="text-2xl font-extrabold text-brand-800 mt-1">${formatINR(me.paid || 0)}</div>
                   <button type="button" onclick="App.openStaffPaymentModal('${esc(me.id)}')" class="mt-3 px-3 py-1.5 rounded-xl bg-cream border border-saffron-500/30 text-brand-900 font-bold text-xs">
                     <i class="fa-solid fa-building-columns mr-1"></i>${isMr() ? 'UPI / बँक तपशील अपडेट करा' : 'Update UPI / Bank'}
@@ -15075,7 +15075,7 @@ Object.assign(App, {
               </section>
 
               <section class="bg-white rounded-2xl border border-saffron-500/20 shadow-sm overflow-hidden">
-                <div class="px-4 py-3 bg-cream border-b font-bold text-sm text-brand-900">${isMr() ? 'कमिशन खातेवही (Ledger)' : 'Commission Ledger'}</div>
+                <div class="px-4 py-3 bg-cream border-b font-bold text-sm text-brand-900">${isMr() ? 'कमिशन खातेवही' : 'Commission Ledger'}</div>
                 <div class="divide-y divide-gray-100">
                   ${ledger.length === 0 ? `<div class="p-4 text-xs text-gray-500">${isMr() ? 'अद्याप कमिशन नोंदी नाहीत.' : 'No commission entries yet.'}</div>` : ledger.map(c => `
                     <div class="p-3.5 flex items-center justify-between text-sm">
@@ -15095,7 +15095,7 @@ Object.assign(App, {
               <!-- Voice Host Dashboard -->
               <div class="flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl border border-saffron-500/25 p-4 shadow-sm">
                 <div>
-                  <h2 class="font-extrabold text-brand-900 text-base"><i class="fa-solid fa-microphone-lines text-saffron-600 mr-1.5"></i>${isMr() ? 'माझे व्हॉइस चॅट रूम्स (Client / Community)' : 'Voice Chat Rooms (Client / Community)'}</h2>
+                  <h2 class="font-extrabold text-brand-900 text-base"><i class="fa-solid fa-microphone-lines text-saffron-600 mr-1.5"></i>${isMr() ? 'माझे व्हॉइस चॅट रूम्स' : 'Voice Chat Rooms (Client / Community)'}</h2>
                   <p class="text-xs text-gray-500">${isMr() ? 'नवीन व्हॉइस रूम बनवा, क्लायंटला WhatsApp लिंक पाठवा आणि थेट WebRTC वर बोला.' : 'Create a room, share the WhatsApp invite link, and talk live via WebRTC.'}</p>
                 </div>
                 <button type="button" onclick="App.openStaffCreateRoomModal('${esc(me.id)}')" class="px-4 py-2.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-bold text-xs shadow">
@@ -15200,7 +15200,7 @@ Object.assign(App, {
           <section class="bg-white rounded-2xl border border-saffron-500/30 p-4 sm:p-5 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-trophy text-saffron-600 mr-1.5"></i>${isMr() ? 'मासिक लक्ष्य व बोनस (Monthly Target)' : 'Monthly Target & Bonus'}</h3>
+                <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-trophy text-saffron-600 mr-1.5"></i>${isMr() ? 'मासिक लक्ष्य व बोनस' : 'Monthly Target & Bonus'}</h3>
                 <p class="text-[11px] text-gray-500">${isMr() ? `महिन्याला ${target} Premium विक्रीवर ${formatINR(bonusAmt)} एक्स्ट्रा बोनस!` : `Hit ${target} Premium sales to unlock ${formatINR(bonusAmt)} bonus!`}</p>
               </div>
               <span class="px-3 py-1 rounded-full bg-saffron-100 text-brand-900 text-xs font-extrabold">${premSales} / ${target} Premium</span>
@@ -15296,7 +15296,7 @@ Object.assign(App, {
         DBService.save();
         toast(
           r.micLocked
-            ? (isMr() ? '🔇 रूममधील सर्व Mic बंद (Mute All) केले.' : '🔇 Room mics locked (Mute All).')
+            ? (isMr() ? '🔇 रूममधील सर्व Mic बंद केले.' : '🔇 Room mics locked (Mute All).')
             : (isMr() ? '🎙️ रूममधील Mic अनलॉक केले.' : '🎙️ Room mics unlocked.'),
           'info'
         );
@@ -15324,7 +15324,7 @@ Object.assign(App, {
               </div>
               <div class="flex flex-wrap gap-2">
                 <button type="button" onclick="App.drawStaffPoster('${esc(me.id)}', true)" class="flex-1 py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold shadow">
-                  <i class="fa-solid fa-download mr-1"></i>${isMr() ? 'पोस्टर डाउनलोड (PNG)' : 'Download Poster (PNG)'}
+                  <i class="fa-solid fa-download mr-1"></i>${isMr() ? 'पोस्टर डाउनलोड' : 'Download Poster (PNG)'}
                 </button>
                 <a href="https://wa.me/?text=${encodeURIComponent(isMr()
                   ? `🌸 मराठी मिलन — विश्वसनीय मराठी विवाह मंच 🌸\n\nमोफत नोंदणीसाठी संपर्क:\n👤 ${me.name} (${me.role})\n📞 ${me.contact || ''}\n🔑 Ref Code: ${me.refCode}\n🔗 https://marathimilan.in/?ref=${me.refCode}`
@@ -15547,7 +15547,7 @@ Object.assign(App, {
             <section class="bg-white rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
               <div class="p-4 bg-emerald-50 border-b border-emerald-200 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 class="font-extrabold text-sm text-emerald-900"><i class="fa-solid fa-handshake mr-1.5"></i>${isMr() ? 'कुटुंब परिचय / कॉल शेड्यूलर (Meetings)' : 'Family Meeting / Call Scheduler'}</h2>
+                  <h2 class="font-extrabold text-sm text-emerald-900"><i class="fa-solid fa-handshake mr-1.5"></i>${isMr() ? 'कुटुंब परिचय / कॉल शेड्यूलर' : 'Family Meeting / Call Scheduler'}</h2>
                   <p class="text-[11px] text-emerald-800">${isMr() ? 'दोन्ही कुटुंबांची ओळख मिटिंग / Voice Call वेळ ठरवा आणि WhatsApp रिमाइंडर पाठवा.' : 'Schedule introductions between two families and send WhatsApp reminders.'}</p>
                 </div>
                 <button type="button" onclick="App.openScheduleMeetingModal('${esc(me.id)}', '${esc(selectedId)}', '')" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow">
@@ -15795,7 +15795,7 @@ Object.assign(App, {
               <div class="p-4 bg-cream border-b flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-address-book text-brand-700 mr-1.5"></i>${isMr() ? 'क्लायंट CRM व फॉलो-अप ट्रॅकर' : 'Client CRM & Follow-up Tracker'}</h2>
-                  <p class="text-[11px] text-gray-500">${isMr() ? 'लीड स्टेटस, आजचे कॉल्स आणि खाजगी नोंदी (Private Notes) येथे सांभाळा.' : 'Track inquiry status, follow-up dates, and private notes.'}</p>
+                  <p class="text-[11px] text-gray-500">${isMr() ? 'लीड स्टेटस, आजचे कॉल्स आणि खाजगी नोंदी येथे सांभाळा.' : 'Track inquiry status, follow-up dates, and private notes.'}</p>
                 </div>
                 <button type="button" onclick="App.openAddLeadModal('${esc(me.id)}')" class="px-3.5 py-2 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold shadow">
                   <i class="fa-solid fa-plus mr-1"></i>${isMr() ? 'नवीन लीड जोडा' : 'Add New Lead'}
@@ -15882,9 +15882,9 @@ Object.assign(App, {
                 </label>
               </div>
               <label class="block font-semibold text-gray-700">${isMr() ? 'अपेक्षा / शोध (ऐच्छिक)' : 'Looking For (optional)'}
-                <input name="lookingFor" placeholder="${isMr() ? 'उदा. वधू, पुणे, Gold पॅकेज' : 'e.g. Bride, Pune, Gold plan'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
+                <input name="lookingFor" placeholder="${isMr() ? 'उदा. वधू, पुणे, गोल्ड पॅकेज' : 'e.g. Bride, Pune, Gold plan'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
               </label>
-              <label class="block font-semibold text-gray-700">${isMr() ? 'खाजगी नोंद (Private Note)' : 'Private Note'}
+              <label class="block font-semibold text-gray-700">${isMr() ? 'खाजगी नोंद' : 'Private Note'}
                 <textarea name="note" rows="2" placeholder="${isMr() ? 'फक्त तुम्हाला दिसेल...' : 'Visible only to you...'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300"></textarea>
               </label>
               <div class="flex gap-2 pt-1">
@@ -15973,14 +15973,14 @@ Object.assign(App, {
               <label class="block font-semibold text-gray-700">${isMr() ? 'रूमचे नाव (मराठी) *' : 'Room Title (Marathi) *'}
                 <input name="titleMr" required placeholder="${isMr() ? 'उदा. क्लायंट ओळख व चर्चा रूम' : 'e.g. Client Intro Room'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" />
               </label>
-              <label class="block font-semibold text-gray-700">${isMr() ? 'रूमचे नाव (English)' : 'Room Title (English)'}
+              <label class="block font-semibold text-gray-700">${isMr() ? 'रूमचे नाव' : 'Room Title (English)'}
                 <input name="titleEn" placeholder="e.g. Client Intro & Discussion Room" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" />
               </label>
               <div class="grid grid-cols-2 gap-2.5">
                 <label class="block font-semibold text-gray-700">${isMr() ? 'रूमचा प्रकार' : 'Room Type'}
                   <select name="roomType" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white">
-                    <option value="client">${isMr() ? 'खाजगी क्लायंट रूम (Client Call)' : 'Private Client Room'}</option>
-                    <option value="community">${isMr() ? 'समुदाय रूम (Community)' : 'Community Room'}</option>
+                    <option value="client">${isMr() ? 'खाजगी क्लायंट रूम' : 'Private Client Room'}</option>
+                    <option value="community">${isMr() ? 'समुदाय रूम' : 'Community Room'}</option>
                   </select>
                 </label>
                 <label class="block font-semibold text-gray-700">${isMr() ? 'वेळ' : 'Schedule / Time'}
@@ -16123,8 +16123,8 @@ Object.assign(App, {
                 <div>
                   <label class="font-semibold text-gray-700">${isMr() ? 'लिंग *' : 'Gender *'}</label>
                   <select id="ag-reg-gender" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white">
-                    <option value="female" ${draft.gender === 'female' ? 'selected' : ''}>${isMr() ? 'वधू (Female)' : 'Bride (Female)'}</option>
-                    <option value="male" ${draft.gender === 'male' ? 'selected' : ''}>${isMr() ? 'वर (Male)' : 'Groom (Male)'}</option>
+                    <option value="female" ${draft.gender === 'female' ? 'selected' : ''}>${isMr() ? 'वधू' : 'Bride (Female)'}</option>
+                    <option value="male" ${draft.gender === 'male' ? 'selected' : ''}>${isMr() ? 'वर' : 'Groom (Male)'}</option>
                   </select>
                 </div>
                 <div>
@@ -16156,7 +16156,7 @@ Object.assign(App, {
 
               <label class="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 cursor-pointer">
                 <input id="ag-reg-consent" type="checkbox" required ${draft.consent ? 'checked' : ''} class="mt-0.5 accent-brand-800" />
-                <span>${isMr() ? 'सदस्याची गोपनीयता व संपर्क संमती नियम (DPDP Act 2023) मान्य आहेत. संपर्क माहिती परस्पर संमतीशिवाय उघड केली जाणार नाही.' : 'Member agrees to Privacy Policy & consent-locked contact rules (DPDP Act 2023).'}</span>
+                <span>${isMr() ? 'सदस्याची गोपनीयता व संपर्क संमती नियम मान्य आहेत. संपर्क माहिती परस्पर संमतीशिवाय उघड केली जाणार नाही.' : 'Member agrees to Privacy Policy & consent-locked contact rules (DPDP Act 2023).'}</span>
               </label>
 
               <div class="flex gap-2 pt-1">
@@ -16464,7 +16464,7 @@ Object.assign(App, {
             if (msg.includes('already registered') || msg.includes('already exists') || msg.includes('duplicate')) {
               toast(isMr() ? 'हा मोबाईल/ईमेल आधीच Supabase वर नोंदणीकृत आहे.' : 'This mobile/email is already registered on Supabase.', 'warn');
             } else {
-              toast((isMr() ? 'नोंदणी लोकल सेव्ह झाली (Supabase त्रुटी): ' : 'Saved locally (Supabase error): ') + (err?.message || 'Check connection'), 'warn');
+              toast((isMr() ? 'नोंदणी लोकल सेव्ह झाली (Supabase त्रुटी):' : 'Saved locally (Supabase error): ') + (err?.message || 'Check connection'), 'warn');
             }
           });
         }
@@ -16504,16 +16504,16 @@ Object.assign(App, {
                 </div>
               </label>
               <div class="border-t pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <label class="block font-semibold sm:col-span-2">${isMr() ? 'खातेधारकाचे नाव (Account Holder Name)' : 'Account Holder Name'}
+                <label class="block font-semibold sm:col-span-2">${isMr() ? 'खातेधारकाचे नाव' : 'Account Holder Name'}
                   <input name="holderName" value="${esc(pay.holderName || s.name)}" class="mt-1 w-full px-3 py-2 rounded-xl border" />
                 </label>
-                <label class="block font-semibold">${isMr() ? 'बँकेचे नाव (Bank Name)' : 'Bank Name'}
+                <label class="block font-semibold">${isMr() ? 'बँकेचे नाव' : 'Bank Name'}
                   <input name="bankName" value="${esc(pay.bankName || '')}" placeholder="State Bank of India" class="mt-1 w-full px-3 py-2 rounded-xl border" />
                 </label>
                 <label class="block font-semibold">${isMr() ? 'IFSC कोड' : 'IFSC Code'}
                   <input name="ifsc" value="${esc(pay.ifsc || '')}" placeholder="SBIN0001234" class="mt-1 w-full px-3 py-2 rounded-xl border font-mono uppercase" />
                 </label>
-                <label class="block font-semibold sm:col-span-2">${isMr() ? 'बँक खाते क्रमांक (Account Number)' : 'Bank Account Number'}
+                <label class="block font-semibold sm:col-span-2">${isMr() ? 'बँक खाते क्रमांक' : 'Bank Account Number'}
                   <input name="accountNo" value="${esc(pay.accountNo || '')}" placeholder="XXXXXXXXXXXX" class="mt-1 w-full px-3 py-2 rounded-xl border font-mono" />
                 </label>
               </div>
@@ -16615,7 +16615,7 @@ Object.assign(App, {
       viewAdmin() {
         if (State.role !== 'admin') {
           return `<div class="max-w-md mx-auto bg-white rounded-2xl border border-rose-200 p-6 text-center space-y-3 mt-6">
-            <div class="text-rose-700 font-extrabold text-lg"><i class="fa-solid fa-shield-halved mr-1"></i>${isMr() ? 'प्रवेश नाकारला (Admin Only)' : 'Access Restricted (Admin Only)'}</div>
+            <div class="text-rose-700 font-extrabold text-lg"><i class="fa-solid fa-shield-halved mr-1"></i>${isMr() ? 'प्रवेश नाकारला' : 'Access Restricted (Admin Only)'}</div>
             <p class="text-xs text-gray-600">${isMr() ? 'हा विभाग फक्त अ‍ॅडमिनसाठीच उपलब्ध आहे.' : 'Please sign in as Admin to access this panel.'}</p>
             <button onclick="App.navigate('login')" class="px-4 py-2 rounded-xl bg-brand-800 text-white text-xs font-bold">${t('login')}</button>
           </div>`;
@@ -16626,19 +16626,19 @@ Object.assign(App, {
         let inqCount = 0;
         try { inqCount = JSON.parse(localStorage.getItem('mm_contact_inquiries_v1') || '[]').length; } catch (e) {}
         const tabs = [
-          { id: 'overview', icon: 'fa-chart-line', label: isMr() ? 'Dashboard' : 'Dashboard' },
-          { id: 'members', icon: 'fa-users', label: isMr() ? 'Members' : 'Members' },
-          { id: 'kyc', icon: 'fa-user-check', label: isMr() ? 'Approvals' : 'Approvals', badge: pendProf },
-          { id: 'unlocks', icon: 'fa-lock-open', label: isMr() ? 'Unlocks' : 'Unlocks' },
-          { id: 'moderation', icon: 'fa-microphone-lines', label: isMr() ? 'Voice Rooms' : 'Voice Rooms' },
+          { id: 'overview', icon: 'fa-chart-line', label: isMr() ? 'डॅशबोर्ड' : 'Dashboard' },
+          { id: 'members', icon: 'fa-users', label: isMr() ? 'सदस्य' : 'Members' },
+          { id: 'kyc', icon: 'fa-user-check', label: isMr() ? 'मंजुरी' : 'Approvals', badge: pendProf },
+          { id: 'unlocks', icon: 'fa-lock-open', label: isMr() ? 'अनलॉक विनंत्या' : 'Unlocks' },
+          { id: 'moderation', icon: 'fa-microphone-lines', label: isMr() ? 'व्हॉइस रूम्स' : 'Voice Rooms' },
           { id: 'staff', icon: 'fa-user-tie', label: isMr() ? 'Appointments & Staff' : 'Staff & Referrals' },
-          { id: 'payouts', icon: 'fa-money-bill-transfer', label: isMr() ? 'Payouts' : 'Payouts', badge: payPend },
+          { id: 'payouts', icon: 'fa-money-bill-transfer', label: isMr() ? 'पेमेंट विनंत्या' : 'Payouts', badge: payPend },
           { id: 'analytics', icon: 'fa-file-chart-column', label: isMr() ? 'Reports & Analytics' : 'Reports & Analytics' },
-          { id: 'subscriptions', icon: 'fa-crown', label: isMr() ? 'Subscriptions' : 'Subscriptions' },
-          { id: 'reports', icon: 'fa-flag', label: isMr() ? 'Complaints' : 'Complaints', badge: repCount },
-          { id: 'activity', icon: 'fa-clock-rotate-left', label: isMr() ? 'Activity Log' : 'Activity Log' },
+          { id: 'subscriptions', icon: 'fa-crown', label: isMr() ? 'सदस्यत्व' : 'Subscriptions' },
+          { id: 'reports', icon: 'fa-flag', label: isMr() ? 'तक्रारी' : 'Complaints', badge: repCount },
+          { id: 'activity', icon: 'fa-clock-rotate-left', label: isMr() ? 'कृती नोंद' : 'Activity Log' },
           { id: 'supabase', icon: 'fa-database', label: isMr() ? 'Supabase DB' : 'Supabase DB' },
-          { id: 'contact_page', icon: 'fa-address-book', label: isMr() ? 'Contact Page' : 'Contact Page', badge: inqCount },
+          { id: 'contact_page', icon: 'fa-address-book', label: isMr() ? 'संपर्क पान' : 'Contact Page', badge: inqCount },
           { id: 'account', icon: 'fa-shield-halved', label: isMr() ? 'Account → Privacy' : 'Account → Privacy' },
           { id: 'danger', icon: 'fa-triangle-exclamation', label: isMr() ? 'संवेदनशील कृती' : 'Danger Zone' }
         ];
@@ -16668,7 +16668,7 @@ Object.assign(App, {
                 `).join('')}
                 <button onclick="App.logout()"
                   class="shrink-0 w-auto lg:w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
-                  <i class="fa-solid fa-right-from-bracket w-4 text-center"></i><span>${isMr() ? 'लॉगआउट (Logout)' : 'Logout'}</span>
+                  <i class="fa-solid fa-right-from-bracket w-4 text-center"></i><span>${isMr() ? 'लॉगआउट' : 'Logout'}</span>
                 </button>
               </div>
               <button onclick="App.syncAllFromSupabase(true)"
@@ -16702,13 +16702,13 @@ Object.assign(App, {
                 </span>
                 <div class="flex flex-wrap items-center gap-1.5">
                   <button type="button" onclick="State.adminTab='activity'; App.render();" class="px-3 py-1.5 rounded-xl border border-gray-200 bg-white hover:bg-cream font-bold text-gray-700">
-                    <i class="fa-solid fa-clock-rotate-left mr-1"></i>${isMr() ? 'Activity Log' : 'Activity Log'}
+                    <i class="fa-solid fa-clock-rotate-left mr-1"></i>${isMr() ? 'कृती नोंद' : 'Activity Log'}
                   </button>
                   <button type="button" onclick="State.adminTab='supabase'; App.render();" class="px-3 py-1.5 rounded-xl border border-gray-200 bg-white hover:bg-cream font-bold text-gray-700">
                     <i class="fa-solid fa-database mr-1"></i>${isMr() ? 'Supabase DB' : 'Supabase DB'}
                   </button>
                   <button type="button" onclick="State.adminTab='danger'; App.render();" class="px-3 py-1.5 rounded-xl font-bold border transition ${State.adminTab === 'danger' ? 'bg-rose-700 text-white border-rose-700 shadow' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300'}">
-                    <i class="fa-solid fa-triangle-exclamation mr-1"></i>${isMr() ? 'संवेदनशील बटणे (Sensitive)' : 'Sensitive Actions'}
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i>${isMr() ? 'संवेदनशील बटणे' : 'Sensitive Actions'}
                   </button>
                 </div>
               </footer>
@@ -16723,7 +16723,7 @@ Object.assign(App, {
             <div class="bg-rose-50 border-2 border-rose-300 rounded-3xl p-5 space-y-2">
               <h2 class="text-lg font-extrabold text-rose-900 flex items-center gap-2">
                 <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
-                ${isMr() ? 'संवेदनशील कृती (Danger Zone / Sensitive Actions)' : 'Sensitive Actions (Danger Zone)'}
+                ${isMr() ? 'संवेदनशील कृती' : 'Sensitive Actions (Danger Zone)'}
               </h2>
               <p class="text-xs text-rose-800">
                 ${isMr()
@@ -16787,49 +16787,49 @@ Object.assign(App, {
                 </button>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <label class="block font-semibold text-gray-700">${isMr() ? 'अधिकृत ईमेल (Official Email)' : 'Official Email'}
+                <label class="block font-semibold text-gray-700">${isMr() ? 'अधिकृत ईमेल' : 'Official Email'}
                   <input name="email" type="email" required value="${esc(cc.email || pc.contactEmail || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 font-mono text-sm" />
                 </label>
-                <label class="block font-semibold text-gray-700">${isMr() ? 'फोन नंबर (Phone Number)' : 'Phone Number'}
+                <label class="block font-semibold text-gray-700">${isMr() ? 'फोन नंबर' : 'Phone Number'}
                   <input name="phone" type="text" value="${esc(cc.phone || '')}" placeholder="+91 98220 00001" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" />
                 </label>
                 <label class="block font-semibold text-gray-700">${isMr() ? 'WhatsApp नंबर (10 अंकी)' : 'WhatsApp Number (10 digits)'}
                   <input name="whatsapp" type="text" value="${esc(cc.whatsapp || '')}" placeholder="9822000001" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 font-mono text-sm" />
                 </label>
-                <label class="block font-semibold text-gray-700">${isMr() ? 'कंपनीचे नाव (Company Name)' : 'Company Name'}
+                <label class="block font-semibold text-gray-700">${isMr() ? 'कंपनीचे नाव' : 'Company Name'}
                   <input name="companyName" type="text" value="${esc(pc.companyName || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" />
                 </label>
-                <label class="block font-semibold text-gray-700">${isMr() ? 'तक्रार निवारण अधिकारी (Grievance Officer)' : 'Grievance Officer'}
+                <label class="block font-semibold text-gray-700">${isMr() ? 'तक्रार निवारण अधिकारी' : 'Grievance Officer'}
                   <input name="grievanceOfficer" type="text" value="${esc(pc.grievanceOfficer || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" />
                 </label>
                 <label class="block font-semibold text-gray-700">${isMr() ? 'वेळ (मराठी)' : 'Working Hours (Marathi)'}
                   <input name="hoursMr" type="text" value="${esc(cc.hoursMr || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" />
                 </label>
-                <label class="block font-semibold text-gray-700">${isMr() ? 'वेळ (English)' : 'Working Hours (English)'}
+                <label class="block font-semibold text-gray-700">${isMr() ? 'वेळ' : 'Working Hours (English)'}
                   <input name="hoursEn" type="text" value="${esc(cc.hoursEn || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" />
                 </label>
                 <label class="block font-semibold text-gray-700">${isMr() ? 'कार्यालयाचा पत्ता (मराठी)' : 'Office Address (Marathi)'}
                   <input name="addressMr" type="text" value="${esc(cc.addressMr || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" />
                 </label>
-                <label class="block font-semibold text-gray-700 sm:col-span-2">${isMr() ? 'कार्यालयाचा पत्ता (English)' : 'Office Address (English)'}
+                <label class="block font-semibold text-gray-700 sm:col-span-2">${isMr() ? 'कार्यालयाचा पत्ता' : 'Office Address (English)'}
                   <input name="addressEn" type="text" value="${esc(cc.addressEn || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" />
                 </label>
                 <label class="block font-semibold text-gray-700 sm:col-span-2">${isMr() ? 'उपशीर्षक / माहिती (मराठी)' : 'Page Subtitle (Marathi)'}
                   <input name="subtitleMr" type="text" value="${esc(cc.subtitleMr || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" />
                 </label>
-                <label class="block font-semibold text-gray-700 sm:col-span-2">${isMr() ? 'उपशीर्षक / माहिती (English)' : 'Page Subtitle (English)'}
+                <label class="block font-semibold text-gray-700 sm:col-span-2">${isMr() ? 'उपशीर्षक / माहिती' : 'Page Subtitle (English)'}
                   <input name="subtitleEn" type="text" value="${esc(cc.subtitleEn || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" />
                 </label>
               </div>
               <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold shadow">
-                <i class="fa-solid fa-floppy-disk mr-1.5"></i>${isMr() ? 'Contact Page बदल जतन करा' : 'Save Contact Page Changes'}
+                <i class="fa-solid fa-floppy-disk mr-1.5"></i>${isMr() ? 'संपर्क पान बदल जतन करा' : 'Save Contact Page Changes'}
               </button>
             </form>
 
             <section class="bg-white rounded-3xl border border-saffron-500/25 shadow-sm overflow-hidden">
               <div class="px-5 py-3.5 bg-cream border-b border-saffron-500/20 flex items-center justify-between">
                 <h3 class="font-bold text-sm text-brand-900">
-                  <i class="fa-solid fa-inbox mr-1.5 text-brand-700"></i>${isMr() ? 'आलेले संपर्क संदेश (Inquiries)' : 'Received Contact Inquiries'}
+                  <i class="fa-solid fa-inbox mr-1.5 text-brand-700"></i>${isMr() ? 'आलेले संपर्क संदेश' : 'Received Contact Inquiries'}
                 </h3>
                 <span class="px-2 py-0.5 rounded-full bg-brand-800 text-white text-[10px] font-bold">${inquiries.length}</span>
               </div>
@@ -16892,7 +16892,7 @@ Object.assign(App, {
             <div class="bg-white rounded-3xl border border-saffron-500/30 p-5 shadow-sm space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
                 <div>
-                  <h2 class="font-extrabold text-lg text-brand-900"><i class="fa-solid fa-database text-emerald-600 mr-1.5"></i>${isMr() ? 'Supabase डेटाबेस जोडणी (Phase 2)' : 'Supabase Connection Settings (Phase 2)'}</h2>
+                  <h2 class="font-extrabold text-lg text-brand-900"><i class="fa-solid fa-database text-emerald-600 mr-1.5"></i>${isMr() ? 'Supabase डेटाबेस जोडणी' : 'Supabase Connection Settings (Phase 2)'}</h2>
                   <p class="text-xs text-gray-500">${isMr() ? 'येथून तुमचा Supabase Project URL आणि Anon Public Key अपडेट करा.' : 'Configure your Supabase Project URL and Anon Public Key here.'}</p>
                 </div>
                 <span class="px-3 py-1 rounded-full text-[11px] font-bold ${isConfigured ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}">
@@ -16925,7 +16925,7 @@ Object.assign(App, {
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="font-extrabold text-brand-900 text-xs">
                       <i class="fa-solid fa-paper-plane text-emerald-600 mr-1"></i>
-                      ${isMr() ? 'Phase 2: प्रत्यक्ष Email (SMTP/Resend) आणि FCM मोबाईल पुश' : 'Phase 2: Live Email (SMTP/Resend) & FCM Mobile Push'}
+                      ${isMr() ? 'Phase 2: प्रत्यक्ष Email आणि FCM मोबाईल पुश' : 'Phase 2: Live Email (SMTP/Resend) & FCM Mobile Push'}
                     </div>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${cfg.enableLiveEmail || cfg.enableLiveFcm ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700'}">
                       ${cfg.enableLiveEmail || cfg.enableLiveFcm ? 'LIVE READY' : 'DEMO MODE'}
@@ -16993,7 +16993,7 @@ Object.assign(App, {
                     <span>${isMr() ? 'मला Supabase DB सेटिंग्ज बदलायच्या आहेत (चेकबॉक्स टिक केल्याशिवाय बदल जतन होणार नाहीत).' : 'I confirm I want to edit Supabase DB settings (changes cannot be saved without checking this box).'}</span>
                   </label>
                   <div>
-                    <label class="text-[11px] font-semibold text-gray-700">${isMr() ? 'अ‍ॅडमिन पासवर्ड (Admin Password) *' : 'Admin Password *'}</label>
+                    <label class="text-[11px] font-semibold text-gray-700">${isMr() ? 'अ‍ॅडमिन पासवर्ड *' : 'Admin Password *'}</label>
                     <input id="sb-edit-password" type="password" autocomplete="current-password"
                       placeholder="${DBService.getAdminProfile().password ? (isMr() ? 'बदल सेव्ह करण्यासाठी अ‍ॅडमिन पासवर्ड टाका' : 'Enter Admin password to save changes') : (isMr() ? 'सध्या पासवर्ड सेट नाही (Admin → Account मध्ये सेट करा)' : 'No Admin password set yet (set in Admin → Account)')}"
                       class="mt-1 w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-amber-600" />
@@ -17002,12 +17002,12 @@ Object.assign(App, {
 
                 <div class="flex flex-wrap gap-2 pt-2">
                   <button id="sb-save-btn" type="submit" disabled class="px-5 py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white font-bold shadow transition">
-                    <i class="fa-solid fa-floppy-disk mr-1"></i>${isMr() ? 'जतन करा (Save)' : 'Save Settings'}
+                    <i class="fa-solid fa-floppy-disk mr-1"></i>${isMr() ? 'जतन करा' : 'Save Settings'}
                   </button>
                   <button type="button" onclick="App.testSupabaseConnection()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
                     <i class="fa-solid fa-plug-circle-check mr-1"></i>${isMr() ? 'कनेक्शन तपासा' : 'Test Connection'}
                   </button>
-                  ${isConfigured ? `<button id="sb-clear-cfg-btn" type="button" disabled onclick="App.clearSupabaseConfigProtected()" class="px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 disabled:opacity-45 disabled:cursor-not-allowed text-rose-700 font-bold">${isMr() ? 'काढून टाका (Clear)' : 'Clear'}</button>` : ''}
+                  ${isConfigured ? `<button id="sb-clear-cfg-btn" type="button" disabled onclick="App.clearSupabaseConfigProtected()" class="px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 disabled:opacity-45 disabled:cursor-not-allowed text-rose-700 font-bold">${isMr() ? 'काढून टाका' : 'Clear'}</button>` : ''}
                 </div>
               </form>
 
@@ -17035,7 +17035,7 @@ Object.assign(App, {
                 </button>
               </div>
               <div class="rounded-2xl bg-red-50 border border-red-200 p-3 text-[11px] text-red-900 leading-relaxed">
-                <b>${isMr() ? 'सुरक्षित ठेवले जाते (Kept Safe):' : 'Kept Safe:'}</b>
+                <b>${isMr() ? 'सुरक्षित ठेवले जाते:' : 'Kept Safe:'}</b>
                 ${isMr()
                   ? '<code>plans</code>, <code>addons</code>, <code>coupons</code>, <code>app_settings</code> आणि Admin खाती (<code>role = admin</code>). फक्त Supabase Admin Auth लॉगिनसह आणि <code>admin_clear_supabase_data</code> RPC रन केलेले असल्यासच कार्य करते.'
                   : '<code>plans</code>, <code>addons</code>, <code>coupons</code>, <code>app_settings</code>, and Admin accounts (<code>role = admin</code>). Requires an active Supabase Admin Auth session and the <code>0005_admin_clear_data.sql</code> migration.'}
@@ -17055,7 +17055,7 @@ Object.assign(App, {
                 </h3>
                 <p class="text-xs text-gray-600 mt-1">
                   ${isMr()
-                    ? 'ही क्रिया पूर्ववत (undo) करता येणार नाही. सर्व नॉन-अ‍ॅडमिन सदस्य, पेमेंट्स, चॅट्स, व्हॉईस रूम्स, कमिशन व लॉग्स हटवले जातील.'
+                    ? 'ही क्रिया पूर्ववत करता येणार नाही. सर्व नॉन-अ‍ॅडमिन सदस्य, पेमेंट्स, चॅट्स, व्हॉईस रूम्स, कमिशन व लॉग्स हटवले जातील.'
                     : 'This action cannot be undone. All non-admin members, payments, chats, voice rooms, commissions & logs will be permanently deleted.'}
                 </p>
               </div>
@@ -17072,7 +17072,7 @@ Object.assign(App, {
             </div>
 
             <label class="block text-xs font-semibold text-gray-700">
-              <i class="fa-solid fa-lock text-red-600 mr-1"></i>${isMr() ? 'अ‍ॅडमिन पासवर्ड (Admin Password) *' : 'Admin Password *'}
+              <i class="fa-solid fa-lock text-red-600 mr-1"></i>${isMr() ? 'अ‍ॅडमिन पासवर्ड *' : 'Admin Password *'}
               <input id="sb-clear-admin-password" type="password" autocomplete="current-password"
                 placeholder="${DBService.getAdminProfile().password ? (isMr() ? 'अ‍ॅडमिन पासवर्ड टाका' : 'Enter Admin password') : (isMr() ? 'Admin → Account मध्ये पासवर्ड सेट करा' : 'Set password in Admin → Account')}"
                 class="mt-1.5 w-full px-3 py-2.5 rounded-xl border border-red-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
@@ -17190,7 +17190,7 @@ Object.assign(App, {
           const sb = DBService.getSupabase();
           const session = await sb.getSession();
           if (!session?.user) {
-            setStatus(isMr() ? 'कृपया आधी Admin Email + Password ने Supabase Auth मध्ये लॉगिन करा.' : 'Please sign in with your Supabase Admin Email & Password first.', 'bg-amber-50 border border-amber-200 text-amber-900');
+            setStatus(isMr() ? 'कृपया आधी Admin Email + पासवर्ड ने Supabase Auth मध्ये लॉगिन करा.' : 'Please sign in with your Supabase Admin Email & Password first.', 'bg-amber-50 border border-amber-200 text-amber-900');
             if (btnEl) {
               btnEl.disabled = false;
               btnEl.innerHTML = `<i class="fa-solid fa-trash-can mr-1"></i>${isMr() ? 'होय, डेटा साफ करा' : 'Yes, Clear Data'}`;
@@ -17221,7 +17221,7 @@ Object.assign(App, {
         } catch (err) {
           console.error('confirmClearSupabaseData error:', err);
           setStatus(
-            (isMr() ? 'त्रुटी: ' : 'Error: ') + esc(err?.message || 'RPC failed. Ensure 0005_admin_clear_data.sql is applied.'),
+            (isMr() ? 'त्रुटी:' : 'Error: ') + esc(err?.message || 'RPC failed. Ensure 0005_admin_clear_data.sql is applied.'),
             'bg-rose-50 border border-rose-200 text-rose-800'
           );
           if (btnEl) {
@@ -17346,12 +17346,12 @@ Object.assign(App, {
           pc.createDataChannel('turn-test');
           pc.onicecandidate = (ev) => {
             if (!ev.candidate) {
-              finish(false, isMr() ? 'TURN relay कनेक्ट झाले नाही — URL/Username/Password तपासा.' : 'No TURN relay candidate received — check URL/Username/Password.');
+              finish(false, isMr() ? 'TURN relay कनेक्ट झाले नाही — URL/Username/पासवर्ड तपासा.' : 'No TURN relay candidate received — check URL/Username/Password.');
               return;
             }
             const cand = ev.candidate.candidate || '';
             if (cand.includes('typ relay') || ev.candidate.type === 'relay') {
-              finish(true, isMr() ? 'TURN सर्व्हर यशस्वीरीत्या कनेक्ट झाला! (Relay OK)' : 'TURN server connected successfully! (Relay OK)');
+              finish(true, isMr() ? 'TURN सर्व्हर यशस्वीरीत्या कनेक्ट झाला!' : 'TURN server connected successfully! (Relay OK)');
             }
           };
           pc.onicecandidateerror = (ev) => {
@@ -17360,7 +17360,7 @@ Object.assign(App, {
             }
           };
           timeoutId = setTimeout(() => {
-            finish(false, isMr() ? 'TURN सर्व्हरकडून वेळेत प्रतिसाद मिळाला नाही (Timeout).' : 'TURN server test timed out.');
+            finish(false, isMr() ? 'TURN सर्व्हरकडून वेळेत प्रतिसाद मिळाला नाही.' : 'TURN server test timed out.');
           }, 7000);
           const offer = await pc.createOffer();
           await pc.setLocalDescription(offer);
@@ -17519,7 +17519,7 @@ Object.assign(App, {
               await sb.updatePassword(newPass);
               sbUpdated = true;
             } catch (err) {
-              toast((isMr() ? 'Supabase पासवर्ड अपडेट अयशस्वी: ' : 'Supabase password update failed: ') + (err?.message || 'Error'), 'error');
+              toast((isMr() ? 'Supabase पासवर्ड अपडेट अयशस्वी:' : 'Supabase password update failed: ') + (err?.message || 'Error'), 'error');
               return;
             }
           } else if (ap.password && curPass !== ap.password) {
@@ -17541,7 +17541,7 @@ Object.assign(App, {
         } catch (err) {}
         toast(
           sbUpdated
-            ? (isMr() ? 'अ‍ॅडमिन पासवर्ड (Supabase + Local) यशस्वीरित्या अपडेट झाला!' : 'Admin password updated in Supabase & locally!')
+            ? (isMr() ? 'अ‍ॅडमिन पासवर्ड यशस्वीरित्या अपडेट झाला!' : 'Admin password updated in Supabase & locally!')
             : (isMr() ? 'अ‍ॅडमिन पासवर्ड यशस्वीरित्या अपडेट झाला!' : 'Admin password updated successfully!'),
           'success'
         );
@@ -17607,13 +17607,13 @@ Object.assign(App, {
         const freePct = users.length ? Math.round(((users.length - paidUsersCount) / users.length) * 100) : 0;
         const premPct = users.length ? 100 - freePct : 0;
         const kpis = [
-          { label: isMr() ? 'एकूण सदस्य (Total Members)' : 'Total Members', val: users.length, cls: 'text-brand-900', icon: 'fa-users' },
-          { label: isMr() ? 'सक्रिय सदस्य (Active)' : 'Active Members', val: users.filter(u => u.online).length, cls: 'text-emerald-700', icon: 'fa-circle-check' },
+          { label: isMr() ? 'एकूण सदस्य' : 'Total Members', val: users.length, cls: 'text-brand-900', icon: 'fa-users' },
+          { label: isMr() ? 'सक्रिय सदस्य' : 'Active Members', val: users.filter(u => u.online).length, cls: 'text-emerald-700', icon: 'fa-circle-check' },
           { label: isMr() ? 'आज नवीन नोंदणी' : 'New Today', val: newToday, cls: 'text-brand-800', icon: 'fa-user-plus' },
           { label: isMr() ? 'मंजुरीच्या प्रतीक्षेत' : 'Pending Profiles', val: users.filter(u => u.kycStatus === 'pending').length, cls: 'text-amber-700', icon: 'fa-clock' },
           { label: isMr() ? 'पडताळलेली प्रोफाइल' : 'Verified Profiles', val: users.filter(u => u.kycStatus === 'approved').length, cls: 'text-emerald-700', icon: 'fa-shield-check' },
           { label: isMr() ? 'सशुल्क सदस्यत्वे' : 'Active Subscriptions', val: paidUsersCount, cls: 'text-saffron-600', icon: 'fa-crown' },
-          { label: isMr() ? 'एकूण उत्पन्न (Revenue)' : 'Total Revenue', val: formatINR(revenue), cls: 'text-emerald-800', icon: 'fa-indian-rupee-sign' },
+          { label: isMr() ? 'एकूण उत्पन्न' : 'Total Revenue', val: formatINR(revenue), cls: 'text-emerald-800', icon: 'fa-indian-rupee-sign' },
           { label: isMr() ? 'Live Voice Rooms' : 'Live Voice Rooms', val: liveRooms, cls: 'text-brand-700', icon: 'fa-microphone-lines' },
           { label: isMr() ? 'Pending Reports / Payouts' : 'Pending Reports / Payouts', val: `${pendRep} / ${pendPay}`, cls: 'text-rose-700', icon: 'fa-flag' }
         ];
@@ -17641,7 +17641,7 @@ Object.assign(App, {
             <!-- Charts Row -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="bg-white rounded-2xl border border-saffron-500/20 p-4 shadow-sm space-y-3">
-                <h3 class="font-bold text-sm text-brand-900">${isMr() ? 'शहरानुसार सदस्य संख्या (City-wise Members)' : 'City-wise Members (Maharashtra)'}</h3>
+                <h3 class="font-bold text-sm text-brand-900">${isMr() ? 'शहरानुसार सदस्य संख्या' : 'City-wise Members (Maharashtra)'}</h3>
                 <div class="space-y-2.5">
                   ${cities.length ? cities.map(c => `
                     <div class="text-xs">
@@ -17653,7 +17653,7 @@ Object.assign(App, {
               </div>
 
               <div class="bg-white rounded-2xl border border-saffron-500/20 p-4 shadow-sm space-y-4">
-                <h3 class="font-bold text-sm text-brand-900">${isMr() ? 'वितरण व रूपांतरण (Distribution)' : 'Member & Staff Snapshot'}</h3>
+                <h3 class="font-bold text-sm text-brand-900">${isMr() ? 'वितरण व रूपांतरण' : 'Member & Staff Snapshot'}</h3>
                 <div class="grid grid-cols-2 gap-3 text-xs">
                   <div class="p-3 rounded-xl bg-cream border border-saffron-500/15"><div class="text-gray-500">Male / Female</div><div class="font-extrabold text-brand-900 text-base mt-0.5">${malePct}% / ${femalePct}%</div></div>
                   <div class="p-3 rounded-xl bg-cream border border-saffron-500/15"><div class="text-gray-500">Free vs Premium</div><div class="font-extrabold text-saffron-700 text-base mt-0.5">${freePct}% / ${premPct}%</div></div>
@@ -17767,7 +17767,7 @@ Object.assign(App, {
           ${pendResets.length ? `
             <div class="bg-amber-50 rounded-2xl border border-amber-300 shadow-sm overflow-hidden mb-4">
               <div class="px-4 py-2.5 bg-amber-100/80 border-b border-amber-200 flex items-center justify-between">
-                <span class="font-bold text-xs text-amber-950"><i class="fa-solid fa-key mr-1.5"></i>${isMr() ? 'पासवर्ड रीसेट विनंत्या (Forgot Password)' : 'Password Reset Requests'}</span>
+                <span class="font-bold text-xs text-amber-950"><i class="fa-solid fa-key mr-1.5"></i>${isMr() ? 'पासवर्ड रीसेट विनंत्या' : 'Password Reset Requests'}</span>
                 <span class="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-bold">${pendResets.length}</span>
               </div>
               <div class="divide-y divide-amber-200/70">
@@ -17791,7 +17791,7 @@ Object.assign(App, {
             <div class="p-4 bg-cream border-b space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
-                  <h2 class="font-bold text-sm text-brand-900">${isMr() ? 'सदस्य व्यवस्थापन (Members Management)' : 'Members Management'}</h2>
+                  <h2 class="font-bold text-sm text-brand-900">${isMr() ? 'सदस्य व्यवस्थापन' : 'Members Management'}</h2>
                   <span id="admin-members-count" class="px-2 py-0.5 rounded-full bg-brand-800 text-white text-[10px] font-bold">${rows.length} ${isMr() ? 'सदस्य' : 'members'}</span>
                   <button type="button" onclick="App.adminResetAndDownloadPasswordsCSV()" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold shadow-xs" title="${isMr() ? 'सर्व सदस्यांसाठी नवीन रँडम पासवर्ड तयार करून CSV डाउनलोड करा आणि स्थानिक सेव्ह केलेले जुने पासवर्ड हटवा' : 'Generate fresh random passwords, download CSV, and clear local plaintext passwords'}">
                     <i class="fa-solid fa-file-arrow-down mr-1"></i>${isMr() ? 'नवीन पासवर्ड CSV डाउनलोड' : 'Download New Passwords CSV'}
@@ -17802,18 +17802,18 @@ Object.assign(App, {
                 </button>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
-                <input value="${esc(State.memberSearch || '')}" oninput="State.memberSearch=this.value; App.refreshAdminMembersTable();" placeholder="${isMr() ? 'नाव, ID (MM10021) किंवा शहर...' : 'Name, ID (MM10021) or city...'}" class="px-3 py-2 rounded-lg border bg-white sm:col-span-2" />
+                <input value="${esc(State.memberSearch || '')}" oninput="State.memberSearch=this.value; App.refreshAdminMembersTable();" placeholder="${isMr() ? 'नाव, ID किंवा शहर...' : 'Name, ID (MM10021) or city...'}" class="px-3 py-2 rounded-lg border bg-white sm:col-span-2" />
                 <select onchange="State.memberGender=this.value; App.refreshAdminMembersTable();" class="px-2.5 py-2 rounded-lg border bg-white">
                   <option value="">${isMr() ? 'सर्व (वर / वधू)' : 'All Genders'}</option>
-                  <option value="male" ${State.memberGender === 'male' ? 'selected' : ''}>${isMr() ? 'वर (Male)' : 'Male (Groom)'}</option>
-                  <option value="female" ${State.memberGender === 'female' ? 'selected' : ''}>${isMr() ? 'वधू (Female)' : 'Female (Bride)'}</option>
+                  <option value="male" ${State.memberGender === 'male' ? 'selected' : ''}>${isMr() ? 'वर' : 'Male (Groom)'}</option>
+                  <option value="female" ${State.memberGender === 'female' ? 'selected' : ''}>${isMr() ? 'वधू' : 'Female (Bride)'}</option>
                 </select>
                 <select onchange="State.memberCity=this.value; App.refreshAdminMembersTable();" class="px-2.5 py-2 rounded-lg border bg-white">
-                  <option value="">${isMr() ? 'सर्व शहरे (City)' : 'All Cities'}</option>
+                  <option value="">${isMr() ? 'सर्व शहरे' : 'All Cities'}</option>
                   ${cities.map(c => `<option value="${esc(c)}" ${State.memberCity === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
                 </select>
                 <select onchange="State.memberAge=this.value; App.refreshAdminMembersTable();" class="px-2.5 py-2 rounded-lg border bg-white">
-                  <option value="">${isMr() ? 'सर्व वयोगट (Age)' : 'All Ages'}</option>
+                  <option value="">${isMr() ? 'सर्व वयोगट' : 'All Ages'}</option>
                   <option value="18-25" ${State.memberAge === '18-25' ? 'selected' : ''}>18–25</option>
                   <option value="26-30" ${State.memberAge === '26-30' ? 'selected' : ''}>26–30</option>
                   <option value="31+" ${State.memberAge === '31+' ? 'selected' : ''}>31+</option>
@@ -17821,14 +17821,14 @@ Object.assign(App, {
                 <input value="${esc(State.memberEdu || '')}" oninput="State.memberEdu=this.value; App.refreshAdminMembersTable();" placeholder="${isMr() ? 'शिक्षण (उदा. B.E., MBA, MBBS)' : 'Education (e.g. MBA, B.E.)'}" class="px-3 py-2 rounded-lg border bg-white" />
                 <input value="${esc(State.memberOcc || '')}" oninput="State.memberOcc=this.value; App.refreshAdminMembersTable();" placeholder="${isMr() ? 'व्यवसाय (उदा. Engineer)' : 'Occupation (e.g. Engineer)'}" class="px-3 py-2 rounded-lg border bg-white" />
                 <select onchange="State.memberPlan=this.value; App.refreshAdminMembersTable();" class="px-2.5 py-2 rounded-lg border bg-white">
-                  <option value="">${isMr() ? 'सर्व प्लॅन्स (Membership)' : 'All Plans'}</option>
+                  <option value="">${isMr() ? 'सर्व प्लॅन्स' : 'All Plans'}</option>
                   <option value="free" ${State.memberPlan === 'free' ? 'selected' : ''}>Free</option>
                   <option value="silver" ${State.memberPlan === 'silver' ? 'selected' : ''}>Silver</option>
                   <option value="gold" ${State.memberPlan === 'gold' ? 'selected' : ''}>Gold</option>
                   <option value="platinum" ${State.memberPlan === 'platinum' ? 'selected' : ''}>Platinum</option>
                 </select>
                 <select onchange="State.memberKyc=this.value; App.refreshAdminMembersTable();" class="px-2.5 py-2 rounded-lg border bg-white">
-                  <option value="">${isMr() ? 'सर्व पडताळणी (KYC)' : 'All KYC Status'}</option>
+                  <option value="">${isMr() ? 'सर्व पडताळणी' : 'All KYC Status'}</option>
                   <option value="approved" ${State.memberKyc === 'approved' ? 'selected' : ''}>Approved</option>
                   <option value="pending" ${State.memberKyc === 'pending' ? 'selected' : ''}>Pending</option>
                   <option value="rejected" ${State.memberKyc === 'rejected' ? 'selected' : ''}>Rejected</option>
@@ -17890,7 +17890,7 @@ Object.assign(App, {
             <!-- Event Commission Rules (Editable by Admin) -->
             <form onsubmit="App.saveEventCommissions(event)" class="bg-white rounded-2xl border border-saffron-500/25 p-4 shadow-sm space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class="font-bold text-sm text-brand-900"><i class="fa-solid fa-coins text-saffron-600 mr-1.5"></i>${isMr() ? 'कमिशन नियम (Commission Plans — संपादनयोग्य)' : 'Event Commission Plans (Editable)'}</h3>
+                <h3 class="font-bold text-sm text-brand-900"><i class="fa-solid fa-coins text-saffron-600 mr-1.5"></i>${isMr() ? 'कमिशन नियम (Commission प्लॅन्स — संपादनयोग्य)' : 'Event Commission Plans (Editable)'}</h3>
                 <span class="text-[10px] text-gray-500">${isMr() ? 'थेट विक्री व पूर्ण सत्रावर आधारित' : 'Based on real sales & completed sessions'}</span>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
@@ -17961,7 +17961,7 @@ Object.assign(App, {
             <!-- District Manager & Career Applications -->
             <div class="bg-white rounded-2xl border border-saffron-500/20 shadow-sm overflow-hidden">
               <div class="p-4 bg-cream border-b flex items-center justify-between gap-2">
-                <span class="font-bold text-sm text-brand-900"><i class="fa-solid fa-briefcase text-brand-700 mr-1.5"></i>${isMr() ? 'District Manager व करिअर अर्ज (Work With Us)' : 'District Manager & Career Applications'}</span>
+                <span class="font-bold text-sm text-brand-900"><i class="fa-solid fa-briefcase text-brand-700 mr-1.5"></i>${isMr() ? 'District Manager व करिअर अर्ज' : 'District Manager & Career Applications'}</span>
                 <span class="px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 text-[11px] font-bold">${jobApps.length}</span>
               </div>
               <div class="overflow-x-auto">
@@ -18151,7 +18151,7 @@ Object.assign(App, {
             <!-- Staff Wallet Balances (Agent / Madhyasth / Host) -->
             <div class="bg-white rounded-2xl border border-saffron-500/25 shadow-sm overflow-hidden">
               <div class="px-4 py-3 bg-cream border-b flex flex-wrap items-center justify-between gap-2">
-                <span class="font-bold text-sm text-brand-900"><i class="fa-solid fa-wallet text-saffron-600 mr-1.5"></i>${isMr() ? 'एजंट / मध्यस्थ / होस्ट वॉलेट शिल्लक (Wallet Balance)' : 'Agent / Madhyasth / Host Wallet Balances'}</span>
+                <span class="font-bold text-sm text-brand-900"><i class="fa-solid fa-wallet text-saffron-600 mr-1.5"></i>${isMr() ? 'एजंट / मध्यस्थ / होस्ट वॉलेट शिल्लक' : 'Agent / Madhyasth / Host Wallet Balances'}</span>
                 <span class="text-[11px] text-gray-500">${staffList.length} ${isMr() ? 'खाती' : 'accounts'}</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-4">
@@ -18235,7 +18235,7 @@ Object.assign(App, {
             <div class="bg-white rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
               <div class="px-4 py-3 bg-emerald-50 border-b border-emerald-200 flex flex-wrap items-center justify-between gap-2">
                 <span class="font-bold text-sm text-emerald-900">
-                  <i class="fa-solid fa-file-invoice-dollar mr-1.5"></i>${isMr() ? 'जतन केलेले Payout रिपोर्ट्स (Saved Reports)' : 'Saved Payout Reports'} (${reports.length})
+                  <i class="fa-solid fa-file-invoice-dollar mr-1.5"></i>${isMr() ? 'जतन केलेले Payout रिपोर्ट्स' : 'Saved Payout Reports'} (${reports.length})
                 </span>
                 <button type="button" onclick="App.exportPayoutReportsCsv()" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold">
                   <i class="fa-solid fa-file-csv mr-1"></i>${isMr() ? 'रिपोर्ट CSV डाउनलोड' : 'Export CSV'}
@@ -18348,7 +18348,7 @@ Object.assign(App, {
               <!-- Voice Rooms Hosted / Invited -->
               <section class="rounded-2xl border border-gray-200 overflow-hidden">
                 <div class="px-3 py-2 bg-gray-50 border-b font-bold text-brand-900 flex justify-between">
-                  <span><i class="fa-solid fa-microphone-lines mr-1 text-purple-700"></i>${isMr() ? 'Voice Rooms (Host / Co-host / आमंत्रित)' : 'Voice Rooms (Hosted / Invited)'}</span>
+                  <span><i class="fa-solid fa-microphone-lines mr-1 text-purple-700"></i>${isMr() ? 'व्हॉइस रूम्स (Host / Co-host / आमंत्रित)' : 'Voice Rooms (Hosted / Invited)'}</span>
                   <span>${rooms.length}</span>
                 </div>
                 ${rooms.length === 0
@@ -18369,7 +18369,7 @@ Object.assign(App, {
               <!-- Commission Ledger -->
               <section class="rounded-2xl border border-gray-200 overflow-hidden">
                 <div class="px-3 py-2 bg-gray-50 border-b font-bold text-brand-900 flex justify-between">
-                  <span><i class="fa-solid fa-coins mr-1 text-amber-600"></i>${isMr() ? 'कमिशन खातेवही (Commission Ledger)' : 'Commission Ledger'}</span>
+                  <span><i class="fa-solid fa-coins mr-1 text-amber-600"></i>${isMr() ? 'कमिशन खातेवही' : 'Commission Ledger'}</span>
                   <span>${ledger.length}</span>
                 </div>
                 ${ledger.length === 0
@@ -18390,7 +18390,7 @@ Object.assign(App, {
               <!-- Payout History & Saved Reports -->
               <section class="rounded-2xl border border-gray-200 overflow-hidden">
                 <div class="px-3 py-2 bg-gray-50 border-b font-bold text-brand-900 flex justify-between">
-                  <span><i class="fa-solid fa-money-bill-transfer mr-1 text-emerald-700"></i>${isMr() ? 'मागील Payouts व रिपोर्ट्स' : 'Payout History & Reports'}</span>
+                  <span><i class="fa-solid fa-money-bill-transfer mr-1 text-emerald-700"></i>${isMr() ? 'मागील पेमेंट विनंत्या व रिपोर्ट्स' : 'Payout History & Reports'}</span>
                   <span>${payouts.length}</span>
                 </div>
                 ${payouts.length === 0
@@ -18471,7 +18471,7 @@ Object.assign(App, {
           <div class="space-y-4">
             <div class="bg-white rounded-2xl border border-saffron-500/20 p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 class="font-bold text-brand-900 text-sm">${isMr() ? 'सविस्तर अहवाल व विश्लेषण (Reports & Analytics)' : 'Detailed Reports & Analytics'}</h2>
+                <h2 class="font-bold text-brand-900 text-sm">${isMr() ? 'सविस्तर अहवाल व विश्लेषण' : 'Detailed Reports & Analytics'}</h2>
                 <p class="text-[11px] text-gray-500">Generated: ${formatDate(new Date().toISOString())}</p>
               </div>
               <div class="flex gap-2">
@@ -18482,7 +18482,7 @@ Object.assign(App, {
 
             <!-- Revenue & Commission Summary -->
             <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
-              <div class="bg-white rounded-2xl border p-3.5"><div class="text-[11px] text-gray-500">${isMr() ? 'एकूण विक्री (Sales)' : 'Total Sales'}</div><div class="text-xl font-extrabold text-emerald-700">${formatINR(totalSales)}</div></div>
+              <div class="bg-white rounded-2xl border p-3.5"><div class="text-[11px] text-gray-500">${isMr() ? 'एकूण विक्री' : 'Total Sales'}</div><div class="text-xl font-extrabold text-emerald-700">${formatINR(totalSales)}</div></div>
               <div class="bg-white rounded-2xl border p-3.5"><div class="text-[11px] text-gray-500">Refunds</div><div class="text-xl font-extrabold text-rose-700">${formatINR(totalRefunds)}</div></div>
               <div class="bg-white rounded-2xl border p-3.5"><div class="text-[11px] text-gray-500">Agent Comm.</div><div class="text-xl font-extrabold text-amber-700">${formatINR(totalAgentComm)}</div></div>
               <div class="bg-white rounded-2xl border p-3.5"><div class="text-[11px] text-gray-500">Host Incentives</div><div class="text-xl font-extrabold text-amber-700">${formatINR(hostIncentives)}</div></div>
@@ -18594,7 +18594,7 @@ Object.assign(App, {
         a.download = `marathi-milan-activity-log-${new Date().toISOString().slice(0, 10)}.csv`;
         a.click();
         URL.revokeObjectURL(url);
-        toast(isMr() ? 'Activity Log CSV डाउनलोड झाला!' : 'Activity Log CSV exported!', 'success');
+        toast(isMr() ? 'कृती नोंद CSV डाउनलोड झाला!' : 'Activity Log CSV exported!', 'success');
       },
       viewAdminActivity() {
         const allLog = DBService.getActivityLog();
@@ -18602,7 +18602,7 @@ Object.assign(App, {
         const actors = Array.from(new Set(allLog.map(l => l.actor).filter(Boolean))).sort();
         const preset = State.actPreset || 'all';
         const catLabels = {
-          rooms: isMr() ? 'Voice Rooms' : 'Voice Rooms',
+          rooms: isMr() ? 'व्हॉइस रूम्स' : 'Voice Rooms',
           members: isMr() ? 'सदस्य / KYC' : 'Members / KYC',
           payments: isMr() ? 'पेमेंट / Payout' : 'Payments / Payout',
           staff: isMr() ? 'स्टाफ / एजंट' : 'Staff / Agent',
@@ -18624,7 +18624,7 @@ Object.assign(App, {
             <div class="px-4 py-3 bg-cream border-b border-saffron-500/20 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div class="font-bold text-sm text-brand-900">
-                  <i class="fa-solid fa-clock-rotate-left text-saffron-600 mr-1.5"></i>${isMr() ? 'प्रशासकीय कामकाजाची नोंद (Activity History)' : 'Admin Activity History'}
+                  <i class="fa-solid fa-clock-rotate-left text-saffron-600 mr-1.5"></i>${isMr() ? 'प्रशासकीय कामकाजाची नोंद' : 'Admin Activity History'}
                 </div>
                 <div class="text-[11px] text-gray-500">
                   ${isMr() ? `एकूण ${allLog.length} पैकी <b>${filtered.length}</b> नोंदी दिसत आहेत` : `Showing <b>${filtered.length}</b> of ${allLog.length} entries`}
@@ -18707,7 +18707,7 @@ Object.assign(App, {
         const reps = DBService.getReports();
         return `
           <div class="bg-white rounded-2xl border border-rose-100 shadow-sm overflow-hidden">
-            <div class="px-4 py-3 bg-rose-50/60 border-b border-rose-100 font-bold text-sm text-brand-900">${isMr() ? 'तक्रार व ब्लॉक व्यवस्थापन (Report Management)' : 'Report & Block Management'}</div>
+            <div class="px-4 py-3 bg-rose-50/60 border-b border-rose-100 font-bold text-sm text-brand-900">${isMr() ? 'तक्रार व ब्लॉक व्यवस्थापन' : 'Report & Block Management'}</div>
             ${reps.length === 0
               ? `<div class="p-6 text-center text-sm text-gray-500">${isMr() ? 'सध्या कोणतीही तक्रार प्रलंबित नाही.' : 'No reports submitted yet.'}</div>`
               : `<div class="divide-y divide-gray-100">${reps.map(r => `
@@ -18768,8 +18768,8 @@ Object.assign(App, {
                 <input name="coHost" placeholder="${isMr() ? 'Co-host नाव (पर्यायी)' : 'Co-host Name (optional)'}" class="px-3 py-2 rounded-lg border" />
                 <input name="startTime" placeholder="${isMr() ? 'वेळ (उदा. 08:30 PM किंवा रविवार)' : 'Start Time (e.g. 08:30 PM)'}" value="08:30 PM" class="px-3 py-2 rounded-lg border" />
                 <select name="status" class="px-3 py-2 rounded-lg border bg-white">
-                  <option value="LIVE">${isMr() ? 'तात्काळ सुरू करा (LIVE)' : 'Start Now (LIVE)'}</option>
-                  <option value="SCHEDULED">${isMr() ? 'नियोजित करा (SCHEDULED)' : 'Schedule Later (SCHEDULED)'}</option>
+                  <option value="LIVE">${isMr() ? 'तात्काळ सुरू करा' : 'Start Now (LIVE)'}</option>
+                  <option value="SCHEDULED">${isMr() ? 'नियोजित करा' : 'Schedule Later (SCHEDULED)'}</option>
                 </select>
               </div>
               <div class="rounded-xl bg-cream border border-saffron-500/25 p-3 space-y-2">
@@ -18800,7 +18800,7 @@ Object.assign(App, {
             <!-- Category Filter + Rooms List -->
             <div class="bg-white rounded-2xl border border-saffron-500/25 shadow-sm overflow-hidden">
               <div class="p-4 bg-cream border-b border-saffron-500/20 flex flex-wrap items-center justify-between gap-2">
-                <h3 class="font-bold text-sm text-brand-900">${isMr() ? 'व्हॉइस रूम व्यवस्थापन (Live & Scheduled)' : 'Voice Rooms Live Dashboard'}</h3>
+                <h3 class="font-bold text-sm text-brand-900">${isMr() ? 'व्हॉइस रूम व्यवस्थापन' : 'Voice Rooms Live Dashboard'}</h3>
                 <select onchange="State.vrCatFilter=this.value; App.render();" class="px-3 py-1.5 rounded-lg border bg-white text-xs font-semibold">
                   <option value="">${isMr() ? 'सर्व Categories' : 'All Categories'}</option>
                   ${categories.map(c => `<option value="${esc(c)}" ${catFilter === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
@@ -18943,7 +18943,7 @@ Object.assign(App, {
               <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="rounded-xl bg-cream border border-saffron-500/30 p-3 space-y-2">
-              <div class="text-[11px] font-bold text-brand-900">${isMr() ? 'निमंत्रण लिंक (Invitation Link):' : 'Invitation Link:'}</div>
+              <div class="text-[11px] font-bold text-brand-900">${isMr() ? 'निमंत्रण लिंक:' : 'Invitation Link:'}</div>
               <div class="flex gap-2">
                 <input type="text" readonly value="${esc(link)}" class="flex-1 px-3 py-2 rounded-lg border bg-white text-xs font-mono text-gray-700" />
                 <button type="button" onclick="navigator.clipboard?.writeText('${esc(link)}'); toast('${isMr() ? 'लिंक कॉपी झाली!' : 'Invite link copied!'}','success');" class="px-3 py-2 rounded-lg bg-brand-800 text-white text-xs font-bold shrink-0">
@@ -19016,7 +19016,7 @@ Object.assign(App, {
         });
       },
       _buildKycRows(users) {
-        if (!users.length) return `<div class="p-6 text-center text-sm text-gray-500">${isMr() ? 'फिल्टरनुसार कोणतेही Approvals आढळले नाहीत.' : 'No approvals match your filters.'}</div>`;
+        if (!users.length) return `<div class="p-6 text-center text-sm text-gray-500">${isMr() ? 'फिल्टरनुसार कोणतेही मंजुरी आढळले नाहीत.' : 'No approvals match your filters.'}</div>`;
         return users.map(u => `
           <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="space-y-0.5">
@@ -19071,7 +19071,7 @@ Object.assign(App, {
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
                 <input value="${esc(State.kycSearch || '')}" oninput="State.kycSearch=this.value; App.refreshKycList();" placeholder="${isMr() ? 'नाव, शहर किंवा कागदपत्र...' : 'Name, city or doc type...'}" class="px-3 py-2 rounded-lg border bg-white" />
                 <select onchange="State.kycStatusFilter=this.value; App.refreshKycList();" class="px-2.5 py-2 rounded-lg border bg-white">
-                  <option value="">${isMr() ? 'सर्व स्थिती (Status)' : 'All Status'}</option>
+                  <option value="">${isMr() ? 'सर्व स्थिती' : 'All Status'}</option>
                   <option value="pending" ${State.kycStatusFilter === 'pending' ? 'selected' : ''}>Pending</option>
                   <option value="approved" ${State.kycStatusFilter === 'approved' ? 'selected' : ''}>Approved</option>
                   <option value="rejected" ${State.kycStatusFilter === 'rejected' ? 'selected' : ''}>Rejected</option>
@@ -19083,8 +19083,8 @@ Object.assign(App, {
                 </select>
                 <select onchange="State.kycGenderFilter=this.value; App.refreshKycList();" class="px-2.5 py-2 rounded-lg border bg-white">
                   <option value="">${isMr() ? 'सर्व (वर / वधू)' : 'All Genders'}</option>
-                  <option value="male" ${State.kycGenderFilter === 'male' ? 'selected' : ''}>${isMr() ? 'वर (Male)' : 'Male'}</option>
-                  <option value="female" ${State.kycGenderFilter === 'female' ? 'selected' : ''}>${isMr() ? 'वधू (Female)' : 'Female'}</option>
+                  <option value="male" ${State.kycGenderFilter === 'male' ? 'selected' : ''}>${isMr() ? 'वर' : 'Male'}</option>
+                  <option value="female" ${State.kycGenderFilter === 'female' ? 'selected' : ''}>${isMr() ? 'वधू' : 'Female'}</option>
                 </select>
                 <select onchange="State.kycPlanFilter=this.value; App.refreshKycList();" class="px-2.5 py-2 rounded-lg border bg-white">
                   <option value="">${isMr() ? 'सर्व प्लॅन्स' : 'All Plans'}</option>
@@ -19097,12 +19097,12 @@ Object.assign(App, {
               <!-- Broadcast Admin Message Box -->
               <form onsubmit="App.sendAdminBroadcast(event)" class="pt-3 border-t border-saffron-500/20 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <label class="text-xs font-extrabold text-brand-900"><i class="fa-solid fa-bullhorn text-saffron-600 mr-1.5"></i>${isMr() ? 'अ‍ॅडमिन ब्रॉडकास्ट संदेश (Broadcast Message)' : 'Admin Broadcast Message'}</label>
+                  <label class="text-xs font-extrabold text-brand-900"><i class="fa-solid fa-bullhorn text-saffron-600 mr-1.5"></i>${isMr() ? 'अ‍ॅडमिन ब्रॉडकास्ट संदेश' : 'Admin Broadcast Message'}</label>
                   <select name="target" class="px-2.5 py-1 rounded-lg border border-saffron-500/30 bg-white text-[11px] font-semibold">
                     <option value="filtered">${isMr() ? `फिल्टर केलेले सदस्य (${users.length})` : `Filtered List (${users.length})`}</option>
                     <option value="pending">${isMr() ? 'Pending KYC सदस्य' : 'Pending KYC Members'}</option>
                     <option value="approved">${isMr() ? 'Approved KYC सदस्य' : 'Approved KYC Members'}</option>
-                    <option value="all">${isMr() ? 'सर्व सदस्य (All)' : 'All Members'}</option>
+                    <option value="all">${isMr() ? 'सर्व सदस्य' : 'All Members'}</option>
                   </select>
                 </div>
                 <div class="flex gap-2">
@@ -19191,10 +19191,10 @@ Object.assign(App, {
       decideUnlockRequest(id, status) {
         if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
           DBService.getSupabase().respondContactUnlock(id, status).then(() => {
-            toast(status === 'approved' ? (isMr() ? 'संपर्क अनलॉक मंजूर (Supabase)!' : 'Contact Unlock Approved (Supabase)') : (isMr() ? 'विनंती नाकारली (Supabase).' : 'Request Rejected (Supabase)'), status === 'approved' ? 'success' : 'warn');
+            toast(status === 'approved' ? (isMr() ? 'संपर्क अनलॉक मंजूर!' : 'Contact Unlock Approved (Supabase)') : (isMr() ? 'विनंती नाकारली.' : 'Request Rejected (Supabase)'), status === 'approved' ? 'success' : 'warn');
             this.render();
           }).catch((err) => {
-            toast((isMr() ? 'त्रुटी: ' : 'Error: ') + (err?.message || 'Failed'), 'error');
+            toast((isMr() ? 'त्रुटी:' : 'Error: ') + (err?.message || 'Failed'), 'error');
           });
           return;
         }
@@ -19208,7 +19208,7 @@ Object.assign(App, {
           { id: 'plans', label: isMr() ? 'प्लॅन्स व किमती' : 'Plans & Prices' },
           { id: 'commissions', label: isMr() ? 'एजंट कमिशन' : 'Agent Commissions' },
           { id: 'coupons', label: isMr() ? 'कूपन्स' : 'Coupons' },
-          { id: 'epins', label: isMr() ? '🔑 ई-पिन (E-Pins)' : '🔑 E-Pins' },
+          { id: 'epins', label: isMr() ? '🔑 ई-पिन' : '🔑 E-Pins' },
           { id: 'users', label: isMr() ? 'मॅन्युअल सक्रियता' : 'Manual Activation' },
           { id: 'payments', label: isMr() ? 'पेमेंट्स व परतावा' : 'Payments & Refunds' },
           { id: 'gateway', label: isMr() ? 'ऑनलाइन पेमेंट सेटिंग्ज' : 'Payment Gateway' },
@@ -19277,7 +19277,7 @@ Object.assign(App, {
               </div>
               <div class="bg-blue-50 rounded-2xl border border-blue-200 p-3">
                 <div class="text-xl font-extrabold text-blue-800">${countAvail}</div>
-                <div class="text-[10px] font-bold text-blue-700">${isMr() ? 'उपलब्ध (Available)' : 'Available'}</div>
+                <div class="text-[10px] font-bold text-blue-700">${isMr() ? 'उपलब्ध' : 'Available'}</div>
               </div>
               <div class="bg-amber-50 rounded-2xl border border-amber-200 p-3">
                 <div class="text-xl font-extrabold text-amber-800">${countTrans}</div>
@@ -19285,7 +19285,7 @@ Object.assign(App, {
               </div>
               <div class="bg-emerald-50 rounded-2xl border border-emerald-200 p-3">
                 <div class="text-xl font-extrabold text-emerald-800">${countUsed}</div>
-                <div class="text-[10px] font-bold text-emerald-700">${isMr() ? 'वापरलेले (Used)' : 'Used'}</div>
+                <div class="text-[10px] font-bold text-emerald-700">${isMr() ? 'वापरलेले' : 'Used'}</div>
               </div>
             </div>
 
@@ -19293,7 +19293,7 @@ Object.assign(App, {
               const rates = DBService.getEPinCommissions();
               return `
                 <form onsubmit="App.adminSaveEPinCommissions(event)" class="bg-gradient-to-r from-amber-50 to-cream rounded-2xl border border-saffron-400/50 p-4 shadow-sm space-y-3 text-xs">
-                  <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-wallet text-emerald-700 mr-1.5"></i>${isMr() ? 'स्टाफ ई-पिन कमिशन दर व वॉलेट सेटिंग्ज (DM / Agent / Host)' : 'Staff E-Pin Commission Rates (Auto Wallet Credit)'}</h3>
+                  <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-wallet text-emerald-700 mr-1.5"></i>${isMr() ? 'स्टाफ ई-पिन कमिशन दर व वॉलेट सेटिंग्ज' : 'Staff E-Pin Commission Rates (Auto Wallet Credit)'}</h3>
                   <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                     <label class="font-semibold text-gray-700">Silver (₹)
                       <input name="silver" type="number" min="0" value="${Number(rates.silver) || 0}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white font-bold" />
@@ -19314,7 +19314,7 @@ Object.assign(App, {
               `;
             })()}
             <form onsubmit="App.adminCreateEPins(event)" class="bg-white rounded-2xl border border-saffron-500/30 p-4 shadow-sm space-y-3 text-xs">
-              <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-key text-saffron-600 mr-1.5"></i>${isMr() ? 'नवीन ई-पिन तयार करा (Generate E-Pins)' : 'Generate New E-Pins'}</h3>
+              <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-key text-saffron-600 mr-1.5"></i>${isMr() ? 'नवीन ई-पिन तयार करा' : 'Generate New E-Pins'}</h3>
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                 <select name="planId" required class="px-3 py-2.5 rounded-xl border border-gray-300 bg-white font-semibold">
                   ${paidPlans.map(p => `<option value="${esc(p.id)}">${esc(isMr() ? p.nameMr : p.nameEn)} — ₹${p.price}</option>`).join('')}
@@ -19328,7 +19328,7 @@ Object.assign(App, {
             </form>
 
             <form onsubmit="App.adminTransferEPin(event)" class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm space-y-3 text-xs">
-              <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-right-left text-amber-600 mr-1.5"></i>${isMr() ? 'ई-पिन ट्रान्सफर करा (ID / DM / Agent / Host)' : 'Transfer E-Pin (ID / DM / Agent / Host)'}</h3>
+              <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-right-left text-amber-600 mr-1.5"></i>${isMr() ? 'ई-पिन ट्रान्सफर करा' : 'Transfer E-Pin (ID / DM / Agent / Host)'}</h3>
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                 <select name="code" required class="px-3 py-2.5 rounded-xl border border-gray-300 bg-white font-mono">
                   <option value="">${isMr() ? '-- ई-पिन निवडा --' : '-- Select E-Pin --'}</option>
@@ -19738,7 +19738,7 @@ Object.assign(App, {
                 </form>
               ` : ''}
             </div>
-            <p class="text-xs text-gray-500">${isMr() ? 'टीप: पेमेंट परतावा (Refund) केल्यास संबंधित एजंटचे कमिशन आपोआप वजा होते.' : 'Note: Refunding a payment automatically creates a negative adjustment in the agent commission ledger.'}</p>
+            <p class="text-xs text-gray-500">${isMr() ? 'टीप: पेमेंट परतावा केल्यास संबंधित एजंटचे कमिशन आपोआप वजा होते.' : 'Note: Refunding a payment automatically creates a negative adjustment in the agent commission ledger.'}</p>
           </div>
         `;
       },
@@ -19871,7 +19871,7 @@ Object.assign(App, {
               return;
             } catch (err) {
               console.warn('Supabase adminActivateSubscription failed:', err?.message || err);
-              toast((isMr() ? 'प्लॅन लोकल सक्रिय झाला, पण Supabase त्रुटी: ' : 'Activated locally, Supabase error: ') + (err?.message || 'Error'), 'warn');
+              toast((isMr() ? 'प्लॅन लोकल सक्रिय झाला, पण Supabase त्रुटी:' : 'Activated locally, Supabase error: ') + (err?.message || 'Error'), 'warn');
               this.render();
               return;
             }
@@ -19899,7 +19899,7 @@ Object.assign(App, {
             await DBService.getSupabase().processRefund(p.supabasePaymentId, 'Admin refund');
           } catch (err) {
             console.warn('Supabase refund failed:', err?.message || err);
-            toast((isMr() ? 'परतावा लोकल झाला, Supabase त्रुटी: ' : 'Refunded locally, Supabase error: ') + (err?.message || 'Error'), 'warn');
+            toast((isMr() ? 'परतावा लोकल झाला, Supabase त्रुटी:' : 'Refunded locally, Supabase error: ') + (err?.message || 'Error'), 'warn');
             this.render();
             return;
           }
@@ -20000,7 +20000,7 @@ Object.assign(App, {
                       <button onclick="App.openInvoice('${p.id}')" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold">${t('downloadInvoice')}</button>
                       ${p.status === 'paid' ? `
                         <button onclick="App.refundPaymentAction('${p.id}')"
-                          class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">${isMr() ? 'परतावा (Refund)' : 'Refund'}</button>
+                          class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">${isMr() ? 'परतावा' : 'Refund'}</button>
                       ` : ''}
                     </div>
                   </div>
@@ -20046,12 +20046,12 @@ Object.assign(App, {
           <div class="space-y-4">
             <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
               <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm">
-                <div class="text-xs text-gray-500">${isMr() ? 'एकूण विक्री (Gross Revenue)' : 'Gross Revenue'}</div>
+                <div class="text-xs text-gray-500">${isMr() ? 'एकूण विक्री' : 'Gross Revenue'}</div>
                 <div class="text-2xl font-extrabold text-emerald-700">${formatINR(totalRevenue)}</div>
                 <div class="text-[11px] text-gray-500 mt-1">${paid.length} ${isMr() ? 'पूर्ण पेमेंट्स' : 'paid invoices'}</div>
               </div>
               <div class="bg-gradient-to-br from-brand-900 to-brand-700 text-white rounded-2xl p-4 shadow-md">
-                <div class="text-xs text-rose-100">${isMr() ? 'निव्वळ नफा (Net Revenue)' : 'Net Revenue'}</div>
+                <div class="text-xs text-rose-100">${isMr() ? 'निव्वळ नफा' : 'Net Revenue'}</div>
                 <div class="text-2xl font-extrabold text-saffron-400">${formatINR(netRevenue)}</div>
                 <div class="text-[10px] text-rose-100 mt-1">${isMr() ? 'विक्री − रिफंड − कमिशन − GST' : 'Gross − Refunds − Comm − GST'}</div>
               </div>
@@ -20061,7 +20061,7 @@ Object.assign(App, {
                 <div class="text-[11px] text-gray-500 mt-1">${isMr() ? 'CA रिपोर्टसाठी तयार' : 'Ready for tax filing'}</div>
               </div>
               <div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-sm">
-                <div class="text-xs text-gray-500">${isMr() ? 'परतावे (Refunds)' : 'Total Refunds'}</div>
+                <div class="text-xs text-gray-500">${isMr() ? 'परतावे' : 'Total Refunds'}</div>
                 <div class="text-2xl font-extrabold text-rose-700">${formatINR(totalRefunds)}</div>
                 <div class="text-[11px] text-gray-500 mt-1">${pending.length} ${isMr() ? 'मंजुरी बाकी' : 'pending approval'}</div>
               </div>
@@ -20093,7 +20093,7 @@ Object.assign(App, {
 
             <div class="bg-white rounded-2xl border border-rose-100 p-4 shadow-sm space-y-2.5">
               <div class="flex items-center justify-between">
-                <h3 class="font-bold text-sm text-brand-900">${isMr() ? 'लवकरच मुदत संपणारे सदस्य (Expiry Report)' : 'Expiring Soon Subscriptions'}</h3>
+                <h3 class="font-bold text-sm text-brand-900">${isMr() ? 'लवकरच मुदत संपणारे सदस्य' : 'Expiring Soon Subscriptions'}</h3>
                 <button onclick="App.exportSalesCSV()" class="px-3 py-1.5 rounded-lg bg-gray-800 text-white text-xs font-bold"><i class="fa-solid fa-file-csv mr-1"></i>CSV</button>
               </div>
               ${expiringSoon.length === 0
@@ -20141,7 +20141,7 @@ Object.assign(App, {
                 <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 text-[11px] font-bold mb-1">
                   <i class="fa-solid fa-shield-halved"></i> DPDP Act 2023 Compliant
                 </div>
-                <h1 class="text-2xl font-extrabold text-brand-900">${isMr() ? 'गोपनीयता धोरण (Privacy Policy)' : 'Privacy Policy (DPDP Act 2023)'}</h1>
+                <h1 class="text-2xl font-extrabold text-brand-900">${isMr() ? 'गोपनीयता धोरण' : 'Privacy Policy (DPDP Act 2023)'}</h1>
                 <p class="text-xs text-gray-500">${isMr() ? 'अखेरचा बदल:' : 'Last Updated:'} ${esc(cfg.lastUpdated)} • ${isAdminMode ? (isMr() ? 'अ‍ॅडमिन → खाते → गोपनीयता धोरण' : 'Admin → Account → Privacy Policy') : t('appName')}</p>
               </div>
               <button onclick="App.toggleLang()" class="px-3 py-1.5 rounded-xl bg-saffron-100 border border-saffron-400 text-brand-900 text-xs font-bold">
@@ -20227,7 +20227,7 @@ Object.assign(App, {
 
               <!-- Data / Account Deletion Request Form -->
               <section class="border-t border-gray-200 pt-4 space-y-3">
-                <h2 class="font-extrabold text-brand-900 text-base">${isMr() ? '६. खाते / डेटा हटवण्याची विनंती (Right to Erasure)' : '6. Account & Data Deletion Request (Right to Erasure)'}</h2>
+                <h2 class="font-extrabold text-brand-900 text-base">${isMr() ? '६. खाते / डेटा हटवण्याची विनंती' : '6. Account & Data Deletion Request (Right to Erasure)'}</h2>
                 <form onsubmit="App.submitDeletionRequest(event)" class="bg-rose-50/70 border border-rose-200 rounded-xl p-4 space-y-2.5">
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <input name="contact" required placeholder="${isMr() ? 'नोंदणीकृत मोबाईल किंवा ईमेल' : 'Registered Mobile or Email'}" class="px-3 py-2 rounded-lg border bg-white text-xs" />
