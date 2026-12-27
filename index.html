@@ -2379,6 +2379,75 @@
         return true;
       },
 
+      // --- E-Pins & Staff Wallet Commission (Migration 0010) ---
+      async fetchEPins() {
+        const sb = this.getClient();
+        if (!sb) return [];
+        const { data, error } = await sb.from('epins').select('*').order('created_at', { ascending: false });
+        if (error) throw error;
+        return data || [];
+      },
+
+      async upsertEPins(pins) {
+        const sb = this.getClient();
+        if (!sb || !Array.isArray(pins) || !pins.length) return [];
+        const rows = pins.map(p => ({
+          code: p.code,
+          plan_id: p.planId,
+          price: Number(p.price) || 0,
+          duration_days: Number(p.durationDays) || 90,
+          status: p.status || 'available',
+          assigned_to_id: p.assignedToId || '',
+          assigned_to_role: p.assignedToRole || '',
+          assigned_to_name: p.assignedToName || '',
+          transferred_at: p.transferredAt || null,
+          commission_credited: Number(p.commissionCredited) || 0,
+          note: p.note || '',
+          history: Array.isArray(p.history) ? p.history : []
+        }));
+        const { data, error } = await sb.from('epins').upsert(rows, { onConflict: 'code' }).select();
+        if (error) throw error;
+        return data || [];
+      },
+
+      async transferEPinRemote(pin) {
+        const sb = this.getClient();
+        if (!sb || !pin?.code) return null;
+        const { data, error } = await sb
+          .from('epins')
+          .update({
+            status: 'transferred',
+            assigned_to_id: pin.assignedToId || '',
+            assigned_to_role: pin.assignedToRole || '',
+            assigned_to_name: pin.assignedToName || '',
+            transferred_at: pin.transferredAt || new Date().toISOString(),
+            history: Array.isArray(pin.history) ? pin.history : []
+          })
+          .eq('code', pin.code)
+          .select()
+          .maybeSingle();
+        if (error) throw error;
+        return data;
+      },
+
+      async redeemEPinRemote(code) {
+        const sb = this.getClient();
+        if (!sb) throw new Error('Supabase is not configured.');
+        const { data, error } = await sb.rpc('redeem_epin', { p_code: String(code || '').trim().toUpperCase() });
+        if (error) throw error;
+        return data;
+      },
+
+      async saveEPinCommissionsRemote(rates) {
+        const sb = this.getClient();
+        if (!sb) return null;
+        const { error } = await sb
+          .from('app_settings')
+          .upsert({ key: 'epin_commissions', value: rates, is_public: false }, { onConflict: 'key' });
+        if (error) throw error;
+        return true;
+      },
+
       // --- Authenticated Edge Function Invocation (matches hardened Step 2 functions) ---
       async invokeEdgeFunction(functionName, payload) {
         const sb = this.getClient();
@@ -7632,7 +7701,7 @@ Object.assign(App, {
         `;
       },
 
-      userRedeemEPin(e) {
+      async userRedeemEPin(e) {
         e.preventDefault();
         if (State.role !== 'user' || !State.currentUserId) {
           toast(isMr() ? 'ई-पिन वापरण्यासाठी आधी लॉगिन करा.' : 'Please login first to redeem an E-Pin.', 'warn');
@@ -7642,15 +7711,46 @@ Object.assign(App, {
         const raw = (e.target.epinCode?.value || '').trim().toUpperCase();
         if (!raw) return;
         const res = DBService.redeemEPin(raw, State.currentUserId);
-        if (!res.ok) {
-          toast(isMr() ? res.errorMr : res.errorEn, 'error');
+        if (res.ok) {
+          if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+            const sb = DBService.getSupabase();
+            if (sb && typeof sb.redeemEPinRemote === 'function') {
+              sb.redeemEPinRemote(raw).catch(err => console.warn('Supabase redeem_epin sync skipped:', err?.message || err));
+            }
+          }
+          e.target.reset();
+          toast(isMr()
+            ? `अभिनंदन! ई-पिनद्वारे तुमचा ${res.plan.nameMr} प्लॅन सक्रिय झाला आहे! 🎉`
+            : `Congratulations! Your ${res.plan.nameEn} plan is now active via E-Pin! 🎉`, 'success');
+          this.render();
           return;
         }
-        e.target.reset();
-        toast(isMr()
-          ? `अभिनंदन! ई-पिनद्वारे तुमचा ${res.plan.nameMr} प्लॅन सक्रिय झाला आहे! 🎉`
-          : `Congratulations! Your ${res.plan.nameEn} plan is now active via E-Pin! 🎉`, 'success');
-        this.render();
+        // Fallback: try redeeming directly from Supabase (e.g., pin created on another device)
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          try {
+            const sb = DBService.getSupabase();
+            if (sb && typeof sb.redeemEPinRemote === 'function') {
+              const r = await sb.redeemEPinRemote(raw);
+              if (r && r.ok) {
+                const plan = DBService.getPlan(r.plan_id);
+                DBService.updateUser(State.currentUserId, {
+                  planId: r.plan_id,
+                  planStart: new Date().toISOString(),
+                  planExpiry: r.expires_at
+                });
+                e.target.reset();
+                toast(isMr()
+                  ? `अभिनंदन! ई-पिनद्वारे तुमचा ${plan ? plan.nameMr : r.plan_id} प्लॅन सक्रिय झाला आहे! 🎉`
+                  : `Congratulations! Plan activated via E-Pin! 🎉`, 'success');
+                this.render();
+                return;
+              }
+            }
+          } catch (err) {
+            console.warn('Supabase remote redeem_epin failed:', err?.message || err);
+          }
+        }
+        toast(isMr() ? res.errorMr : res.errorEn, 'error');
       },
       viewPlans() {
         const plans = DBService.getPlans();
@@ -18747,6 +18847,12 @@ Object.assign(App, {
         toast(isMr()
           ? `ई-पिन कमिशन सेव्ह झाले! Silver: ₹${saved.silver}, Gold: ₹${saved.gold}, Platinum: ₹${saved.platinum}`
           : `Saved E-Pin commissions!`, 'success');
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.saveEPinCommissionsRemote === 'function') {
+            sb.saveEPinCommissionsRemote(saved).catch(err => console.warn('Supabase epin_commissions sync skipped:', err?.message || err));
+          }
+        }
         this.render();
       },
       adminCreateEPins(e) {
@@ -18759,6 +18865,12 @@ Object.assign(App, {
           createdBy: 'Admin'
         });
         toast(isMr() ? `${created.length} ई-पिन यशस्वीरित्या तयार झाले!` : `${created.length} E-Pin(s) generated!`, 'success');
+        if (created.length && typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.upsertEPins === 'function') {
+            sb.upsertEPins(created).catch(err => console.warn('Supabase epins sync skipped:', err?.message || err));
+          }
+        }
         this.render();
       },
       adminTransferEPin(e) {
@@ -18778,6 +18890,12 @@ Object.assign(App, {
           return;
         }
         toast(isMr() ? `${code} हा ई-पिन ${toName} (${toRole}) यांना ट्रान्सफर झाला!` : `${code} transferred to ${toName}!`, 'success');
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.transferEPinRemote === 'function') {
+            sb.transferEPinRemote(updated).catch(err => console.warn('Supabase epin transfer sync skipped:', err?.message || err));
+          }
+        }
         this.render();
       },
       adminRedeemEPinPrompt(code) {
