@@ -805,6 +805,107 @@
         this._data.coupons = this._data.coupons.filter(x => x.code !== code);
         this.save();
       },
+      getEPins() {
+        if (!Array.isArray(this._data.epins)) this._data.epins = [];
+        return this._data.epins;
+      },
+      generateEPins({ planId, qty = 1, note = '', createdBy = 'Admin' }) {
+        const list = this.getEPins();
+        const plan = this.getPlan(planId);
+        if (!plan || plan.id === 'free') return [];
+        const prefixMap = { silver: 'SLV', gold: 'GLD', platinum: 'PLT' };
+        const pfx = prefixMap[plan.id] || plan.id.slice(0, 3).toUpperCase();
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        const rand4 = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+        const existing = new Set(list.map(x => x.code));
+        const created = [];
+        const count = Math.max(1, Math.min(50, Number(qty) || 1));
+        for (let i = 0; i < count; i++) {
+          let code;
+          do { code = `MM-${pfx}-${rand4()}-${rand4()}`; } while (existing.has(code));
+          existing.add(code);
+          const rec = {
+            code,
+            planId: plan.id,
+            planNameMr: plan.nameMr,
+            planNameEn: plan.nameEn,
+            price: Number(plan.price) || 0,
+            durationDays: Number(plan.durationDays) || 90,
+            status: 'available',
+            assignedToId: '',
+            assignedToName: '',
+            assignedToRole: '',
+            transferredAt: '',
+            usedById: '',
+            usedByName: '',
+            usedAt: '',
+            note: String(note || '').trim(),
+            createdBy,
+            createdAt: new Date().toISOString(),
+            history: [{ action: 'created', by: createdBy, at: new Date().toISOString() }]
+          };
+          list.unshift(rec);
+          created.push(rec);
+        }
+        this.logActivity(`Generated ${created.length} E-Pin(s) for ${plan.nameEn}`);
+        this.save();
+        return created;
+      },
+      transferEPin(code, { toId, toRole = 'agent', toName = '' }) {
+        const list = this.getEPins();
+        const pin = list.find(x => x.code === String(code || '').trim().toUpperCase());
+        if (!pin || pin.status === 'used') return null;
+        pin.status = 'transferred';
+        pin.assignedToId = String(toId || '').trim();
+        pin.assignedToRole = String(toRole || 'agent').trim();
+        pin.assignedToName = String(toName || toId || '').trim();
+        pin.transferredAt = new Date().toISOString();
+        pin.history = Array.isArray(pin.history) ? pin.history : [];
+        pin.history.push({
+          action: 'transferred',
+          toId: pin.assignedToId,
+          toRole: pin.assignedToRole,
+          toName: pin.assignedToName,
+          at: pin.transferredAt
+        });
+        this.logActivity(`E-Pin ${pin.code} transferred to ${pin.assignedToRole.toUpperCase()} (${pin.assignedToName || pin.assignedToId})`);
+        this.save();
+        return pin;
+      },
+      redeemEPin(code, userId) {
+        const list = this.getEPins();
+        const pin = list.find(x => x.code === String(code || '').trim().toUpperCase());
+        if (!pin) return { ok: false, errorMr: 'हा ई-पिन कोड सापडला नाही.', errorEn: 'E-Pin code not found.' };
+        if (pin.status === 'used') return { ok: false, errorMr: 'हा ई-पिन आधीच वापरला गेला आहे.', errorEn: 'This E-Pin has already been used.' };
+        const user = this.getUser(userId);
+        if (!user) return { ok: false, errorMr: 'सदस्य (User ID) सापडला नाही.', errorEn: 'User not found.' };
+        const plan = this.getPlan(pin.planId);
+        const now = new Date();
+        const expiry = new Date(now.getTime() + (Number(pin.durationDays || plan.durationDays || 90) * 86400000));
+        const nextUsage = {
+          ...(user.usage || { matchesUsed: 0, interestsUsed: 0, viewsUsed: 0, boostsLeft: 0 }),
+          boostsLeft: ((user.usage && Number(user.usage.boostsLeft)) || 0) + ((plan.limits && Number(plan.limits.boosts)) || 0)
+        };
+        this.updateUser(user.id, {
+          planId: plan.id,
+          planStart: now.toISOString(),
+          planExpiry: expiry.toISOString(),
+          usage: nextUsage
+        });
+        pin.status = 'used';
+        pin.usedById = user.id;
+        pin.usedByName = user.name || user.nameEn || user.id;
+        pin.usedAt = now.toISOString();
+        pin.history = Array.isArray(pin.history) ? pin.history : [];
+        pin.history.push({ action: 'redeemed', userId: user.id, userName: pin.usedByName, at: pin.usedAt });
+        this.logActivity(`E-Pin ${pin.code} redeemed by ${pin.usedByName} for ${plan.nameEn}`);
+        this.save();
+        return { ok: true, pin, plan, user };
+      },
+      deleteEPin(code) {
+        this._data.epins = this.getEPins().filter(x => x.code !== code);
+        this.save();
+      },
       getUsers() {
         const list = this._data.users;
         // Do NOT re-inject sample demo profiles after the user explicitly cleared demo data
@@ -18365,6 +18466,7 @@ Object.assign(App, {
           { id: 'plans', label: isMr() ? 'प्लॅन्स व किमती' : 'Plans & Prices' },
           { id: 'commissions', label: isMr() ? 'एजंट कमिशन' : 'Agent Commissions' },
           { id: 'coupons', label: isMr() ? 'कूपन्स' : 'Coupons' },
+          { id: 'epins', label: isMr() ? '🔑 ई-पिन (E-Pins)' : '🔑 E-Pins' },
           { id: 'users', label: isMr() ? 'मॅन्युअल सक्रियता' : 'Manual Activation' },
           { id: 'payments', label: isMr() ? 'पेमेंट्स व परतावा' : 'Payments & Refunds' },
           { id: 'gateway', label: isMr() ? 'ऑनलाइन पेमेंट सेटिंग्ज' : 'Payment Gateway' },
@@ -18384,12 +18486,189 @@ Object.assign(App, {
             ${State.adminSubTab === 'plans' ? this._adminPlansEditor() : ''}
             ${State.adminSubTab === 'commissions' ? this._adminCommissionsEditor() : ''}
             ${State.adminSubTab === 'coupons' ? this._adminCouponsManager() : ''}
+            ${State.adminSubTab === 'epins' ? this._adminEPinsManager() : ''}
             ${State.adminSubTab === 'users' ? this._adminManualActivation() : ''}
             ${State.adminSubTab === 'payments' ? this._adminPaymentsRefunds() : ''}
             ${State.adminSubTab === 'gateway' ? this._adminPaymentGatewaySettings() : ''}
             ${State.adminSubTab === 'reports' ? this._adminSalesReports() : ''}
           </div>
         `;
+      },
+      _adminEPinsManager() {
+        const epins = DBService.getEPins();
+        const paidPlans = DBService.getPlans().filter(p => p.id !== 'free');
+        const staff = (typeof DBService.getStaff === 'function') ? DBService.getStaff() : [];
+        const users = DBService.getUsers();
+        const filter = State.epinFilter || 'all';
+        const q = String(State.epinSearch || '').trim().toLowerCase();
+        const countAvail = epins.filter(p => p.status === 'available').length;
+        const countTrans = epins.filter(p => p.status === 'transferred').length;
+        const countUsed = epins.filter(p => p.status === 'used').length;
+        const transferable = epins.filter(p => p.status !== 'used');
+        const shown = epins.filter(p => {
+          if (filter !== 'all' && p.status !== filter) return false;
+          if (!q) return true;
+          return [p.code, p.planId, p.assignedToId, p.assignedToName, p.assignedToRole, p.usedById, p.usedByName, p.note]
+            .some(v => String(v || '').toLowerCase().includes(q));
+        });
+        const badgeForPlan = (pid) => {
+          const id = String(pid || '').toLowerCase();
+          if (id === 'platinum') return 'platinum-badge-premium';
+          if (id === 'gold') return 'bg-amber-400 text-amber-950 border border-amber-500';
+          if (id === 'silver') return 'bg-sky-100 text-sky-800 border border-sky-300';
+          return 'bg-slate-200 text-slate-700';
+        };
+        const statusBadge = (s) => s === 'used'
+          ? 'bg-emerald-100 text-emerald-800'
+          : (s === 'transferred' ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-800');
+        return `
+          <div class="space-y-4">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+              <div class="bg-white rounded-2xl border p-3 shadow-xs">
+                <div class="text-xl font-extrabold text-brand-900">${epins.length}</div>
+                <div class="text-[10px] font-bold text-gray-500">${isMr() ? 'एकूण ई-पिन' : 'Total E-Pins'}</div>
+              </div>
+              <div class="bg-blue-50 rounded-2xl border border-blue-200 p-3">
+                <div class="text-xl font-extrabold text-blue-800">${countAvail}</div>
+                <div class="text-[10px] font-bold text-blue-700">${isMr() ? 'उपलब्ध (Available)' : 'Available'}</div>
+              </div>
+              <div class="bg-amber-50 rounded-2xl border border-amber-200 p-3">
+                <div class="text-xl font-extrabold text-amber-800">${countTrans}</div>
+                <div class="text-[10px] font-bold text-amber-700">${isMr() ? 'ट्रान्सफर केलेले' : 'Transferred'}</div>
+              </div>
+              <div class="bg-emerald-50 rounded-2xl border border-emerald-200 p-3">
+                <div class="text-xl font-extrabold text-emerald-800">${countUsed}</div>
+                <div class="text-[10px] font-bold text-emerald-700">${isMr() ? 'वापरलेले (Used)' : 'Used'}</div>
+              </div>
+            </div>
+
+            <form onsubmit="App.adminCreateEPins(event)" class="bg-white rounded-2xl border border-saffron-500/30 p-4 shadow-sm space-y-3 text-xs">
+              <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-key text-saffron-600 mr-1.5"></i>${isMr() ? 'नवीन ई-पिन तयार करा (Generate E-Pins)' : 'Generate New E-Pins'}</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                <select name="planId" required class="px-3 py-2.5 rounded-xl border border-gray-300 bg-white font-semibold">
+                  ${paidPlans.map(p => `<option value="${esc(p.id)}">${esc(isMr() ? p.nameMr : p.nameEn)} — ₹${p.price}</option>`).join('')}
+                </select>
+                <input name="qty" type="number" min="1" max="50" value="1" required placeholder="${isMr() ? 'संख्या (1-50)' : 'Qty (1-50)'}" class="px-3 py-2.5 rounded-xl border border-gray-300 font-bold" />
+                <input name="note" placeholder="${isMr() ? 'टीप (ऐच्छिक)' : 'Note (optional)'}" class="px-3 py-2.5 rounded-xl border border-gray-300" />
+                <button type="submit" class="py-2.5 px-4 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold shadow">
+                  <i class="fa-solid fa-plus mr-1"></i>${isMr() ? 'ई-पिन तयार करा' : 'Create E-Pins'}
+                </button>
+              </div>
+            </form>
+
+            <form onsubmit="App.adminTransferEPin(event)" class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm space-y-3 text-xs">
+              <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-right-left text-amber-600 mr-1.5"></i>${isMr() ? 'ई-पिन ट्रान्सफर करा (ID / DM / Agent / Host)' : 'Transfer E-Pin (ID / DM / Agent / Host)'}</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                <select name="code" required class="px-3 py-2.5 rounded-xl border border-gray-300 bg-white font-mono">
+                  <option value="">${isMr() ? '-- ई-पिन निवडा --' : '-- Select E-Pin --'}</option>
+                  ${transferable.map(p => `<option value="${esc(p.code)}">${esc(p.code)} (${esc(p.planId.toUpperCase())})</option>`).join('')}
+                </select>
+                <select name="toRole" required class="px-3 py-2.5 rounded-xl border border-gray-300 bg-white font-semibold">
+                  <option value="district_manager">District Manager (DM)</option>
+                  <option value="agent">Agent / Madhyasth</option>
+                  <option value="host">Voice Host</option>
+                  <option value="user">User (Member ID)</option>
+                </select>
+                <input name="toId" list="epin-target-list" required placeholder="${isMr() ? 'ID किंवा नाव निवडा/टाका' : 'Select/Enter ID or Name'}" class="px-3 py-2.5 rounded-xl border border-gray-300 font-mono" />
+                <datalist id="epin-target-list">
+                  ${staff.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.role || 'staff')})</option>`).join('')}
+                  ${users.slice(0, 60).map(u => `<option value="${esc(u.id)}">${esc(u.name || u.nameEn)} (User)</option>`).join('')}
+                </datalist>
+                <button type="submit" class="py-2.5 px-4 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold shadow">
+                  <i class="fa-solid fa-paper-plane mr-1"></i>${isMr() ? 'ट्रान्सफर करा' : 'Transfer'}
+                </button>
+              </div>
+            </form>
+
+            <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-list-check text-brand-700 mr-1.5"></i>${isMr() ? `ई-पिन रेकॉर्ड (${shown.length})` : `E-Pin Records (${shown.length})`}</h3>
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  ${[['all', isMr() ? 'सर्व' : 'All'], ['available', 'Available'], ['transferred', 'Transferred'], ['used', 'Used']].map(([k, lbl]) => `
+                    <button type="button" onclick="State.epinFilter='${k}'; App.render();" class="px-2.5 py-1 rounded-lg font-bold ${filter === k ? 'bg-brand-800 text-white' : 'bg-gray-100 text-gray-700'}">${lbl}</button>
+                  `).join('')}
+                  <input value="${esc(State.epinSearch || '')}" oninput="State.epinSearch=this.value; App.render();" placeholder="${isMr() ? 'कोड / ID शोधा...' : 'Search code/ID...'}" class="px-2.5 py-1 rounded-lg border border-gray-300 text-[11px] font-mono" />
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-[11px] text-left">
+                  <thead class="bg-cream text-brand-900">
+                    <tr>
+                      <th class="p-2">E-Pin Code</th>
+                      <th class="p-2">${isMr() ? 'प्लॅन' : 'Plan'}</th>
+                      <th class="p-2">${isMr() ? 'स्थिती' : 'Status'}</th>
+                      <th class="p-2">${isMr() ? 'ट्रान्सफर / वापर' : 'Assigned / Used By'}</th>
+                      <th class="p-2">${isMr() ? 'तारीख' : 'Date'}</th>
+                      <th class="p-2 text-right">${isMr() ? 'कृती' : 'Actions'}</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-gray-100">
+                    ${shown.length === 0
+                      ? `<tr><td colspan="6" class="p-4 text-center text-gray-500">${isMr() ? 'अद्याप कोणतेही ई-पिन नाहीत.' : 'No E-Pins yet.'}</td></tr>`
+                      : shown.map(p => `
+                        <tr>
+                          <td class="p-2 font-mono font-bold text-brand-900 whitespace-nowrap">${esc(p.code)}</td>
+                          <td class="p-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${badgeForPlan(p.planId)}">${esc(p.planId)} • ₹${p.price}</span></td>
+                          <td class="p-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${statusBadge(p.status)}">${esc(p.status)}</span></td>
+                          <td class="p-2">${p.status === 'used'
+                            ? `<span class="text-emerald-800 font-semibold">${isMr() ? 'वापरकर्ता:' : 'Used by:'} ${esc(p.usedByName || p.usedById)}</span>`
+                            : (p.assignedToId ? `<span><b>${esc(String(p.assignedToRole || '').toUpperCase())}:</b> ${esc(p.assignedToName || p.assignedToId)}</span>` : '<span class="text-gray-400">—</span>')}</td>
+                          <td class="p-2 text-gray-500 whitespace-nowrap">${formatDate(p.createdAt)}</td>
+                          <td class="p-2 text-right whitespace-nowrap">
+                            <button type="button" onclick="navigator.clipboard?.writeText('${esc(p.code)}'); toast('${isMr() ? 'ई-पिन कॉपी झाला!' : 'E-Pin copied!'}','success');" class="px-2 py-1 rounded bg-gray-100 hover:bg-gray-200 text-gray-700" title="Copy"><i class="fa-solid fa-copy"></i></button>
+                            ${p.status !== 'used' ? `<button type="button" onclick="App.adminRedeemEPinPrompt('${esc(p.code)}')" class="px-2 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold" title="${isMr() ? 'सदस्यासाठी सक्रिय करा' : 'Redeem for user'}"><i class="fa-solid fa-check"></i></button>` : ''}
+                            ${p.status !== 'used' ? `<button type="button" onclick="DBService.deleteEPin('${esc(p.code)}'); toast('${isMr() ? 'ई-पिन हटवला.' : 'E-Pin deleted.'}','info'); App.render();" class="px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700" title="Delete"><i class="fa-solid fa-trash"></i></button>` : ''}
+                          </td>
+                        </tr>
+                      `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+      adminCreateEPins(e) {
+        e.preventDefault();
+        const f = e.target;
+        const created = DBService.generateEPins({
+          planId: f.planId.value,
+          qty: Number(f.qty.value || 1),
+          note: f.note.value.trim(),
+          createdBy: 'Admin'
+        });
+        toast(isMr() ? `${created.length} ई-पिन यशस्वीरित्या तयार झाले!` : `${created.length} E-Pin(s) generated!`, 'success');
+        this.render();
+      },
+      adminTransferEPin(e) {
+        e.preventDefault();
+        const f = e.target;
+        const code = f.code.value;
+        const toRole = f.toRole.value;
+        const toId = f.toId.value.trim();
+        if (!code || !toId) return;
+        const staff = (typeof DBService.getStaff === 'function') ? DBService.getStaff() : [];
+        const matchStaff = staff.find(s => s.id === toId || s.loginId === toId || s.refCode === toId);
+        const matchUser = DBService.getUser(toId);
+        const toName = matchStaff ? matchStaff.name : (matchUser ? (matchUser.name || matchUser.nameEn) : toId);
+        const updated = DBService.transferEPin(code, { toId, toRole, toName });
+        if (!updated) {
+          toast(isMr() ? 'हा ई-पिन ट्रान्सफर करता आला नाही.' : 'Could not transfer this E-Pin.', 'error');
+          return;
+        }
+        toast(isMr() ? `${code} हा ई-पिन ${toName} (${toRole}) यांना ट्रान्सफर झाला!` : `${code} transferred to ${toName}!`, 'success');
+        this.render();
+      },
+      adminRedeemEPinPrompt(code) {
+        const userId = prompt(isMr() ? `ई-पिन ${code} वापरण्यासाठी सदस्य User ID टाका:` : `Enter User ID to redeem ${code}:`);
+        if (!userId || !userId.trim()) return;
+        const res = DBService.redeemEPin(code, userId.trim());
+        if (!res.ok) {
+          toast(isMr() ? res.errorMr : res.errorEn, 'error');
+          return;
+        }
+        toast(isMr() ? `${res.user.name} यांच्यासाठी ${res.plan.nameMr} प्लॅन ई-पिनने सक्रिय झाला!` : `Activated ${res.plan.nameEn} for ${res.user.nameEn}!`, 'success');
+        this.render();
       },
       _adminPaymentGatewaySettings() {
         const pg = DBService.getPaymentConfig();
