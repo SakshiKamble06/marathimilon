@@ -6310,7 +6310,11 @@ Object.assign(App, {
             || matchExact(u.supabaseUserId) || matchMob(u.loginId) || matchMob(u.phone) || matchMob(u.mobile);
         });
         const expectedPass = matchedUser ? String(matchedUser.loginPassword || matchedUser.password || '').trim() : '';
-        if (matchedUser && expectedPass) {
+        if (matchedUser) {
+          if (!expectedPass) {
+            toast(isMr() ? 'कृपया १० अंकी मोबाईल नंबरने लॉगिन करा किंवा पासवर्ड रीसेट विनंती पाठवा.' : 'Please sign in with your 10-digit mobile number or request a password reset.', 'error');
+            return;
+          }
           if (password !== expectedPass) {
             toast(isMr() ? 'पासवर्ड चुकीचा आहे.' : 'Incorrect password.', 'error');
             return;
@@ -19416,7 +19420,11 @@ Object.assign(App, {
         if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
           const sbId = u.supabaseUserId || (String(u.id || '').includes('-') ? u.id : '');
           if (sbId) {
-            DBService.getSupabase().invokeEdgeFunction('bright-task', { targetUserId: sbId, newPassword: newPwd }).catch(() => {});
+            DBService.getSupabase().invokeEdgeFunction('bright-task', { targetUserId: sbId, newPassword: newPwd })
+              .catch(err => {
+                console.warn('Supabase password reset Edge Function failed:', err?.message || err);
+                toast(isMr() ? '⚠️ Supabase Auth मध्ये पासवर्ड अपडेट होऊ शकला नाही (bright-task तपासा).' : '⚠️ Could not update password in Supabase Auth (check bright-task function).', 'warn');
+              });
           }
         }
         const mob = u.mobile || u.phone || u.loginId || '';
@@ -19453,7 +19461,11 @@ Object.assign(App, {
           if (sb && typeof sb.invokeEdgeFunction === 'function') {
             const sbId = u.supabaseUserId || (String(u.id || '').includes('-') ? u.id : '');
             if (sbId) {
-              sb.invokeEdgeFunction('bright-task', { targetUserId: sbId, newPassword: newPwd }).catch(() => {});
+              sb.invokeEdgeFunction('bright-task', { targetUserId: sbId, newPassword: newPwd })
+                .catch(err => {
+                  console.warn('Supabase bulk password reset failed for', sbId, err?.message || err);
+                  toast(isMr() ? '⚠️ काही सदस्यांचा Supabase Auth पासवर्ड अपडेट होऊ शकला नाही.' : '⚠️ Some Supabase Auth passwords could not be updated.', 'warn');
+                });
             }
           }
         });
