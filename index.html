@@ -5987,7 +5987,7 @@ Object.assign(App, {
                 <p class="text-rose-100 text-sm sm:text-base leading-relaxed max-w-2xl">
                   ${isMr()
                     ? 'मराठी मिलन हे संपूर्ण महाराष्ट्रातील कुटुंबे आणि तरुणांसाठी बनवलेले सुरक्षित, द्विभाषिक (मराठी व English) विवाह व्यासपीठ आहे. पारदर्शक सदस्यत्व, मध्यस्थ सहाय्य आणि DPDP Act 2023 अनुरूप गोपनीयता हे आमचे मुख्य ब्रीद आहे.'
-                    : 'Marathi Milan is a safe, bilingual (Marathi & English) matrimony platform built for families and youth across Maharashtra. Transparent plans, Madhyasth assistance, and DPDP Act 2023 consent-locked privacy are at the heart of what we do.'}
+                    : 'Marathi Milan is a safe, bilingual (Marathi & English) matrimony platform built for families and youth across Maharashtra. Transparent plans, Mediator assistance, and DPDP Act 2023 consent-locked privacy are at the heart of what we do.'}
                 </p>
               </div>
             </section>
@@ -17855,7 +17855,7 @@ Object.assign(App, {
           <div class="space-y-4">
             <!-- Admin Appointment Form -->
             <form onsubmit="App.appointStaff(event)" class="bg-white rounded-2xl border border-saffron-500/30 p-4 shadow-sm space-y-3">
-              <h2 class="font-bold text-sm text-brand-900"><i class="fa-solid fa-user-plus text-saffron-600 mr-1.5"></i>${isMr() ? 'नवीन Agent / मध्यस्थ / Host नियुक्ती फॉर्म' : 'Appoint Mediator / Voice Host'}</h2>
+              <h2 class="font-bold text-sm text-brand-900"><i class="fa-solid fa-user-plus text-saffron-600 mr-1.5"></i>${isMr() ? 'नवीन मध्यस्थ / होस्ट नियुक्ती फॉर्म' : 'Appoint Mediator / Voice Host'}</h2>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                 <input name="name" required placeholder="${isMr() ? 'पूर्ण नाव' : 'Full Name'}" class="px-3 py-2 rounded-lg border" />
                 <select name="role" class="px-3 py-2 rounded-lg border bg-white">
@@ -18059,8 +18059,8 @@ Object.assign(App, {
         toast(isMr() ? `${role} नियुक्त झाले! Login ID: ${loginId}` : `${role} appointed! Login ID: ${loginId}`, 'success');
         this.render();
         const waMsg = isMr()
-          ? `नमस्कार ${name}!\nतुमची मराठी मिलन (Marathi Milan) मध्ये *${role}* म्हणून नियुक्ती झाली आहे.\n\n• Staff ID: ${id}\n• Login ID: ${loginId}\n• Password: ${password}\n• Referral Code: ${refCode}\n\nपोर्टलमध्ये "Agent / Staff" निवडून लॉगिन करा: ${window.location.origin}`
-          : `Hello ${name}!\nYou are appointed as *${role}* at Marathi Milan.\n\n• Staff ID: ${id}\n• Login ID: ${loginId}\n• Password: ${password}\n• Referral Code: ${refCode}\n\nSign in via the Agent / Staff portal: ${window.location.origin}`;
+          ? `नमस्कार ${name}!\nतुमची मराठी मिलन (Marathi Milan) मध्ये *${role}* म्हणून नियुक्ती झाली आहे.\n\n• Staff ID: ${id}\n• Login ID: ${loginId}\n• Password: ${password}\n• Referral Code: ${refCode}\n\nपोर्टलमध्ये "मध्यस्थ / स्टाफ" निवडून लॉगिन करा: ${window.location.origin}`
+          : `Hello ${name}!\nYou are appointed as *${role}* at Marathi Milan.\n\n• Staff ID: ${id}\n• Login ID: ${loginId}\n• Password: ${password}\n• Referral Code: ${refCode}\n\nSign in via the Mediator / Staff portal: ${window.location.origin}`;
         const waPhone = contact.replace(/\D/g, '').slice(-10);
         const waUrl = `https://wa.me/${waPhone.length === 10 ? '91' + waPhone : ''}?text=${encodeURIComponent(waMsg)}`;
         openModal(`
