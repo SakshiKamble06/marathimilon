@@ -17716,14 +17716,13 @@ Object.assign(App, {
               <div class="divide-y divide-amber-200/70">
                 ${pendResets.map(r => {
                   const u = r.matchedUserId ? DBService.getUser(r.matchedUserId) : null;
-                  const oldPwd = u ? (u.loginPassword || u.password || '—') : '—';
                   return `<div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                     <div>
                       <div class="font-bold text-gray-900">${esc(r.matchedUserName || r.userIdInput)} <span class="font-mono text-[11px] text-gray-600">(${esc(r.userIdInput)})</span></div>
-                      <div class="text-[11px] text-amber-900">${isMr() ? 'जुना पासवर्ड:' : 'Old Password:'} <b class="font-mono select-all">${esc(oldPwd)}</b> ${r.note ? `• ${esc(r.note)}` : ''}</div>
+                      <div class="text-[11px] text-amber-900"><i class="fa-solid fa-shield-halved mr-1 text-emerald-700"></i>${isMr() ? 'सुरक्षिततेसाठी जुना पासवर्ड लपवला आहे. नवीन रँडम पासवर्डसाठी "रीसेट व डाउनलोड" दाबा.' : 'Old password hidden for security. Click Reset & Download to issue a new password.'} ${r.note ? `• ${esc(r.note)}` : ''}</div>
                     </div>
                     <div class="flex gap-1.5 shrink-0">
-                      ${u ? `<button onclick="const np=prompt('${isMr() ? 'नवीन पासवर्ड टाका (किमान ६ अक्षरे):' : 'Enter new password (min 6 chars):'}',''); if(np&&np.trim().length>=6){const p=np.trim(); DBService.updateUser('${u.id}',{loginPassword:p,password:p}); DBService.resolvePasswordResetRequest('${r.id}','resolved'); DBService.logActivity('Admin reset password for ${esc(u.name)}'); if(typeof DBService.isSupabaseActive==='function'&&DBService.isSupabaseActive()){const sbId='${esc(u.supabaseUserId || (u.id.includes('-') ? u.id : ''))}'; if(sbId){DBService.getSupabase().invokeEdgeFunction('bright-task',{targetUserId:sbId,newPassword:p}).catch(()=>{});}} App.render(); toast('${isMr() ? 'नवीन पासवर्ड सेट केला!' : 'New password set!'}','success');}else if(np){toast('${isMr() ? 'पासवर्ड किमान ६ अक्षरांचा असावा.' : 'Password must be at least 6 characters.'}','error');}" class="px-2.5 py-1.5 rounded-lg bg-brand-800 text-white font-bold text-[11px]">${isMr() ? 'रीसेट करा' : 'Reset Password'}</button>` : ''}
+                      ${u ? `<button onclick="App.adminResetSinglePasswordAndDownload('${u.id}','${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-brand-800 text-white font-bold text-[11px]"><i class="fa-solid fa-download mr-1"></i>${isMr() ? 'रीसेट व डाउनलोड' : 'Reset & Download'}</button>` : ''}
                       <button onclick="DBService.resolvePasswordResetRequest('${r.id}','resolved'); App.render();" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-[11px]">${isMr() ? 'पूर्ण' : 'Done'}</button>
                     </div>
                   </div>`;
@@ -17734,9 +17733,12 @@ Object.assign(App, {
           <div class="bg-white rounded-2xl border border-saffron-500/20 shadow-sm overflow-hidden">
             <div class="p-4 bg-cream border-b space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                   <h2 class="font-bold text-sm text-brand-900">${isMr() ? 'सदस्य व्यवस्थापन (Members Management)' : 'Members Management'}</h2>
                   <span id="admin-members-count" class="px-2 py-0.5 rounded-full bg-brand-800 text-white text-[10px] font-bold">${rows.length} ${isMr() ? 'सदस्य' : 'members'}</span>
+                  <button type="button" onclick="App.adminResetAndDownloadPasswordsCSV()" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-bold shadow-xs" title="${isMr() ? 'सर्व सदस्यांसाठी नवीन रँडम पासवर्ड तयार करून CSV डाउनलोड करा आणि स्थानिक सेव्ह केलेले जुने पासवर्ड हटवा' : 'Generate fresh random passwords, download CSV, and clear local plaintext passwords'}">
+                    <i class="fa-solid fa-file-arrow-down mr-1"></i>${isMr() ? 'नवीन पासवर्ड CSV डाउनलोड' : 'Download New Passwords CSV'}
+                  </button>
                 </div>
                 <button onclick="App.resetAdminMemberFilters()" class="px-3 py-1 rounded-lg border border-gray-300 bg-white text-[11px] font-bold text-gray-700 hover:bg-gray-50">
                   <i class="fa-solid fa-rotate-left mr-1"></i>${isMr() ? 'फिल्टर रीसेट' : 'Reset Filters'}
@@ -19339,6 +19341,77 @@ Object.assign(App, {
             </div>
           </div>
         `;
+      },
+      _downloadCsvFile(filename, rows) {
+        const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1000);
+      },
+      adminResetSinglePasswordAndDownload(userId, reqId) {
+        const u = DBService.getUser(userId);
+        if (!u) return;
+        const newPwd = (typeof generateRandomPassword === 'function')
+          ? generateRandomPassword(6)
+          : ('MM' + Math.random().toString(36).slice(2, 8).toUpperCase());
+        // Scrub plaintext password from localStorage for security
+        DBService.updateUser(u.id, { loginPassword: '', password: '' });
+        if (reqId) DBService.resolvePasswordResetRequest(reqId, 'resolved');
+        DBService.logActivity(`Admin reset password (CSV issued) for ${u.name || u.nameEn}`);
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sbId = u.supabaseUserId || (String(u.id || '').includes('-') ? u.id : '');
+          if (sbId) {
+            DBService.getSupabase().invokeEdgeFunction('bright-task', { targetUserId: sbId, newPassword: newPwd }).catch(() => {});
+          }
+        }
+        const mob = u.mobile || u.phone || u.loginId || '';
+        this._downloadCsvFile(`password_${String(mob).replace(/\D/g, '') || u.id}.csv`, [
+          ['User Name', 'Mobile Number', 'New Password'],
+          [u.name || u.nameEn || '', mob, newPwd]
+        ]);
+        this.render();
+        toast(isMr() ? 'नवीन पासवर्ड CSV डाउनलोड झाली व जुना पासवर्ड हटवला!' : 'New password CSV downloaded & plaintext password cleared!', 'success');
+      },
+      adminResetAndDownloadPasswordsCSV() {
+        const users = DBService.getUsers();
+        if (!users.length) {
+          toast(isMr() ? 'सध्या कोणतेही सदस्य नाहीत.' : 'No users found.', 'warn');
+          return;
+        }
+        if (!confirm(isMr()
+          ? `एकूण ${users.length} सदस्यांसाठी नवीन रँडम पासवर्ड तयार करून CSV फाईल डाउनलोड करायची का? (localStorage मधील सर्व जुने प्लेनटेक्स्ट पासवर्ड हटवले जातील.)`
+          : `Generate fresh random passwords for ${users.length} users, download CSV, and clear all local plaintext passwords?`)) {
+          return;
+        }
+        const rows = [['User Name', 'Mobile Number', 'New Password']];
+        const sbActive = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive();
+        const sb = sbActive ? DBService.getSupabase() : null;
+        users.forEach(u => {
+          const newPwd = (typeof generateRandomPassword === 'function')
+            ? generateRandomPassword(6)
+            : ('MM' + Math.random().toString(36).slice(2, 8).toUpperCase());
+          const mob = u.mobile || u.phone || u.loginId || '';
+          rows.push([u.name || u.nameEn || '', mob, newPwd]);
+          // Clear plaintext password from browser localStorage
+          u.loginPassword = '';
+          u.password = '';
+          if (sb && typeof sb.invokeEdgeFunction === 'function') {
+            const sbId = u.supabaseUserId || (String(u.id || '').includes('-') ? u.id : '');
+            if (sbId) {
+              sb.invokeEdgeFunction('bright-task', { targetUserId: sbId, newPassword: newPwd }).catch(() => {});
+            }
+          }
+        });
+        DBService.save();
+        DBService.logActivity(`Admin generated new random password CSV (${users.length} users) & cleared local plaintext passwords`);
+        this._downloadCsvFile(`marathi_milan_new_passwords_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+        this.render();
+        toast(isMr() ? `${users.length} सदस्यांची नवीन पासवर्ड CSV डाउनलोड झाली व जुने पासवर्ड हटवले!` : `Downloaded new password CSV for ${users.length} users & cleared plaintext passwords!`, 'success');
       },
       async syncEPinsFromSupabase(showToast = true) {
         try {
