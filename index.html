@@ -6870,6 +6870,18 @@ Object.assign(App, {
               </section>
 
               <div data-reg-step="6" class="hidden space-y-3">
+                <div class="rounded-2xl border border-saffron-400/50 bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 text-white p-3.5 sm:p-4 space-y-2 shadow-sm">
+                  <label for="reg-epin" class="flex items-center gap-1.5 text-xs font-extrabold">
+                    <i class="fa-solid fa-key text-saffron-300"></i>
+                    <span>${mr ? 'ई-पिन कोड (ऐच्छिक — असल्यास येथे टाका)' : 'E-Pin Code (Optional — enter if you have one)'}</span>
+                  </label>
+                  <input id="reg-epin" name="epinCode" type="text" autocomplete="off"
+                    placeholder="MM-GLD-XXXX-XXXX"
+                    class="w-full px-3 py-2.5 rounded-xl bg-white/95 text-brand-900 placeholder-gray-400 font-mono font-bold text-sm uppercase tracking-wider border border-white/60 focus:outline-none focus:ring-2 focus:ring-saffron-400" />
+                  <p class="text-[11px] text-rose-100/90 leading-snug">
+                    ${mr ? 'वैध ई-पिन टाकल्यास नोंदणीसोबतच तुमचा Silver / Gold / Platinum प्लॅन लगेच सक्रिय होईल. नसेल तर रिकामा ठेवा (मोफत प्लॅन).' : 'Valid E-Pin activates your paid plan immediately on signup. Leave blank for Free plan.'}
+                  </p>
+                </div>
                 <label class="flex items-start gap-2 text-xs text-gray-600 bg-rose-50/60 p-3 rounded-xl border border-rose-100">
                   <input type="checkbox" required class="mt-0.5 accent-brand-700" />
                   <span>
@@ -7375,6 +7387,7 @@ Object.assign(App, {
         const photos = Array.isArray(State.regPhotoDataUrls) ? State.regPhotoDataUrls.slice(0, 3) : [];
         const idProofFile = document.getElementById('reg-idproof')?.files?.[0];
         const otherDocFiles = Array.from(document.getElementById('reg-otherdocs')?.files || []);
+        const regEPinCode = (document.getElementById('reg-epin')?.value || '').trim().toUpperCase();
 
         const check = this.checkUniqueIdentity({ mobile });
         if (!check.ok) {
@@ -7430,6 +7443,18 @@ Object.assign(App, {
         };
         State.regPhotoDataUrls = [];
         DBService.addUser(newUser);
+        let activePlan = DBService.getPlan('free');
+        let localEPinOk = false;
+        if (regEPinCode) {
+          const pinRes = DBService.redeemEPin(regEPinCode, newUser.id);
+          if (pinRes.ok) {
+            localEPinOk = true;
+            activePlan = pinRes.plan || activePlan;
+            toast(isMr()
+              ? `अभिनंदन! ई-पिनद्वारे ${activePlan.nameMr} प्लॅन सक्रिय झाला! 🎉`
+              : `E-Pin redeemed! ${activePlan.nameEn} plan activated! 🎉`, 'success');
+          }
+        }
         const sbRegActive = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive();
         if (sbRegActive) {
           const regMob10 = String(check.mobile || '').replace(/\D/g, '').slice(-10);
@@ -7449,6 +7474,23 @@ Object.assign(App, {
                   email: authEmail,
                   fullAddress: newUser.address
                 });
+                if (regEPinCode && typeof DBService.getSupabase().redeemEPinRemote === 'function') {
+                  const r = await DBService.getSupabase().redeemEPinRemote(regEPinCode);
+                  if (r && r.ok && !localEPinOk) {
+                    const rp = DBService.getPlan(r.plan_id);
+                    DBService.updateUser(newUser.id, {
+                      planId: r.plan_id,
+                      planStart: new Date().toISOString(),
+                      planExpiry: r.expires_at
+                    });
+                    toast(isMr()
+                      ? `अभिनंदन! ई-पिनद्वारे ${rp ? rp.nameMr : r.plan_id} प्लॅन सक्रिय झाला! 🎉`
+                      : `E-Pin redeemed! Plan activated! 🎉`, 'success');
+                    this.render();
+                  } else if (!localEPinOk && r && !r.ok) {
+                    toast(isMr() ? 'नोंदणी पूर्ण झाली (Free प्लॅन), पण ई-पिन अवैध किंवा आधीच वापरलेला आहे.' : 'Registered on Free plan, but E-Pin is invalid or already used.', 'warn');
+                  }
+                }
               } catch (e) {
                 console.warn('Supabase profile/contact sync warning:', e?.message || e);
               }
@@ -7463,6 +7505,8 @@ Object.assign(App, {
               toast((isMr() ? 'Supabase सेव्ह त्रुटी: ' : 'Supabase save warning: ') + (err?.message || 'Check Email Confirmation setting'), 'warn');
             }
           });
+        } else if (regEPinCode && !localEPinOk) {
+          toast(isMr() ? 'नोंदणी पूर्ण झाली (Free प्लॅन), पण ई-पिन अवैध किंवा आधीच वापरलेला आहे.' : 'Registered on Free plan, but E-Pin is invalid or already used.', 'warn');
         }
         State.role = 'user';
         State.currentUserId = newUser.id;
@@ -7476,7 +7520,8 @@ Object.assign(App, {
         try { localStorage.removeItem('mm_pending_ref_v1'); } catch (err) {}
         State.pendingRefCode = '';
         this.render();
-        this.openWelcomeLetterModal(newUser, loginId, loginPassword, DBService.getPlan('free'));
+        const savedUser = DBService.getUser(newUser.id) || newUser;
+        this.openWelcomeLetterModal(savedUser, loginId, loginPassword, activePlan);
         if (!sbRegActive) {
           toast(isMr() ? 'नोंदणी यशस्वी! Welcome Letter व WhatsApp संदेश तयार आहे.' : 'Registration successful! Welcome Letter & WhatsApp message ready.', 'success');
         }
