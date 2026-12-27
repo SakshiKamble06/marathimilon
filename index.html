@@ -11250,8 +11250,10 @@ Object.assign(App, {
             : 'Welcome to the room! Chat here is temporary — old messages clear when you leave. Contacts stay locked.'
         };
         const msgs = [welcomeMsg, ...tempMsgs];
+        const isPrivTheaterOn = !!(State.privRoomTheater && State.privRoomTheater[pr.id]);
+        const privTheaterVideo = (State.privRoomLocalVideo && State.privRoomLocalVideo[pr.id]) || pr.activeVideo || null;
         openModal(`
-          <div class="voice-room-fullscreen relative overflow-hidden text-white rounded-none sm:rounded-2xl flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90vh] w-full"
+          <div id="priv-room-root-${pr.id}" data-pub-theater="${isPrivTheaterOn ? '1' : '0'}" class="voice-room-fullscreen relative overflow-hidden text-white rounded-none sm:rounded-2xl flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90vh] w-full"
                style="background: radial-gradient(circle at 20% 0%, #8f1d3d 0%, #3b0a22 48%, #18091c 100%);">
             <!-- Top Yo-style Room Header -->
             <div class="px-4 py-3 flex items-center justify-between gap-2 bg-black/25 border-b border-white/10">
@@ -11270,13 +11272,20 @@ Object.assign(App, {
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="App.togglePrivateRoomTheater('${pr.id}')"
+                  class="px-2.5 h-8 rounded-full flex items-center gap-1 active:scale-95 transition text-[11px] font-extrabold shrink-0 ${isPrivTheaterOn ? 'bg-saffron-500 text-brand-950 shadow-md ring-2 ring-saffron-300/60' : 'bg-white/15 hover:bg-white/25 text-saffron-200 border border-saffron-400/35'}"
+                  title="${isPrivTheaterOn ? (isMr() ? 'मिनी थिएटर बंद करा' : 'Exit Mini Theater') : (isMr() ? 'मिनी थिएटर सुरू करा' : 'Open Mini Theater')}" aria-label="Toggle Mini Theater">
+                  <i class="fa-solid fa-clapperboard text-xs"></i><span class="hidden sm:inline">${isMr() ? 'थिएटर' : 'Theater'}</span>
+                </button>
                 <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-8 h-8 rounded-full ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद करा' : 'Mute Room')}"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
-                ${isHost ? `<button type="button" onclick="App.openEditPrivateRoomModal('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300" title="${isMr() ? 'रूम बदला' : 'Edit Room'}"><i class="fa-solid fa-pen-to-square text-xs"></i></button>` : ''}
+                ${isHost ? `<button type="button" onclick="App.openEditPrivateRoomModal('${pr.id}', true)" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300" title="${isMr() ? 'रूम बदला' : 'Edit Room'}"><i class="fa-solid fa-pen-to-square text-xs"></i></button>` : ''}
                 <button type="button" onclick="App.exitPrivateRoom('${pr.id}')" class="px-2.5 h-8 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold flex items-center gap-1 shadow shrink-0" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}">
                   <i class="fa-solid fa-right-from-bracket text-[10px]"></i><span>${isMr() ? 'बाहेर' : 'Exit'}</span>
                 </button>
               </div>
             </div>
+
+            ${(isPrivTheaterOn || privTheaterVideo) ? this._renderTheaterPanelHtml(pr.id, privTheaterVideo, true, true) : ''}
 
             <!-- 2-Chair Yo Voice Stage -->
             <div id="priv-room-stage-${pr.id}" class="relative px-4 sm:px-5 pt-5 pb-3 flex items-center justify-around gap-3 overflow-hidden">
@@ -11406,7 +11415,12 @@ Object.assign(App, {
         setTimeout(() => {
           const feed = document.getElementById('priv-room-feed-' + pr.id);
           if (feed) feed.scrollTop = feed.scrollHeight;
-        }, 20);
+          if (privTheaterVideo && !(State.pubRoomVideoCollapsed && State.pubRoomVideoCollapsed[pr.id])) {
+            this.initRoomTheaterPlayer(pr.id, privTheaterVideo);
+          } else {
+            this.destroyRoomTheaterPlayer();
+          }
+        }, 25);
         // Auto-hide the system welcome notification after 30 seconds (user chat messages stay visible until exit)
         setTimeout(() => {
           const feed = document.getElementById('priv-room-feed-' + pr.id);
@@ -11552,6 +11566,7 @@ Object.assign(App, {
         this.openPrivateRoom(roomId);
       },
       exitPrivateRoom(roomId) {
+        if (typeof this.destroyRoomTheaterPlayer === 'function') this.destroyRoomTheaterPlayer();
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
         const me = DBService.getUser(State.currentUserId);
         const patch = { messages: [] };
@@ -11585,13 +11600,14 @@ Object.assign(App, {
         closeModal();
         this.render();
       },
-      openEditPrivateRoomModal(roomId) {
+      openEditPrivateRoomModal(roomId, returnToRoom = false) {
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
         const me = DBService.getUser(State.currentUserId);
         if (!pr || !me || pr.hostId !== me.id) {
           toast(isMr() ? 'फक्त रूमचे मालकच बदल करू शकतात.' : 'Only the room owner can modify this room.', 'error');
           return;
         }
+        const closeAction = returnToRoom ? `App.openPrivateRoom('${esc(pr.id)}')` : 'closeModal()';
         openModal(`
           <div class="p-5 space-y-4">
             <div class="flex items-center justify-between border-b pb-3">
@@ -11599,9 +11615,9 @@ Object.assign(App, {
                 <h3 class="font-extrabold text-brand-900 text-lg"><i class="fa-solid fa-pen-to-square text-saffron-600 mr-1.5"></i>${isMr() ? 'खाजगी रूम बदला' : 'Modify Private Room'}</h3>
                 <p class="text-[11px] text-gray-500">ID: <span class="font-mono font-bold">${esc(pr.roomCode || pr.id.slice(-5).toUpperCase())}</span></p>
               </div>
-              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
+              <button type="button" onclick="${closeAction}" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <form onsubmit="App.saveEditPrivateRoom(event,'${pr.id}')" class="space-y-3 text-xs">
+            <form onsubmit="App.saveEditPrivateRoom(event,'${pr.id}', ${returnToRoom ? 'true' : 'false'})" class="space-y-3 text-xs">
               <label class="block font-semibold text-gray-700">${isMr() ? 'रूमचे नाव *' : 'Room Name *'}
                 <input name="title" required value="${esc(pr.title || '')}" placeholder="${isMr() ? 'उदा. माझा खाजगी रूम' : 'e.g. My Private Room'}"
                   class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
@@ -11617,13 +11633,13 @@ Object.assign(App, {
                 <button type="button" onclick="App.confirmDeletePrivateRoom('${pr.id}')" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs">
                   <i class="fa-solid fa-trash mr-1"></i>${isMr() ? 'रूम हटवा' : 'Delete'}
                 </button>
-                <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-bold text-xs">${isMr() ? 'रद्द' : 'Cancel'}</button>
+                <button type="button" onclick="${closeAction}" class="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-bold text-xs">${isMr() ? 'रद्द' : 'Cancel'}</button>
               </div>
             </form>
           </div>
         `);
       },
-      saveEditPrivateRoom(e, roomId) {
+      saveEditPrivateRoom(e, roomId, returnToRoom = false) {
         e.preventDefault();
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
         const me = DBService.getUser(State.currentUserId);
@@ -11642,9 +11658,13 @@ Object.assign(App, {
             sb.upsertPrivateRoomRemote(updated).catch(err => console.warn('private_rooms sync skipped:', err?.message || err));
           }
         }
-        closeModal();
         toast(isMr() ? 'खाजगी रूमची माहिती अपडेट झाली!' : 'Private room updated!', 'success');
-        this.render();
+        if (returnToRoom) {
+          this.openPrivateRoom(roomId);
+        } else {
+          closeModal();
+          this.render();
+        }
       },
       confirmDeletePrivateRoom(roomId) {
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
@@ -12185,7 +12205,14 @@ Object.assign(App, {
               if (State.activePrivateRoomId !== roomId) return;
               this.showPrivateSeatDpEmoji(roomId, payload.emoji, payload.from || '');
               const stage = document.getElementById('priv-room-stage-' + roomId);
-              if (stage) this.spawnReactionBurstOnStage(stage, payload.emoji, 3);
+              if (stage) this.spawnReactionBurstOnStage(stage, payload.emoji, 5);
+            })
+            .on('broadcast', { event: 'priv_video' }, ({ payload }) => {
+              if (!payload || payload.roomId !== roomId) return;
+              DBService.updatePrivateRoom(roomId, { activeVideo: payload.activeVideo || null });
+              if (document.getElementById('priv-room-stage-' + roomId)) {
+                this.openPrivateRoom(roomId);
+              }
             })
             .on('broadcast', { event: 'priv_seat_sync' }, ({ payload }) => {
               if (!payload || payload.roomId !== roomId) return;
@@ -12408,7 +12435,134 @@ Object.assign(App, {
         }
         this.openPublicVoiceRoom(roomId);
       },
-      openLocalVideoInTheater(roomId, inputEl) {
+      _getTheaterRoom(roomId, isPrivate = false) {
+        return isPrivate
+          ? DBService.getPrivateRooms().find(x => x.id === roomId)
+          : DBService.getVoiceRooms().find(x => x.id === roomId);
+      },
+      _updateTheaterRoom(roomId, patch, isPrivate = false) {
+        if (isPrivate) DBService.updatePrivateRoom(roomId, patch);
+        else DBService.updateVoiceRoom(roomId, patch);
+      },
+      _broadcastRoomVideo(roomId, activeVideo, isPrivate = false) {
+        try {
+          const ch = isPrivate ? this._ensurePrivateRoomRealtime(roomId) : this._ensurePublicRoomRealtime(roomId);
+          if (ch) ch.send({ type: 'broadcast', event: isPrivate ? 'priv_video' : 'room_video', payload: { roomId, activeVideo } });
+        } catch (err) {}
+      },
+      _renderTheaterPanelHtml(roomId, av, canManage, isPrivate = false) {
+        const mr = isMr();
+        const collapsed = !!(State.pubRoomVideoCollapsed && State.pubRoomVideoCollapsed[roomId]);
+        const closeExpr = isPrivate
+          ? `if(State.privRoomTheater) State.privRoomTheater['${roomId}']=false; if(State.privRoomLocalVideo) delete State.privRoomLocalVideo['${roomId}']; App.stopRoomVideo('${roomId}', true);`
+          : `if(State.pubRoomTheater) State.pubRoomTheater['${roomId}']=false; if(State.pubRoomLocalVideo) delete State.pubRoomLocalVideo['${roomId}']; ${canManage ? `App.stopRoomVideo('${roomId}', false);` : `App.openPublicVoiceRoom('${roomId}');`}`;
+        const plCount = (this._getTheaterRoom(roomId, isPrivate)?.videoPlaylist || []).length;
+        return `
+          <div class="pub-room-theater-panel shrink-0 overflow-hidden">
+            <div class="px-3 py-1.5 bg-black/75 flex items-center justify-between gap-2 text-[10px]">
+              <span class="font-extrabold text-saffron-300 truncate flex items-center gap-1.5 min-w-0">
+                <span class="w-1.5 h-1.5 rounded-full ${av ? 'bg-rose-500 live-dot' : 'bg-saffron-400'} shrink-0"></span>
+                <i class="fa-solid fa-clapperboard text-[10px] shrink-0"></i>
+                <span class="truncate">${esc(av?.title || (mr ? 'मिनी थिएटर • व्हिडिओ प्लेअर' : 'Mini Theater • Video Player'))}</span>
+              </span>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="App.openRoomVideoModal('${roomId}', ${isPrivate ? 'true' : 'false'})" class="px-2 py-0.5 rounded-full bg-saffron-500/90 hover:bg-saffron-400 text-brand-950 font-extrabold inline-flex items-center gap-1" title="${mr ? 'प्लेलिस्ट / व्हिडिओ बदला' : 'Playlist / Change Video'}">
+                  <i class="fa-solid fa-list text-[9px]"></i><span>${plCount > 0 ? `${plCount}` : (av ? (mr ? 'बदला' : 'List') : (mr ? 'निवडा' : 'Pick'))}</span>
+                </button>
+                ${av?.originalUrl ? `
+                  <button type="button" onclick="App.openUrlInVlc('${esc(av.originalUrl)}')" class="px-2 py-0.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-extrabold inline-flex items-center gap-1" title="Open in VLC Player">
+                    <i class="fa-solid fa-play text-[8px]"></i><span>VLC</span>
+                  </button>
+                ` : ''}
+                <button type="button" onclick="App.toggleRoomVideoCollapse('${roomId}')" class="px-2 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold">
+                  <span id="pub-video-toggle-lbl-${roomId}">${collapsed ? (mr ? 'दाखवा' : 'Show') : (mr ? 'लपवा' : 'Hide')}</span>
+                </button>
+                <button type="button" onclick="${closeExpr}" class="w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center" title="${mr ? 'थिएटर बंद करा' : 'Close Theater'}"><i class="fa-solid fa-xmark text-[9px]"></i></button>
+              </div>
+            </div>
+            <div id="pub-video-body-${roomId}" class="${collapsed ? 'hidden' : ''} bg-black">
+              ${av
+                ? ((av.type === 'youtube' || av.type === 'vimeo')
+                    ? `<div id="pub-theater-player-${roomId}" class="pub-room-theater-video w-full" data-plyr-provider="${esc(av.type)}" data-plyr-embed-id="${esc(av.id || '')}"></div>`
+                    : ((av.type === 'mp4' || av.type === 'hls')
+                        ? `<video id="pub-theater-player-${roomId}" ${av.type === 'mp4' ? `src="${esc(av.url)}"` : ''} class="pub-room-theater-video w-full max-h-52 bg-black mx-auto block" controls playsinline></video>`
+                        : `<div class="p-4 text-center space-y-2">
+                             <div class="text-xs font-bold text-saffron-200">${mr ? 'हा स्ट्रीम VLC Player मध्ये सर्वोत्तम चालेल!' : 'Best played in VLC Player!'}</div>
+                             <button type="button" onclick="App.openUrlInVlc('${esc(av.originalUrl)}')" class="px-4 py-2 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-xs shadow">
+                               <i class="fa-solid fa-play mr-1"></i>${mr ? 'VLC Player मध्ये उघडा' : 'Open in VLC Player'}
+                             </button>
+                           </div>`))
+                : `<div class="px-4 py-4 flex flex-col items-center justify-center gap-2.5 text-center bg-gradient-to-b from-[#12040d] to-black">
+                     <div class="w-10 h-10 rounded-2xl bg-saffron-500/20 border border-saffron-400/40 text-saffron-300 flex items-center justify-center text-base"><i class="fa-solid fa-clapperboard"></i></div>
+                     <div class="text-xs font-extrabold text-white">${mr ? 'मिनी थिएटर तयार आहे! व्हिडिओ किंवा प्लेलिस्ट निवडा' : 'Mini Theater Ready! Pick a Video or Playlist'}</div>
+                     <div class="flex flex-wrap items-center justify-center gap-2">
+                       <button type="button" onclick="App.openRoomVideoModal('${roomId}', ${isPrivate ? 'true' : 'false'})" class="px-3 py-1.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-[11px] shadow inline-flex items-center gap-1.5">
+                         <i class="fa-solid fa-link"></i>${mr ? 'YouTube / प्लेलिस्ट' : 'YouTube / Playlist'}
+                       </button>
+                       <label class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-[11px] cursor-pointer inline-flex items-center gap-1.5">
+                         <i class="fa-solid fa-folder-open text-saffron-300"></i>${mr ? 'लोकल फाईल' : 'Local File'}
+                         <input type="file" accept="video/*,.mkv,.mp4,.webm,.mov" class="hidden" onchange="App.openLocalVideoInTheater('${roomId}', this, ${isPrivate ? 'true' : 'false'})" />
+                       </label>
+                       <button type="button" onclick="App.openRoomVideoModal('${roomId}', ${isPrivate ? 'true' : 'false'})" class="px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-[11px] shadow inline-flex items-center gap-1.5">
+                         <i class="fa-solid fa-play"></i>VLC
+                       </button>
+                     </div>
+                   </div>`}
+            </div>
+          </div>`;
+      },
+      togglePrivateRoomTheater(roomId) {
+        State.privRoomTheater = State.privRoomTheater || {};
+        State.privRoomTheater[roomId] = !State.privRoomTheater[roomId];
+        if (State.privRoomTheater[roomId]) {
+          State.pubRoomVideoCollapsed = State.pubRoomVideoCollapsed || {};
+          State.pubRoomVideoCollapsed[roomId] = false;
+        }
+        this.openPrivateRoom(roomId);
+      },
+      addToTheaterPlaylist(roomId, item, isPrivate = false) {
+        const r = this._getTheaterRoom(roomId, isPrivate);
+        if (!r || !item || !item.originalUrl) return false;
+        const list = Array.isArray(r.videoPlaylist) ? [...r.videoPlaylist] : [];
+        if (!list.some(x => x.originalUrl === item.originalUrl)) {
+          list.unshift({ ...item, id: 'pl_' + Date.now() + '_' + Math.floor(Math.random() * 1000) });
+          this._updateTheaterRoom(roomId, { videoPlaylist: list.slice(0, 30) }, isPrivate);
+        }
+        return true;
+      },
+      removeFromTheaterPlaylist(roomId, itemId, isPrivate = false) {
+        const r = this._getTheaterRoom(roomId, isPrivate);
+        if (!r) return;
+        const list = (Array.isArray(r.videoPlaylist) ? r.videoPlaylist : []).filter(x => x.id !== itemId);
+        this._updateTheaterRoom(roomId, { videoPlaylist: list }, isPrivate);
+        toast(isMr() ? 'प्लेलिस्टमधून काढले.' : 'Removed from playlist.', 'info');
+        this.openRoomVideoModal(roomId, isPrivate);
+      },
+      playFromTheaterPlaylist(roomId, itemId, isPrivate = false) {
+        const r = this._getTheaterRoom(roomId, isPrivate);
+        if (!r) return;
+        const item = (Array.isArray(r.videoPlaylist) ? r.videoPlaylist : []).find(x => x.id === itemId);
+        if (!item) return;
+        const activeVideo = { ...item, startedAt: Date.now() };
+        const canManage = isPrivate || this.canManagePublicRoom(r);
+        if (canManage) {
+          this._updateTheaterRoom(roomId, { activeVideo }, isPrivate);
+          this._broadcastRoomVideo(roomId, activeVideo, isPrivate);
+        } else {
+          State.pubRoomLocalVideo = State.pubRoomLocalVideo || {};
+          State.pubRoomLocalVideo[roomId] = { ...activeVideo, isLocal: true };
+        }
+        if (isPrivate) {
+          State.privRoomTheater = State.privRoomTheater || {};
+          State.privRoomTheater[roomId] = true;
+          this.openPrivateRoom(roomId);
+        } else {
+          State.pubRoomTheater = State.pubRoomTheater || {};
+          State.pubRoomTheater[roomId] = true;
+          this.openPublicVoiceRoom(roomId);
+        }
+      },
+      openLocalVideoInTheater(roomId, inputEl, isPrivate = false) {
         const file = inputEl && inputEl.files && inputEl.files[0];
         if (!file) return;
         try {
@@ -12416,18 +12570,28 @@ Object.assign(App, {
         } catch (e) {}
         const blobUrl = URL.createObjectURL(file);
         State._localTheaterBlobUrl = blobUrl;
-        State.pubRoomLocalVideo = State.pubRoomLocalVideo || {};
-        State.pubRoomLocalVideo[roomId] = {
+        const localObj = {
           type: 'mp4',
           url: blobUrl,
           originalUrl: '',
           title: file.name || (isMr() ? 'लोकल व्हिडिओ' : 'Local Video'),
           isLocal: true
         };
-        State.pubRoomTheater = State.pubRoomTheater || {};
-        State.pubRoomTheater[roomId] = true;
-        toast(isMr() ? `▶ "${file.name}" मिनी थिएटरमध्ये सुरू झाले!` : `▶ Playing "${file.name}" in Mini Theater!`, 'success');
-        this.openPublicVoiceRoom(roomId);
+        if (isPrivate) {
+          State.privRoomLocalVideo = State.privRoomLocalVideo || {};
+          State.privRoomLocalVideo[roomId] = localObj;
+          State.privRoomTheater = State.privRoomTheater || {};
+          State.privRoomTheater[roomId] = true;
+          toast(isMr() ? `▶ "${file.name}" मिनी थिएटरमध्ये सुरू झाले!` : `▶ Playing "${file.name}" in Mini Theater!`, 'success');
+          this.openPrivateRoom(roomId);
+        } else {
+          State.pubRoomLocalVideo = State.pubRoomLocalVideo || {};
+          State.pubRoomLocalVideo[roomId] = localObj;
+          State.pubRoomTheater = State.pubRoomTheater || {};
+          State.pubRoomTheater[roomId] = true;
+          toast(isMr() ? `▶ "${file.name}" मिनी थिएटरमध्ये सुरू झाले!` : `▶ Playing "${file.name}" in Mini Theater!`, 'success');
+          this.openPublicVoiceRoom(roomId);
+        }
       },
       openUrlInVlc(rawUrl) {
         const url = String(rawUrl || '').trim();
@@ -12453,105 +12617,145 @@ Object.assign(App, {
         if (body) body.classList.toggle('hidden', collapsed);
         if (btn) btn.textContent = collapsed ? (isMr() ? 'दाखवा' : 'Show') : (isMr() ? 'लपवा' : 'Hide');
       },
-      openRoomVideoModal(roomId) {
+      openRoomVideoModal(roomId, isPrivate = false) {
         const mr = isMr();
-        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        const r = this._getTheaterRoom(roomId, isPrivate);
         if (!r) return;
-        const canManage = this.canManagePublicRoom(r);
+        const canManage = isPrivate || this.canManagePublicRoom(r);
         const cur = r.activeVideo || null;
+        const playlist = Array.isArray(r.videoPlaylist) ? r.videoPlaylist : [];
+        const backExpr = isPrivate ? `App.openPrivateRoom('${esc(roomId)}')` : `App.openPublicVoiceRoom('${esc(roomId)}')`;
         openModal(`
-          <div class="p-4 sm:p-5 space-y-4">
+          <div class="p-4 sm:p-5 space-y-4 max-h-[88dvh] overflow-y-auto">
             <div class="flex items-center justify-between border-b pb-3">
               <h3 class="font-extrabold text-brand-900 text-base flex items-center gap-2">
-                <i class="fa-solid fa-clapperboard text-rose-600"></i>${mr ? 'मिनी थिएटर व व्हिडिओ प्लेअर' : 'Mini Theater & Video Player'}
+                <i class="fa-solid fa-clapperboard text-rose-600"></i>${mr ? (isPrivate ? 'खाजगी मिनी थिएटर व प्लेलिस्ट' : 'मिनी थिएटर व प्लेलिस्ट') : 'Mini Theater & Playlist'}
               </h3>
-              <button type="button" onclick="App.openPublicVoiceRoom('${esc(roomId)}')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
+              <button type="button" onclick="${backExpr}" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <form onsubmit="App.setRoomVideo(event, '${esc(roomId)}')" class="space-y-3 text-xs">
+            <form onsubmit="App.setRoomVideo(event, '${esc(roomId)}', ${isPrivate ? 'true' : 'false'})" class="space-y-3 text-xs">
               <div>
-                <label class="block font-bold text-gray-800 mb-1">${mr ? 'YouTube / MP4 / MKV / M3U8 स्ट्रीम URL' : 'YouTube / MP4 / MKV / M3U8 Stream URL'}</label>
+                <label class="block font-bold text-gray-800 mb-1">${mr ? 'YouTube / Vimeo / MP4 / M3U8 स्ट्रीम URL' : 'YouTube / Vimeo / MP4 / M3U8 Stream URL'}</label>
                 <input id="room-vlc-url-${esc(roomId)}" name="videoUrl" type="url" required value="${esc(cur?.originalUrl || '')}"
-                  placeholder="https://www.youtube.com/watch?v=... किंवा https://.../movie.mp4"
+                  placeholder="https://www.youtube.com/watch?v=... किंवा https://.../video.mp4"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 font-semibold focus:outline-none focus:ring-2 focus:ring-brand-700" />
               </div>
               <div>
                 <label class="block font-bold text-gray-800 mb-1">${mr ? 'व्हिडिओ शीर्षक (ऐच्छिक)' : 'Video Title (Optional)'}</label>
                 <input name="title" type="text" maxlength="60" value="${esc(cur?.title || '')}"
-                  placeholder="${mr ? 'उदा. मराठी चित्रपट / लग्न मार्गदर्शन' : 'e.g. Marathi Video / Intro'}"
+                  placeholder="${mr ? 'उदा. आवडते मराठी गाणे / व्हिडिओ' : 'e.g. Favorite Video'}"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 font-semibold focus:outline-none focus:ring-2 focus:ring-brand-700" />
               </div>
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
+                <input type="checkbox" name="saveToPlaylist" checked class="rounded border-gray-300 text-brand-700" />
+                <span>${mr ? 'हा व्हिडिओ प्लेलिस्टमध्ये सेव्ह करा' : 'Save this video to room playlist'}</span>
+              </label>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                ${canManage ? `
-                  <button type="submit" class="min-h-[42px] py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold shadow flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-play"></i>${mr ? 'रूममध्ये प्ले करा' : 'Play in Room Theater'}
-                  </button>
-                ` : `
-                  <button type="button" onclick="const v=document.getElementById('room-vlc-url-${esc(roomId)}')?.value; const p=App._parseRoomVideoUrl(v); if(!p){ toast('${mr ? 'वैध URL टाका' : 'Enter valid URL'}','error'); return; } State.pubRoomLocalVideo=State.pubRoomLocalVideo||{}; State.pubRoomLocalVideo['${esc(roomId)}']={...p,title:'${mr ? 'माझा व्हिडिओ' : 'My Video'}',isLocal:true}; State.pubRoomTheater=State.pubRoomTheater||{}; State.pubRoomTheater['${esc(roomId)}']=true; App.openPublicVoiceRoom('${esc(roomId)}');"
-                    class="min-h-[42px] py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold shadow flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-play"></i>${mr ? 'माझ्यासाठी प्ले करा' : 'Play for Me'}
-                  </button>
-                `}
+                <button type="submit" class="min-h-[42px] py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold shadow flex items-center justify-center gap-1.5">
+                  <i class="fa-solid fa-play"></i>${canManage ? (mr ? 'रूममध्ये प्ले करा' : 'Play in Room Theater') : (mr ? 'माझ्यासाठी प्ले करा' : 'Play for Me')}
+                </button>
                 <button type="button" onclick="App.openUrlInVlc(document.getElementById('room-vlc-url-${esc(roomId)}')?.value || '${esc(cur?.originalUrl || '')}')"
                   class="min-h-[42px] py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold shadow flex items-center justify-center gap-1.5">
-                  <i class="fa-solid fa-cone"></i>${mr ? 'VLC Player मध्ये उघडा' : 'Open in VLC Player'}
+                  <i class="fa-solid fa-play"></i>${mr ? 'VLC मध्ये उघडा' : 'Open in VLC'}
                 </button>
               </div>
-              <label class="block w-full text-center min-h-[42px] py-2.5 px-3 rounded-xl bg-cream hover:bg-saffron-100 border border-dashed border-saffron-500/60 text-brand-900 font-bold cursor-pointer transition">
-                <i class="fa-solid fa-folder-open mr-1.5 text-saffron-700"></i>${mr ? 'मोबाइल / PC मधील व्हिडिओ निवडा (MP4 / MKV / WebM)' : 'Pick Local Video File (MP4 / MKV / WebM)'}
-                <input type="file" accept="video/*,.mkv,.mp4,.webm,.mov" class="hidden" onchange="App.openLocalVideoInTheater('${esc(roomId)}', this)" />
+              <label class="block w-full text-center min-h-[40px] py-2 px-3 rounded-xl bg-cream hover:bg-saffron-100 border border-dashed border-saffron-500/60 text-brand-900 font-bold cursor-pointer transition">
+                <i class="fa-solid fa-folder-open mr-1.5 text-saffron-700"></i>${mr ? 'लोकल व्हिडिओ निवडा (MP4 / MKV / WebM)' : 'Pick Local Video File'}
+                <input type="file" accept="video/*,.mkv,.mp4,.webm,.mov" class="hidden" onchange="App.openLocalVideoInTheater('${esc(roomId)}', this, ${isPrivate ? 'true' : 'false'})" />
               </label>
               ${canManage && cur ? `
-                <button type="button" onclick="App.stopRoomVideo('${esc(roomId)}')" class="w-full min-h-[40px] py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold shadow">
-                  <i class="fa-solid fa-stop mr-1"></i>${mr ? 'रूममधील व्हिडिओ बंद करा' : 'Stop Video for Everyone'}
+                <button type="button" onclick="App.stopRoomVideo('${esc(roomId)}', ${isPrivate ? 'true' : 'false'})" class="w-full min-h-[40px] py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold shadow">
+                  <i class="fa-solid fa-stop mr-1"></i>${mr ? 'रूममधील व्हिडिओ बंद करा' : 'Stop Video'}
                 </button>
               ` : ''}
             </form>
-            <div class="text-[10px] text-gray-500 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 leading-relaxed">
-              <i class="fa-solid fa-circle-info text-orange-600 mr-1"></i>
-              ${mr
-                ? 'टीप: ब्राउझरमध्ये इनबिल्ट YouTube/MP4/MKV प्लेअर थेट चालतो; <b>VLC Player</b> साठी वरील नारिंगी बटण दाबल्यावर तुमचा स्ट्रीम/लिंक थेट तुमच्या मोबाइल/PC मधील VLC अ‍ॅपमध्ये उघडेल.'
-                : 'Note: YouTube/MP4/MKV plays directly inside the built-in Theater Player; tapping <b>Open in VLC Player</b> launches the stream directly in your installed VLC app.'}
+
+            <!-- Saved Playlist -->
+            <div class="space-y-2 border-t pt-3">
+              <div class="flex items-center justify-between text-xs font-extrabold text-brand-900">
+                <span><i class="fa-solid fa-list text-saffron-600 mr-1.5"></i>${mr ? 'सेव्ह केलेली प्लेलिस्ट' : 'Saved Playlist'} (${playlist.length})</span>
+              </div>
+              ${playlist.length ? `
+                <div class="divide-y divide-gray-100 border border-gray-200 rounded-2xl overflow-hidden bg-white">
+                  ${playlist.map(item => `
+                    <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs hover:bg-cream/50">
+                      <div class="min-w-0 flex-1">
+                        <div class="font-bold text-gray-900 truncate">${esc(item.title || item.originalUrl)}</div>
+                        <div class="text-[10px] text-gray-500 uppercase font-semibold">${esc(item.type || 'video')}</div>
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="App.playFromTheaterPlaylist('${esc(roomId)}', '${esc(item.id)}', ${isPrivate ? 'true' : 'false'})" class="px-2.5 py-1 rounded-lg bg-brand-800 hover:bg-brand-900 text-white font-bold text-[10px]">
+                          <i class="fa-solid fa-play mr-0.5"></i>${mr ? 'प्ले' : 'Play'}
+                        </button>
+                        <button type="button" onclick="App.openUrlInVlc('${esc(item.originalUrl)}')" class="px-2 py-1 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-bold text-[10px]" title="VLC">VLC</button>
+                        <button type="button" onclick="App.removeFromTheaterPlaylist('${esc(roomId)}', '${esc(item.id)}', ${isPrivate ? 'true' : 'false'})" class="w-6 h-6 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center justify-center text-[10px]" title="${mr ? 'काढा' : 'Remove'}"><i class="fa-solid fa-trash"></i></button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : `
+                <div class="text-center py-4 bg-gray-50 rounded-xl border border-dashed border-gray-200 text-[11px] text-gray-500">
+                  ${mr ? 'अद्याप प्लेलिस्टमध्ये कोणताही व्हिडिओ सेव्ह केलेला नाही.' : 'No videos saved in playlist yet.'}
+                </div>
+              `}
             </div>
-            <button type="button" onclick="App.openPublicVoiceRoom('${esc(roomId)}')" class="w-full py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold">
+
+            <button type="button" onclick="${backExpr}" class="w-full py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold">
               ${mr ? 'रूमवर परत जा' : 'Back to Room'}
             </button>
           </div>
         `);
       },
-      setRoomVideo(e, roomId) {
+      setRoomVideo(e, roomId, isPrivate = false) {
         e.preventDefault();
         const mr = isMr();
-        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
-        if (!r || !this.canManagePublicRoom(r)) return;
+        const r = this._getTheaterRoom(roomId, isPrivate);
+        if (!r) return;
+        const canManage = isPrivate || this.canManagePublicRoom(r);
         const rawUrl = (e.target.videoUrl.value || '').trim();
         const title = (e.target.title.value || '').trim() || (mr ? 'रूम व्हिडिओ' : 'Room Video');
+        const saveToPlaylist = !!e.target.saveToPlaylist?.checked;
         const parsed = this._parseRoomVideoUrl(rawUrl);
         if (!parsed) {
-          toast(mr ? 'कृपया वैध YouTube किंवा .mp4 व्हिडिओ लिंक टाका.' : 'Please enter a valid YouTube or .mp4 video URL.', 'error');
+          toast(mr ? 'कृपया वैध YouTube, Vimeo, .mp4 किंवा .m3u8 लिंक टाका.' : 'Please enter a valid YouTube, Vimeo, .mp4 or .m3u8 URL.', 'error');
           return;
         }
         const activeVideo = { ...parsed, title, startedAt: Date.now() };
-        DBService.updateVoiceRoom(roomId, { activeVideo });
-        State.pubRoomVideoCollapsed = State.pubRoomVideoCollapsed || {};
-        State.pubRoomVideoCollapsed[roomId] = false;
-        try {
-          const ch = this._ensurePublicRoomRealtime(roomId);
-          if (ch) ch.send({ type: 'broadcast', event: 'room_video', payload: { roomId, activeVideo } });
-        } catch (err) {}
-        toast(mr ? '✔ व्हिडिओ रूममध्ये सुरू झाला!' : '✔ Video started in room!', 'success');
-        this.openPublicVoiceRoom(roomId);
+        if (saveToPlaylist) {
+          this.addToTheaterPlaylist(roomId, { ...parsed, title }, isPrivate);
+        }
+        if (canManage) {
+          this._updateTheaterRoom(roomId, { activeVideo }, isPrivate);
+          this._broadcastRoomVideo(roomId, activeVideo, isPrivate);
+          toast(mr ? '✔ व्हिडिओ रूममध्ये सुरू झाला!' : '✔ Video started in room!', 'success');
+        } else {
+          State.pubRoomLocalVideo = State.pubRoomLocalVideo || {};
+          State.pubRoomLocalVideo[roomId] = { ...activeVideo, isLocal: true };
+          toast(mr ? '✔ व्हिडिओ तुमच्यासाठी सुरू झाला!' : '✔ Video started for you!', 'success');
+        }
+        if (isPrivate) {
+          State.privRoomTheater = State.privRoomTheater || {};
+          State.privRoomTheater[roomId] = true;
+          this.openPrivateRoom(roomId);
+        } else {
+          State.pubRoomTheater = State.pubRoomTheater || {};
+          State.pubRoomTheater[roomId] = true;
+          this.openPublicVoiceRoom(roomId);
+        }
       },
-      stopRoomVideo(roomId) {
+      stopRoomVideo(roomId, isPrivate = false) {
         const mr = isMr();
-        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
-        if (!r || !this.canManagePublicRoom(r)) return;
-        DBService.updateVoiceRoom(roomId, { activeVideo: null });
-        try {
-          const ch = this._ensurePublicRoomRealtime(roomId);
-          if (ch) ch.send({ type: 'broadcast', event: 'room_video', payload: { roomId, activeVideo: null } });
-        } catch (err) {}
+        const r = this._getTheaterRoom(roomId, isPrivate);
+        if (!r) return;
+        const canManage = isPrivate || this.canManagePublicRoom(r);
+        if (canManage) {
+          this._updateTheaterRoom(roomId, { activeVideo: null }, isPrivate);
+          this._broadcastRoomVideo(roomId, null, isPrivate);
+        }
+        this.destroyRoomTheaterPlayer();
         toast(mr ? 'व्हिडिओ बंद केला.' : 'Video stopped.', 'info');
-        this.openPublicVoiceRoom(roomId);
+        if (isPrivate) this.openPrivateRoom(roomId);
+        else this.openPublicVoiceRoom(roomId);
       },
       _ensurePublicRoomRealtime(roomId) {
         if (!roomId) return null;
