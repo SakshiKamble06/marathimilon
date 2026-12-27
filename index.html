@@ -13038,7 +13038,14 @@ Object.assign(App, {
                       <span>${isLikedByMe ? (isMr() ? 'लाइक केले' : 'Liked') : (isMr() ? 'लाइक करा' : 'Like')}</span>
                       <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none ${isLikedByMe ? 'bg-white/25 text-white' : 'bg-rose-100 text-rose-800'}">${profileLikeCount}</span>
                     </button>
-                    ${isMutualLike ? `<button type="button" onclick="App.openInboxWith('${u.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs"><i class="fa-solid fa-comment-dots mr-1"></i>${isMr() ? 'संदेश' : 'Message'}</button>` : ''}
+                    ${(() => {
+                      if (isMutualLike) {
+                        return `<button type="button" onclick="App.openInboxWith('${u.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs"><i class="fa-solid fa-comment-dots mr-1"></i>${isMr() ? 'संदेश' : 'Message'}</button>`;
+                      }
+                      const sentCnt = meProfile ? DBService.getChats().filter(m => m.fromId === meProfile.id && m.toId === u.id).length : 0;
+                      const leftCnt = Math.max(0, 3 - sentCnt);
+                      return `<button type="button" onclick="App.openInboxWith('${u.id}')" class="px-3.5 py-2 rounded-xl ${leftCnt > 0 ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-gray-500 hover:bg-gray-600'} text-white text-xs font-bold shadow-xs"><i class="fa-solid fa-comment-dots mr-1"></i>${isMr() ? `संदेश (${leftCnt}/3)` : `Message (${leftCnt}/3)`}</button>`;
+                    })()}
                   </div>
                 ` : ''}
               </div>
@@ -13129,32 +13136,48 @@ Object.assign(App, {
           (u.likedIds || []).includes(me.id)
         );
       },
+      _getNonMutualSentCount(fromId, toId) {
+        return DBService.getChats().filter(m => m.fromId === fromId && m.toId === toId).length;
+      },
+      _getChatPartners(meId) {
+        const mutuals = this._getMutualMatches(meId);
+        const ids = new Set(mutuals.map(u => u.id));
+        const allChats = DBService.getChats();
+        allChats.forEach(m => {
+          if (m.fromId === meId && m.toId) ids.add(m.toId);
+          else if (m.toId === meId && m.fromId) ids.add(m.fromId);
+        });
+        if (State.chatWithId && State.chatWithId !== meId) ids.add(State.chatWithId);
+        return [...ids].map(id => DBService.getUser(id)).filter(Boolean);
+      },
       openInboxWith(targetId) {
-        const mutuals = this._getMutualMatches(State.currentUserId);
-        if (!mutuals.some(u => u.id === targetId)) {
-          toast(isMr() ? 'इनबॉक्स संदेश पाठवण्यासाठी Mutual Match असणे आवश्यक आहे.' : 'Mutual match required to send inbox messages.', 'warn');
-          return;
-        }
+        const target = DBService.getUser(targetId);
+        if (!target || target.id === State.currentUserId) return;
         State.chatWithId = targetId;
         this.navigate('chat');
       },
       viewChat() {
         const me = DBService.getUser(State.currentUserId);
         const mutuals = this._getMutualMatches(me.id);
-        if (!mutuals.length) {
+        const mutualIds = new Set(mutuals.map(u => u.id));
+        const threads = this._getChatPartners(me.id);
+        if (!threads.length) {
           return `
             <div class="bg-white rounded-3xl border border-saffron-500/25 p-8 text-center space-y-3 shadow-sm">
               <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-50 text-brand-800 flex items-center justify-center text-2xl"><i class="fa-solid fa-comments"></i></div>
-              <h1 class="text-xl font-extrabold text-brand-900">${isMr() ? 'म्युच्युअल मॅच इनबॉक्स (Inbox)' : 'Mutual Match Inbox'}</h1>
-              <p class="text-xs text-gray-600 max-w-md mx-auto">${isMr() ? 'फक्त ज्या सदस्यांसोबत परस्पर पसंती (Mutual Match) झाली आहे, त्यांनाच खाजगी इनबॉक्स संदेश पाठवता येतात.' : 'You can send private inbox messages once interest is mutual.'}</p>
+              <h1 class="text-xl font-extrabold text-brand-900">${isMr() ? 'खाजगी इनबॉक्स (Inbox)' : 'Private Inbox'}</h1>
+              <p class="text-xs text-gray-600 max-w-md mx-auto">${isMr() ? 'कोणत्याही प्रोफाइलला Mutual Match नसतानाही तुम्ही ३ प्राथमिक संदेश पाठवू शकता. Mutual Match झाल्यावर अमर्यादित संवाद सुरू होईल.' : 'You can send up to 3 starter messages to any profile even before a mutual match.'}</p>
               <button onclick="App.navigate('matches')" class="px-5 py-2.5 rounded-xl bg-brand-800 text-white text-xs font-bold">${isMr() ? 'जुळण्या पहा' : 'Explore Matches'}</button>
             </div>
           `;
         }
-        if (!State.chatWithId || !mutuals.some(u => u.id === State.chatWithId)) {
-          State.chatWithId = mutuals[0].id;
+        if (!State.chatWithId || !threads.some(u => u.id === State.chatWithId)) {
+          State.chatWithId = threads[0].id;
         }
-        const partner = mutuals.find(u => u.id === State.chatWithId);
+        const partner = threads.find(u => u.id === State.chatWithId);
+        const isPartnerMutual = mutualIds.has(partner.id);
+        const nonMutualSent = isPartnerMutual ? 0 : this._getNonMutualSentCount(me.id, partner.id);
+        const nonMutualLeft = Math.max(0, 3 - nonMutualSent);
         DBService.markThreadRead(me.id, partner.id);
         const msgs = DBService.getChats().filter(m =>
           (m.fromId === me.id && m.toId === partner.id) ||
@@ -13164,8 +13187,8 @@ Object.assign(App, {
           <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h1 class="text-2xl font-extrabold text-brand-900">💬 ${isMr() ? 'इनबॉक्स संदेश (Mutual Matches)' : 'Inbox Messages (Mutual Matches)'}</h1>
-                <p class="text-xs text-gray-600">${isMr() ? 'फक्त परस्पर संमती झालेल्या सदस्यांशी सुरक्षित संवाद.' : 'Private inbox strictly for mutual matches.'}</p>
+                <h1 class="text-2xl font-extrabold text-brand-900">💬 ${isMr() ? 'इनबॉक्स संदेश (Inbox)' : 'Inbox Messages'}</h1>
+                <p class="text-xs text-gray-600">${isMr() ? 'Mutual Match नसल्यास जास्तीत जास्त ३ संदेश • Mutual Match झाल्यावर अमर्यादित संवाद.' : 'Up to 3 starter messages for non-mutual profiles • Unlimited after mutual match.'}</p>
               </div>
               <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
                 <i class="fa-solid fa-lock mr-1"></i>${mutuals.length} ${isMr() ? 'Mutual Matches' : 'Mutual Matches'}
@@ -13173,11 +13196,11 @@ Object.assign(App, {
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-              <!-- Mutual Matches Thread List -->
+              <!-- Threads List -->
               <aside class="lg:col-span-4 bg-white rounded-2xl border border-saffron-500/25 shadow-sm overflow-hidden">
-                <div class="px-4 py-3 bg-cream border-b border-saffron-500/20 font-bold text-xs text-brand-900">${isMr() ? 'म्युच्युअल मॅचेस यादी' : 'Mutual Match Threads'}</div>
+                <div class="px-4 py-3 bg-cream border-b border-saffron-500/20 font-bold text-xs text-brand-900">${isMr() ? 'संवाद यादी' : 'Chat Threads'}</div>
                 <div class="divide-y divide-gray-100">
-                  ${mutuals.map(u => {
+                  ${threads.map(u => {
                     const active = u.id === partner.id;
                     const last = DBService.getChats().filter(m => (m.fromId === me.id && m.toId === u.id) || (m.fromId === u.id && m.toId === me.id)).slice(-1)[0];
                     const unread = DBService.getChats().filter(m => m.fromId === u.id && m.toId === me.id && m.status !== 'read').length;
@@ -13279,6 +13302,13 @@ Object.assign(App, {
                     </div>`;
                 })()}
 
+                ${!isPartnerMutual ? `
+                  <div class="px-3.5 py-2 text-[11px] font-semibold flex items-center justify-between gap-2 ${nonMutualLeft > 0 ? 'bg-amber-50 text-amber-900 border-t border-amber-200' : 'bg-rose-50 text-rose-800 border-t border-rose-200'}">
+                    <span><i class="fa-solid ${nonMutualLeft > 0 ? 'fa-circle-info' : 'fa-lock'} mr-1"></i>${nonMutualLeft > 0
+                      ? (isMr() ? `Mutual Match नाही — तुम्ही ${nonMutualSent}/3 खाजगी संदेश पाठवले (${nonMutualLeft} बाकी).` : `Not a mutual match — ${nonMutualSent}/3 starter messages sent (${nonMutualLeft} left).`)
+                      : (isMr() ? '३/३ संदेश पूर्ण झाले! पुढे चॅट करण्यासाठी Mutual Match आवश्यक आहे.' : '3/3 starter messages used! Mutual match needed to continue.')}</span>
+                  </div>
+                ` : ''}
                 <form onsubmit="App.sendChat(event)" autocomplete="off" class="p-3 bg-white border-t border-gray-100 flex gap-2">
                   <input id="chat-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="${isMr() ? `${partner.name.split(' ')[0]} यांना संदेश लिहा...` : `Message ${partner.nameEn.split(' ')[0]}...`}" class="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
                   <button type="button" onclick="startVoiceInput('chat-input')" class="px-3 rounded-xl bg-saffron-100 border border-saffron-400 text-amber-900" title="${t('voiceTyping')}"><i class="fa-solid fa-microphone"></i></button>
@@ -13295,10 +13325,19 @@ Object.assign(App, {
         const txt = (el?.value || '').trim();
         if (!txt) return;
         const mutuals = this._getMutualMatches(State.currentUserId);
-        const toId = State.chatWithId && mutuals.some(u => u.id === State.chatWithId) ? State.chatWithId : mutuals[0]?.id;
+        const threads = this._getChatPartners(State.currentUserId);
+        const toId = State.chatWithId && threads.some(u => u.id === State.chatWithId) ? State.chatWithId : threads[0]?.id;
         if (!toId) {
-          toast(isMr() ? 'इनबॉक्ससाठी Mutual Match आवश्यक आहे.' : 'Mutual match required to send messages.', 'warn');
+          toast(isMr() ? 'संदेश पाठवण्यासाठी सदस्य निवडा.' : 'Please select a member to message.', 'warn');
           return;
+        }
+        const isMutualTarget = mutuals.some(u => u.id === toId);
+        if (!isMutualTarget) {
+          const alreadySent = this._getNonMutualSentCount(State.currentUserId, toId);
+          if (alreadySent >= 3) {
+            toast(isMr() ? 'म्युच्युअल मॅच नसल्याने जास्तीत जास्त ३ खाजगी संदेश पाठवता येतात!' : 'Non-mutual profiles can receive up to 3 starter messages.', 'warn');
+            return;
+          }
         }
         const meSender = DBService.getUser(State.currentUserId);
         const todayIso = new Date().toISOString().slice(0, 10);
