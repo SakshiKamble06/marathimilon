@@ -2679,6 +2679,19 @@
       }
       return true;
     }
+    function getProfileId(u) {
+      if (!u) return '';
+      if (u.memberCode && String(u.memberCode).trim()) return String(u.memberCode).trim().toUpperCase();
+      if (u.profileId && String(u.profileId).trim()) return String(u.profileId).trim().toUpperCase();
+      const seed = String(u.id || u.supabaseUserId || '');
+      let h = 2166136261;
+      for (let i = 0; i < seed.length; i++) {
+        h ^= seed.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      const num = 10000 + (Math.abs(h) % 90000);
+      return `MM-${num}`;
+    }
     function profilePhotoHtml(u, heightCls = 'h-56', opts = {}) {
       const url = getUserPhoto(u);
       const blur = !!opts.blur;
@@ -12441,6 +12454,7 @@ Object.assign(App, {
           if (!this._isCrossGender(u, me)) return false;
           if (q) {
             const hay = [
+              getProfileId(u), u.memberCode, u.profileId, u.id,
               u.name, u.nameEn, u.city, u.cityEn, u.district,
               u.education, u.occupation, u.community, u.subCaste,
               u.religion, u.rashi, u.nakshatra, u.gotra, u.bioMr, u.bioEn
@@ -12566,7 +12580,7 @@ Object.assign(App, {
               <div class="relative flex-1">
                 <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-gray-400 text-sm"></i>
                 <input id="match-search" value="${esc(State.searchQuery || '')}" oninput="State.searchQuery=this.value; App.renderMatchesOnly();"
-                  placeholder="${isMr() ? 'नाव, शहर, शिक्षण, जात, रास, व्यवसाय शोधा...' : 'Search name, city, education, caste, rashi, job...'}"
+                  placeholder="${isMr() ? 'प्रोफाइल ID, नाव, शहर, शिक्षण, जात, रास, व्यवसाय शोधा...' : 'Search Profile ID, name, city, education, caste...'}"
                   class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600" />
               </div>
               <button type="button" onclick="startVoiceInput('match-search', v => { State.searchQuery=v; App.render(); })"
@@ -12754,6 +12768,7 @@ Object.assign(App, {
                   ${u.kycStatus === 'approved' ? `<span class="px-2 py-0.5 rounded-full bg-saffron-500 text-brand-950 text-[10px] font-bold"><i class="fa-solid fa-check mr-0.5"></i>KYC</span>` : ''}
                 </div>
                 <div class="absolute bottom-2.5 left-3 right-3 text-white">
+                  <div class="inline-flex items-center gap-1 px-1.5 py-0.5 mb-0.5 rounded bg-black/55 border border-white/20 text-[9px] font-mono font-bold text-saffron-300">ID: ${esc(getProfileId(u))}</div>
                   <h3 class="font-extrabold text-base leading-tight truncate">${esc(isMr() ? u.name : u.nameEn)}, ${u.age}</h3>
                   <div class="text-[11px] text-rose-100 truncate">${esc(formatDistrictTaluka(u))}${u.education ? ' • ' + esc(u.education) : ''}</div>
                 </div>
@@ -13167,6 +13182,9 @@ Object.assign(App, {
                     <h2 class="text-xl font-extrabold text-brand-900">${esc(isMr() ? u.name : u.nameEn)}</h2>
                     <p class="text-xs text-gray-600">${u.age} yrs • ${esc(u.height)}${formatDistrictTaluka(u) ? ' • ' + esc(formatDistrictTaluka(u)) : ''}</p>
                     <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                      <button type="button" onclick="navigator.clipboard?.writeText('${esc(getProfileId(u))}'); toast('${isMr() ? 'प्रोफाइल ID कॉपी झाला!' : 'Profile ID copied!'}','success');" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-brand-900 text-saffron-300 border border-saffron-400/40 hover:bg-brand-800" title="${isMr() ? 'ID कॉपी करा' : 'Copy Profile ID'}">
+                        ID: ${esc(getProfileId(u))} <i class="fa-solid fa-copy text-[9px]"></i>
+                      </button>
                       <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${u.kycStatus === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
                         <i class="fa-solid fa-shield-check"></i> KYC ${(u.kycStatus || 'pending').toUpperCase()}
                       </span>
