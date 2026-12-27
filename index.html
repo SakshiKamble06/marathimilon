@@ -10140,17 +10140,6 @@ Object.assign(App, {
               ).join('')}
             </div>
 
-            <!-- Quick Marathi Icebreaker Chips -->
-            <div class="px-4 pb-1.5 flex gap-1.5 overflow-x-auto hide-scrollbar">
-              ${(isMr()
-                ? ['नमस्कार सर्वांना 🙏', 'छान चर्चा सुरू आहे!', 'तुमच्याबद्दल सांगा 😊', 'शुभेच्छा!']
-                : ['Namaskar everyone 🙏', 'Great discussion!', 'Tell us about yourself 😊', 'Best wishes!']
-              ).map(chip => `
-                <button type="button" onclick="App.sendPublicRoomMsg('${r.id}','${esc(chip)}',${canSpeak})"
-                  class="shrink-0 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] text-rose-100 font-semibold transition">${esc(chip)}</button>
-              `).join('')}
-            </div>
-
             ${!canSpeak ? `
               <div class="mx-4 mb-2 px-3 py-2 rounded-xl bg-saffron-500/20 border border-saffron-400/40 flex items-center justify-between gap-2 text-[11px]">
                 <span class="text-saffron-200"><i class="fa-solid fa-microphone-slash mr-1"></i>${isMr() ? 'Listen-Only मोड • बोलण्यासाठी Silver+ प्लॅन घ्या' : 'Listen-Only • Upgrade to Silver+ to speak'}</span>
