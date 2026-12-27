@@ -10323,27 +10323,6 @@ Object.assign(App, {
               `).join('')}
             </div>
 
-            <!-- 1-Tap Animated Icebreaker Reactions Strip -->
-            <div class="px-3 sm:px-4 pt-2 pb-1 bg-black/30 border-t border-white/10 flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
-              ${[
-                ['🙏', isMr() ? 'नमस्कार' : 'Namaskar'],
-                ['😊', isMr() ? 'हसू' : 'Smile'],
-                ['👏', isMr() ? 'टाळ्या' : 'Clap'],
-                ['❤️', isMr() ? 'आवडले' : 'Love'],
-                ['😂', isMr() ? 'मस्त' : 'Haha'],
-                ['🎉', isMr() ? 'अभिनंदन' : 'Cheers'],
-                ['🌹', isMr() ? 'गुलाब' : 'Rose'],
-                ['☕', isMr() ? 'चहा' : 'Chai']
-              ].map(([em, lbl]) => `
-                <button type="button" onclick="App.sendQuickVoiceReaction('${r.id}','${em}')"
-                  class="reaction-pill-btn shrink-0 px-2.5 py-1 rounded-full bg-white/12 hover:bg-saffron-500/30 border border-white/15 text-white flex items-center gap-1 shadow-xs"
-                  title="${lbl}">
-                  <span class="text-sm leading-none">${em}</span>
-                  <span class="text-[10px] font-semibold whitespace-nowrap">${lbl}</span>
-                </button>
-              `).join('')}
-            </div>
-
             <!-- Bottom Floating Yo Toolbar -->
             <div class="px-3 sm:px-4 py-2.5 sm:py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-black/35 border-t border-white/10 flex items-center gap-1.5 sm:gap-2">
               <form onsubmit="event.preventDefault(); App.sendPublicRoomMsg('${r.id}', this.msg.value, ${canSpeak}); this.reset();" autocomplete="off" class="flex-1 flex gap-1.5">
