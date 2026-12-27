@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8f1d3d"/>
+      <stop offset="55%" stop-color="#6e1026"/>
+      <stop offset="100%" stop-color="#3b0a22"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="50%" stop-color="#f5c451"/>
+      <stop offset="100%" stop-color="#d99a1e"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="url(#gold)" stroke-width="10" opacity="0.35"/>
+  <path d="M256 376s-116-71.4-116-154c0-42.6 33.4-76 74-76 23.8 0 42 12.2 42 12.2s18.2-12.2 42-12.2c40.6 0 74 33.4 74 76 0 82.6-116 154-116 154z" fill="url(#gold)"/>
+  <text x="256" y="256" text-anchor="middle" dominant-baseline="central" font-family="Noto Sans Devanagari, sans-serif" font-weight="800" font-size="112" fill="#4a0918">म</text>
+</svg>

@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#6e1026" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="मराठी मिलन" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <title>मराठी मिलन | Marathi Milan — विश्वसनीय मराठी विवाह मंच</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18985,6 +18992,32 @@ Object.assign(App, {
 
   <script>
     window.addEventListener('DOMContentLoaded', () => App.init());
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+    window._mmDeferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      window._mmDeferredInstallPrompt = e;
+      if (document.getElementById('mm-pwa-install-bar')) return;
+      const bar = document.createElement('div');
+      bar.id = 'mm-pwa-install-bar';
+      bar.className = 'fixed bottom-16 sm:bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:max-w-xs z-50 bg-brand-900 text-white rounded-2xl shadow-2xl border border-saffron-400/50 p-3 flex items-center justify-between gap-2.5';
+      bar.innerHTML = '<div class="flex items-center gap-2.5 min-w-0"><img src="./icon.svg" alt="" class="w-9 h-9 rounded-xl shrink-0" /><div class="min-w-0"><div class="text-xs font-extrabold truncate">मराठी मिलन अ‍ॅप</div><div class="text-[10px] text-rose-100">मोबाइलवर इन्स्टॉल करा</div></div></div><div class="flex items-center gap-1.5 shrink-0"><button id="mm-pwa-install-btn" type="button" class="px-3 py-1.5 rounded-xl bg-saffron-500 text-brand-950 font-extrabold text-[11px]">Install</button><button id="mm-pwa-dismiss-btn" type="button" class="w-7 h-7 rounded-full bg-white/15 text-white text-xs"><i class="fa-solid fa-xmark"></i></button></div>';
+      document.body.appendChild(bar);
+      document.getElementById('mm-pwa-install-btn').onclick = async () => {
+        if (!window._mmDeferredInstallPrompt) return;
+        window._mmDeferredInstallPrompt.prompt();
+        await window._mmDeferredInstallPrompt.userChoice.catch(() => {});
+        window._mmDeferredInstallPrompt = null;
+        bar.remove();
+      };
+      document.getElementById('mm-pwa-dismiss-btn').onclick = () => bar.remove();
+    });
   </script>
 </body>
 </html>

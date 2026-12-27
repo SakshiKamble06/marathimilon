@@ -1,0 +1,26 @@
+{
+  "name": "मराठी मिलन — Marathi Milan",
+  "short_name": "मराठी मिलन",
+  "description": "महाराष्ट्राचा विश्वसनीय मराठी विवाह मंच — सुरक्षित प्रोफाइल्स, व्हॉइस रूम्स व चॅट.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#fdf7ee",
+  "theme_color": "#6e1026",
+  "lang": "mr",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
