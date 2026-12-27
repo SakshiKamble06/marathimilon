@@ -4437,6 +4437,9 @@
             }
           });
           DBService.save();
+          if (added > 0 && State.view === 'voice') {
+            this.render();
+          }
           return added;
         } catch (err) {
           console.warn('syncPublicVoiceRoomsFromSupabase skipped:', err?.message || err);
@@ -8656,15 +8659,21 @@ Object.assign(App, {
         const canSpeak = plan.features.voiceRooms === 'speak';
         const canCreatePrivate = ['silver', 'gold', 'platinum'].includes(me?.planId || 'free');
         const rooms = DBService.getVoiceRooms();
+        if (!rooms.length && !State._voiceRoomsSyncRequested && typeof this.syncPublicVoiceRoomsFromSupabase === 'function') {
+          State._voiceRoomsSyncRequested = true;
+          this.syncPublicVoiceRoomsFromSupabase().then((added) => {
+            if (added > 0 && State.view === 'voice') this.render();
+          }).catch(() => {});
+        }
         const allPrivateRooms = DBService.getPrivateRooms();
-        const myPrivateRooms = allPrivateRooms.filter(pr =>
+        const myPrivateRooms = me ? allPrivateRooms.filter(pr =>
           pr.hostId === me.id ||
           pr.invitedId === me.id ||
           (Array.isArray(pr.invitedIds) && pr.invitedIds.includes(me.id))
-        );
-        const mutualUsers = DBService.getUsers().filter(u =>
+        ) : [];
+        const mutualUsers = me ? DBService.getUsers().filter(u =>
           u.id !== me.id && (u.likedIds || []).includes(me.id) && (me.likedIds || []).includes(u.id)
-        );
+        ) : [];
         State.raisedHands = State.raisedHands || {};
         return `
           <div class="space-y-4">
@@ -8780,6 +8789,7 @@ Object.assign(App, {
             </section>
 
             <h2 class="font-bold text-sm text-brand-900 pt-1">${isMr() ? 'सार्वजनिक समुदाय व्हॉइस रूम्स' : 'Public Community Voice Rooms'}</h2>
+            ${rooms.length ? `
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               ${rooms.map(r => {
                 const handUp = !!(State.raisedHands && State.raisedHands[r.id]);
@@ -8819,6 +8829,14 @@ Object.assign(App, {
                 </div>`;
               }).join('')}
             </div>
+            ` : `
+              <div class="bg-white rounded-2xl border border-saffron-500/25 p-6 text-center space-y-2 shadow-sm">
+                <div class="text-sm font-bold text-brand-900">${isMr() ? 'सध्या सार्वजनिक व्हॉइस रूम्स लोड होत आहेत किंवा उपलब्ध नाहीत.' : 'No public voice rooms loaded yet.'}</div>
+                <button type="button" onclick="State._voiceRoomsSyncRequested=false; App.syncPublicVoiceRoomsFromSupabase().then(() => App.render());" class="px-4 py-2 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold">
+                  <i class="fa-solid fa-rotate mr-1"></i>${isMr() ? 'रूम्स रिफ्रेश करा' : 'Refresh Rooms'}
+                </button>
+              </div>
+            `}
             <p class="text-xs text-gray-500 bg-white border border-saffron-500/20 rounded-xl p-3">
               <i class="fa-solid fa-shield-halved text-brand-700 mr-1"></i>
               ${isMr() ? 'मायक्रोफोन केवळ तुमच्या स्पष्ट परवानगीनंतरच वापरला जातो. ' : 'Microphone is only accessed with your explicit permission. '}
