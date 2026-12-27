@@ -67,6 +67,21 @@
     .gold-glow {
       box-shadow: 0 12px 30px -10px rgba(217, 154, 30, 0.38), 0 0 0 2px #d99a1e;
     }
+    @keyframes platinumShimmer {
+      0% { background-position: -200% center; }
+      100% { background-position: 200% center; }
+    }
+    .platinum-badge-premium {
+      position: relative;
+      background: linear-gradient(110deg, #1b0a1f 0%, #4c1d4b 32%, #7e22ce 48%, #f5c451 54%, #4c1d4b 64%, #1b0a1f 100%);
+      background-size: 260% 100%;
+      color: #fde68a;
+      border: 1px solid rgba(245, 196, 81, 0.85);
+      box-shadow: 0 0 10px rgba(245, 196, 81, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+      letter-spacing: 0.06em;
+      animation: platinumShimmer 3.2s linear infinite;
+    }
     @keyframes pulseLive {
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.45; transform: scale(1.25); }
@@ -13028,7 +13043,7 @@ Object.assign(App, {
                     ${(() => {
                       const pid = String(u.planId || 'free').toLowerCase();
                       const planCls = pid === 'platinum'
-                        ? 'bg-gradient-to-r from-brand-900 to-purple-900 text-saffron-300 border border-saffron-400/60'
+                        ? 'platinum-badge-premium'
                         : pid === 'gold'
                           ? 'bg-amber-400 text-amber-950 border border-amber-500'
                           : pid === 'silver'
