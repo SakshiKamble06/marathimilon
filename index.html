@@ -9994,9 +9994,7 @@ Object.assign(App, {
           return { no, role: defaultRole, name: '', photo: '', speaking: false, muted: false, isMe: false, open: true };
         };
         const seats = [
-          r.hostPresent !== false
-            ? { no: 1, role: 'HOST', name: (isMr() ? r.hostMr : r.hostEn).split(' ')[0], photo: getUserPhoto(users[3]), speaking: true, badgeCls: 'bg-saffron-500 text-brand-950', open: false }
-            : seatFor(1, 'HOST'),
+          seatFor(1, 'HOST'),
           r.coHost && r.coHostPresent !== false
             ? { no: 2, role: 'CO-HOST', name: (r.coHost || '').split(' ')[0], photo: getUserPhoto(users[4]), speaking: false, badgeCls: 'bg-emerald-500 text-white', open: false }
             : seatFor(2, 'CO-HOST'),
