@@ -9995,9 +9995,7 @@ Object.assign(App, {
         };
         const seats = [
           seatFor(1, 'HOST'),
-          r.coHost && r.coHostPresent !== false
-            ? { no: 2, role: 'CO-HOST', name: (r.coHost || '').split(' ')[0], photo: getUserPhoto(users[4]), speaking: false, badgeCls: 'bg-emerald-500 text-white', open: false }
-            : seatFor(2, 'CO-HOST'),
+          seatFor(2, 'CO-HOST'),
           seatFor(3),
           seatFor(4),
           seatFor(5),
@@ -10990,9 +10988,23 @@ Object.assign(App, {
         const occ = seats[String(seatNo)];
         if (!occ) return;
         const nm = occ.name || 'Member';
-        DBService.updateVoiceRoom(roomId, { coHost: nm });
+        seats[String(seatNo)] = { ...occ, role: 'CO-HOST', badgeCls: 'bg-emerald-500 text-white' };
+        DBService.updateVoiceRoom(roomId, { coHost: nm, coHostId: occ.userId || '', activeSeats: seats });
         this._broadcastPublicRoomSync(roomId);
         toast(isMr() ? `${nm} यांना Co-Host / Moderator अधिकार दिले!` : `Promoted ${nm} to Co-Host / Moderator!`, 'success');
+        this.openPublicVoiceRoom(roomId, true);
+      },
+      demoteRoomCoHost(roomId, seatNo) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) return;
+        const seats = { ...(r.activeSeats || {}) };
+        const occ = seats[String(seatNo)];
+        if (occ) {
+          seats[String(seatNo)] = { ...occ, role: String(seatNo), badgeCls: '' };
+        }
+        DBService.updateVoiceRoom(roomId, { coHost: '', coHostId: '', activeSeats: seats });
+        this._broadcastPublicRoomSync(roomId);
+        toast(isMr() ? 'Co-Host अधिकार काढून घेतले.' : 'Co-Host rights removed.', 'info');
         this.openPublicVoiceRoom(roomId, true);
       },
       openSeatModerationModal(roomId, seatNo) {
@@ -11019,7 +11031,9 @@ Object.assign(App, {
               ` : `
                 <button type="button" onclick="App.forceMuteSeatUser('${r.id}', ${num})" class="w-full py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950"><i class="fa-solid ${occ.muted ? 'fa-microphone' : 'fa-microphone-slash'} mr-1.5"></i>${occ.muted ? (isMr() ? 'माईक अनम्युट करा' : 'Unmute Mic') : (isMr() ? 'Force Mute (माईक बंद करा)' : 'Force Mute Mic')}</button>
                 <button type="button" onclick="App.takeDownSeatUser('${r.id}', ${num})" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900"><i class="fa-solid fa-arrow-down mr-1.5"></i>${isMr() ? 'ऑडियन्समध्ये पाठवा (Take Down)' : 'Take Down to Audience'}</button>
-                <button type="button" onclick="App.promoteRoomCoHost('${r.id}', ${num})" class="w-full py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white"><i class="fa-solid fa-user-shield text-saffron-400 mr-1.5"></i>${isMr() ? 'Co-Host / Moderator नेमा' : 'Make Co-Host / Moderator'}</button>
+                ${occ.role === 'CO-HOST'
+                  ? `<button type="button" onclick="App.demoteRoomCoHost('${r.id}', ${num})" class="w-full py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900"><i class="fa-solid fa-user-minus mr-1.5"></i>${isMr() ? 'Co-Host अधिकार काढा' : 'Remove Co-Host'}</button>`
+                  : `<button type="button" onclick="App.promoteRoomCoHost('${r.id}', ${num})" class="w-full py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white"><i class="fa-solid fa-user-shield text-saffron-400 mr-1.5"></i>${isMr() ? 'Co-Host / Moderator नेमा' : 'Make Co-Host / Moderator'}</button>`}
                 <div class="grid grid-cols-2 gap-2">
                   <button type="button" onclick="App.kickRoomUser('${r.id}', ${num})" class="py-2.5 rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-900"><i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'Kick (बाहेर काढा)' : 'Kick'}</button>
                   <button type="button" onclick="App.banRoomUser('${r.id}', ${num})" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white"><i class="fa-solid fa-ban mr-1"></i>${isMr() ? 'Ban (कायम ब्लॉक)' : 'Ban'}</button>
