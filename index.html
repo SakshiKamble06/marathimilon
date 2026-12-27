@@ -9285,15 +9285,33 @@ Object.assign(App, {
           });
         }
         const myPrivateRooms = me ? allPrivateRooms.filter(pr => {
-          if (myIds.includes(pr.hostId) || myIds.includes(pr.invitedId)) return true;
-          if (Array.isArray(pr.invitedIds) && pr.invitedIds.some(id => myIds.includes(id))) return true;
-          if (invitedNotifRoomIds.has(pr.id)) return true;
-          return false;
+          if (myIds.includes(pr.hostId)) return true;
+          const isInvited =
+            myIds.includes(pr.invitedId) ||
+            (Array.isArray(pr.invitedIds) && pr.invitedIds.some(id => myIds.includes(id))) ||
+            invitedNotifRoomIds.has(pr.id);
+          if (!isInvited) return false;
+          const statusMap = pr.inviteStatus || {};
+          const myStatus = myIds.map(id => statusMap[id]).find(Boolean) || (pr.partnerJoined ? 'accepted' : 'pending');
+          if (myStatus === 'expired') return false;
+          if (myStatus !== 'accepted') {
+            const expMap = pr.inviteExpiresAt || {};
+            let expTs = Number(myIds.map(id => expMap[id]).find(Boolean) || 0);
+            if (!expTs && invitedNotifMeta[pr.id]?.createdAt) {
+              const createdMs = new Date(invitedNotifMeta[pr.id].createdAt).getTime();
+              if (createdMs > 0) expTs = createdMs + 180000;
+            }
+            if (expTs > 0 && Date.now() >= expTs) return false;
+          }
+          return true;
         }) : [];
-        // Ensure any invite notification whose room isn't cached locally still appears in the Voice Rooms tab
+        // Ensure any active (unexpired) invite notification whose room isn't cached locally still appears in the Voice Rooms tab
         invitedNotifRoomIds.forEach(rid => {
           if (!myPrivateRooms.some(pr => pr.id === rid)) {
             const n = invitedNotifMeta[rid];
+            const createdMs = n?.createdAt ? new Date(n.createdAt).getTime() : Date.now();
+            const expTs = (createdMs > 0 ? createdMs : Date.now()) + 180000;
+            if (Date.now() >= expTs) return;
             myPrivateRooms.push({
               id: rid,
               roomCode: String(rid).slice(-5).toUpperCase(),
@@ -9302,6 +9320,7 @@ Object.assign(App, {
               invitedId: me.id,
               invitedIds: [me.id],
               inviteStatus: { [me.id]: 'pending' },
+              inviteExpiresAt: { [me.id]: expTs },
               _fromNotifOnly: true
             });
           }
@@ -9378,18 +9397,26 @@ Object.assign(App, {
                       const isHost = myIds.includes(pr.hostId);
                       const invitedList = Array.isArray(pr.invitedIds) ? pr.invitedIds : (pr.invitedId ? [pr.invitedId] : []);
                       const statusMap = pr.inviteStatus || {};
-                      const myStatus = statusMap[me.id] || (pr.partnerJoined ? 'accepted' : 'pending');
+                      const myStatus = myIds.map(id => statusMap[id]).find(Boolean) || (pr.partnerJoined ? 'accepted' : 'pending');
+                      const expMap = pr.inviteExpiresAt || {};
+                      let expTs = Number(myIds.map(id => expMap[id]).find(Boolean) || 0);
+                      if (!expTs && !isHost && invitedNotifMeta[pr.id]?.createdAt) {
+                        const createdMs = new Date(invitedNotifMeta[pr.id].createdAt).getTime();
+                        if (createdMs > 0) expTs = createdMs + 180000;
+                      }
+                      const leftSec = expTs > 0 ? Math.max(0, Math.ceil((expTs - Date.now()) / 1000)) : 0;
                       const partner = DBService.getUser(isHost ? (invitedList[0] || pr.invitedId) : pr.hostId);
                       const shortId = pr.roomCode || pr.id.slice(-5).toUpperCase();
                       const cardClick = !isHost && myStatus !== 'accepted'
                         ? `App.openPrivateRoomEntryGate('${pr.id}')`
                         : `App.openPrivateRoom('${pr.id}')`;
                       return `
-                        <div onclick="${cardClick}" class="cursor-pointer hover:bg-white/15 transition bg-white/10 border ${isHost ? 'border-emerald-400/40' : 'border-saffron-400/50'} rounded-2xl p-3 space-y-2">
+                        <div data-invited-room-card="${pr.id}" onclick="${cardClick}" class="cursor-pointer hover:bg-white/15 transition bg-white/10 border ${isHost ? 'border-emerald-400/40' : 'border-saffron-400/50'} rounded-2xl p-3 space-y-2">
                           <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
                               <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold ${isHost ? 'bg-emerald-500/30 text-emerald-200' : 'bg-saffron-500 text-brand-950'}">${isHost ? (isMr() ? '👑 माझी रूम (Owner)' : '👑 Owner Room') : (isMr() ? '📩 निमंत्रित रूम' : '📩 Invited Room')}</span>
+                                ${!isHost && myStatus !== 'accepted' && expTs > 0 ? `<span data-invite-countdown="${pr.id}" data-exp-ts="${expTs}" class="px-1.5 py-0.5 rounded bg-rose-600/80 text-white text-[9px] font-mono font-bold">⏱️ ${leftSec}s</span>` : ''}
                                 <span class="font-bold text-xs truncate">${esc(pr.title)}</span>
                                 <span class="px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 text-[9px] font-bold"><i class="fa-solid fa-crown mr-0.5 text-saffron-300"></i>${esc(String(((() => { const o = DBService.getUser(pr.hostId); return o ? (isMr() ? o.name : o.nameEn) : ''; })()) || '').trim().split(/\s+/)[0] || (isMr() ? 'होस्ट' : 'Owner'))}</span>
                               </div>
@@ -9426,6 +9453,7 @@ Object.assign(App, {
                 </div>
               ` : ''}
             </section>
+            ${(() => { setTimeout(() => { if (typeof App._startInviteCountdownTimer === 'function') App._startInviteCountdownTimer(); }, 60); return ''; })()}
 
             <h2 class="font-bold text-sm text-brand-900 pt-1">${isMr() ? 'सार्वजनिक समुदाय व्हॉइस रूम्स' : 'Public Community Voice Rooms'}</h2>
             ${rooms.length ? `
@@ -9628,6 +9656,34 @@ Object.assign(App, {
           </div>
         `);
       },
+      _startInviteCountdownTimer() {
+        if (this._inviteCountdownTimer) return;
+        this._inviteCountdownTimer = setInterval(() => {
+          const els = document.querySelectorAll('[data-invite-countdown]');
+          if (!els.length) {
+            clearInterval(this._inviteCountdownTimer);
+            this._inviteCountdownTimer = null;
+            return;
+          }
+          let expiredAny = false;
+          const now = Date.now();
+          els.forEach(el => {
+            const expTs = Number(el.getAttribute('data-exp-ts') || 0);
+            if (!expTs) return;
+            const left = Math.max(0, Math.ceil((expTs - now) / 1000));
+            if (left <= 0) {
+              expiredAny = true;
+              const card = el.closest('[data-invited-room-card]');
+              if (card) card.remove();
+            } else {
+              el.textContent = `⏱️ ${left}s`;
+            }
+          });
+          if (expiredAny && State.view === 'voice') {
+            this.render();
+          }
+        }, 1000);
+      },
       initInviteRealtimeListener() {
         if (this._inviteChannel) return;
         try {
@@ -9652,10 +9708,13 @@ Object.assign(App, {
                 if (!invitedIds.includes(me.id)) invitedIds.push(me.id);
                 const inviteStatus = { ...(room.inviteStatus || {}) };
                 if (!inviteStatus[me.id]) inviteStatus[me.id] = 'pending';
+                const inviteExpiresAt = { ...(room.inviteExpiresAt || {}) };
+                if (!inviteExpiresAt[me.id]) inviteExpiresAt[me.id] = Date.now() + 180000;
                 const normalizedRoom = {
                   ...room,
                   invitedIds,
-                  inviteStatus
+                  inviteStatus,
+                  inviteExpiresAt
                 };
                 const list = DBService.getPrivateRooms();
                 const idx = list.findIndex(x => x.id === normalizedRoom.id);
