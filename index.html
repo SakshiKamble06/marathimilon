@@ -9198,12 +9198,15 @@ Object.assign(App, {
             DBService.updatePrivateRoom(roomId, { messages: [] });
           }
         }
-        const tempMsgs = Array.isArray(State.tempPrivateRoomMsgs[roomId]) ? State.tempPrivateRoomMsgs[roomId] : [];
+        const now = Date.now();
+        const tempMsgs = (Array.isArray(State.tempPrivateRoomMsgs[roomId]) ? State.tempPrivateRoomMsgs[roomId] : [])
+          .filter(m => !m.expiresAt || m.expiresAt > now);
+        State.tempPrivateRoomMsgs[roomId] = tempMsgs;
         const welcomeMsg = {
           from: 'system',
           text: isMr()
-            ? 'कायमस्वरूपी खाजगी रूममध्ये स्वागत आहे! येथील चॅट तात्पुरते (Temporary) आहे — बाहेर पडल्यावर जुने संदेश दिसणार नाहीत. फोन नंबर लॉकच राहतो.'
-            : 'Welcome to your permanent private room! Chat here is temporary — old messages clear when you leave. Contacts stay locked.'
+            ? 'रूममध्ये स्वागत आहे! येथील चॅट तात्पुरते (Temporary) आहे — ३० सेकंदांत संदेश आपोआप नाहीसे होतील आणि बाहेर पडल्यावर जुने संदेश दिसणार नाहीत. फोन नंबर लॉकच राहतो.'
+            : 'Welcome to the room! Chat here is temporary — messages disappear after 30 seconds and clear when you leave. Contacts stay locked.'
         };
         const msgs = [welcomeMsg, ...tempMsgs];
         openModal(`
@@ -9349,7 +9352,7 @@ Object.assign(App, {
         const textHtml = this._formatRoomMsgHtml(m.text || '');
         const isOnlyEmoji = /^[\p{Extended_Pictographic}\uFE0F\u200D\s]{1,8}$/u.test(String(m.text || '').trim());
         return `
-          <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+          <div data-priv-msg-id="${esc(m.id || '')}" class="flex ${isMe ? 'justify-end' : 'justify-start'} transition-opacity duration-300">
             <div class="relative max-w-[82%] px-3 py-1.5 shadow-sm ${isMe ? 'bg-[#005c4b]/95 text-white rounded-2xl rounded-tr-sm border border-emerald-400/20' : 'bg-[#202c33]/95 text-white rounded-2xl rounded-tl-sm border border-white/10'}">
               ${!isMe ? `<div class="text-[10px] font-bold text-saffron-300 leading-tight mb-0.5">${esc(senderName)}</div>` : ''}
               <div class="${isOnlyEmoji ? 'text-2xl leading-snug text-center py-0.5' : 'text-[12px] leading-relaxed break-words'}">${textHtml}</div>
@@ -9580,6 +9583,23 @@ Object.assign(App, {
           if (overlay && overlay.parentNode) overlay.remove();
         }, 2500);
       },
+      _schedulePrivateMsgDisappear(roomId, msgObj, ttlMs = 30000) {
+        if (!msgObj || !msgObj.id) return;
+        const delay = Math.max(0, (msgObj.expiresAt || (Date.now() + ttlMs)) - Date.now());
+        setTimeout(() => {
+          if (State.tempPrivateRoomMsgs && Array.isArray(State.tempPrivateRoomMsgs[roomId])) {
+            State.tempPrivateRoomMsgs[roomId] = State.tempPrivateRoomMsgs[roomId].filter(x => x.id !== msgObj.id);
+          }
+          const feed = document.getElementById('priv-room-feed-' + roomId);
+          if (feed) {
+            const el = feed.querySelector(`[data-priv-msg-id="${msgObj.id}"]`);
+            if (el) {
+              el.style.opacity = '0';
+              setTimeout(() => { if (el.parentNode) el.remove(); }, 300);
+            }
+          }
+        }, delay);
+      },
       sendPrivateRoomMsg(e, roomId) {
         e.preventDefault();
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
@@ -9593,9 +9613,17 @@ Object.assign(App, {
         }
         const messages = Array.isArray(State.tempPrivateRoomMsgs[roomId]) ? [...State.tempPrivateRoomMsgs[roomId]] : [];
         const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-        const newMsg = { from: senderInfo.id, sender, text, time: timeStr };
+        const newMsg = {
+          id: 'pm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          expiresAt: Date.now() + 30000,
+          from: senderInfo.id,
+          sender,
+          text,
+          time: timeStr
+        };
         messages.push(newMsg);
         State.tempPrivateRoomMsgs[roomId] = messages.slice(-25);
+        this._schedulePrivateMsgDisappear(roomId, newMsg, 30000);
         e.target.reset();
         const feed = document.getElementById('priv-room-feed-' + roomId);
         if (feed) {
@@ -9618,9 +9646,17 @@ Object.assign(App, {
         }
         const messages = Array.isArray(State.tempPrivateRoomMsgs[roomId]) ? [...State.tempPrivateRoomMsgs[roomId]] : [];
         const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-        const newMsg = { from: senderInfo.id, sender, text: emoji, time: timeStr };
+        const newMsg = {
+          id: 'pm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          expiresAt: Date.now() + 30000,
+          from: senderInfo.id,
+          sender,
+          text: emoji,
+          time: timeStr
+        };
         messages.push(newMsg);
         State.tempPrivateRoomMsgs[roomId] = messages.slice(-25);
+        this._schedulePrivateMsgDisappear(roomId, newMsg, 30000);
         this.showPrivateSeatDpEmoji(roomId, emoji, senderInfo.id);
         const stage = document.getElementById('priv-room-stage-' + roomId);
         if (stage) {
@@ -10486,8 +10522,16 @@ Object.assign(App, {
             State.tempPrivateRoomMsgs = {};
           }
           const messages = Array.isArray(State.tempPrivateRoomMsgs[roomId]) ? [...State.tempPrivateRoomMsgs[roomId]] : [];
-          messages.push({ from: senderInfo.id, sender: senderInfo.name, text });
+          const gameMsg = {
+            id: 'pm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            expiresAt: Date.now() + 30000,
+            from: senderInfo.id,
+            sender: senderInfo.name,
+            text
+          };
+          messages.push(gameMsg);
           State.tempPrivateRoomMsgs[roomId] = messages.slice(-25);
+          this._schedulePrivateMsgDisappear(roomId, gameMsg, 30000);
           return;
         }
         this.sendPublicRoomMsg(roomId, text, true);
