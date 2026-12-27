@@ -13042,9 +13042,10 @@ Object.assign(App, {
                       if (isMutualLike) {
                         return `<button type="button" onclick="App.openInboxWith('${u.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs"><i class="fa-solid fa-comment-dots mr-1"></i>${isMr() ? 'संदेश' : 'Message'}</button>`;
                       }
+                      const lim = this._getPlanMsgLimits(meProfile?.planId || 'free');
                       const sentCnt = meProfile ? DBService.getChats().filter(m => m.fromId === meProfile.id && m.toId === u.id).length : 0;
-                      const leftCnt = Math.max(0, 3 - sentCnt);
-                      return `<button type="button" onclick="App.openInboxWith('${u.id}')" class="px-3.5 py-2 rounded-xl ${leftCnt > 0 ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-gray-500 hover:bg-gray-600'} text-white text-xs font-bold shadow-xs"><i class="fa-solid fa-comment-dots mr-1"></i>${isMr() ? `संदेश (${leftCnt}/3)` : `Message (${leftCnt}/3)`}</button>`;
+                      const leftCnt = Math.max(0, lim.nonMutualLimit - sentCnt);
+                      return `<button type="button" onclick="App.openInboxWith('${u.id}')" class="px-3.5 py-2 rounded-xl ${leftCnt > 0 ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-gray-500 hover:bg-gray-600'} text-white text-xs font-bold shadow-xs"><i class="fa-solid fa-comment-dots mr-1"></i>${isMr() ? `संदेश (${leftCnt}/${lim.nonMutualLimit})` : `Message (${leftCnt}/${lim.nonMutualLimit})`}</button>`;
                     })()}
                   </div>
                 ` : ''}
@@ -13136,6 +13137,22 @@ Object.assign(App, {
           (u.likedIds || []).includes(me.id)
         );
       },
+      _getPlanMsgLimits(planId) {
+        const defaults = {
+          free: { dailyLimit: 3, nonMutualLimit: 1, labelMr: 'मोफत (Free)', labelEn: 'Free' },
+          silver: { dailyLimit: 15, nonMutualLimit: 3, labelMr: 'सिल्व्हर (Silver)', labelEn: 'Silver' },
+          gold: { dailyLimit: 40, nonMutualLimit: 5, labelMr: 'गोल्ड (Gold)', labelEn: 'Gold' },
+          platinum: { dailyLimit: -1, nonMutualLimit: 10, labelMr: 'प्लॅटिनम (Platinum)', labelEn: 'Platinum' }
+        };
+        const p = defaults[planId] || defaults.free;
+        const dbPlan = (typeof DBService !== 'undefined' && DBService.getPlan) ? DBService.getPlan(planId) : null;
+        return {
+          dailyLimit: (dbPlan?.limits?.privateMsgsPerDay !== undefined) ? dbPlan.limits.privateMsgsPerDay : p.dailyLimit,
+          nonMutualLimit: (dbPlan?.limits?.nonMutualMsgsLimit !== undefined) ? dbPlan.limits.nonMutualMsgsLimit : p.nonMutualLimit,
+          labelMr: p.labelMr,
+          labelEn: p.labelEn
+        };
+      },
       _getNonMutualSentCount(fromId, toId) {
         return DBService.getChats().filter(m => m.fromId === fromId && m.toId === toId).length;
       },
@@ -13175,9 +13192,13 @@ Object.assign(App, {
           State.chatWithId = threads[0].id;
         }
         const partner = threads.find(u => u.id === State.chatWithId);
+        const myMsgLimits = this._getPlanMsgLimits(me?.planId || 'free');
+        const todayIso = new Date().toISOString().slice(0, 10);
+        const dailyUsed = (me && me.privateMsgDate === todayIso) ? (Number(me.privateMsgCount) || 0) : 0;
+        const dailyLeft = myMsgLimits.dailyLimit === -1 ? -1 : Math.max(0, myMsgLimits.dailyLimit - dailyUsed);
         const isPartnerMutual = mutualIds.has(partner.id);
         const nonMutualSent = isPartnerMutual ? 0 : this._getNonMutualSentCount(me.id, partner.id);
-        const nonMutualLeft = Math.max(0, 3 - nonMutualSent);
+        const nonMutualLeft = Math.max(0, myMsgLimits.nonMutualLimit - nonMutualSent);
         DBService.markThreadRead(me.id, partner.id);
         const msgs = DBService.getChats().filter(m =>
           (m.fromId === me.id && m.toId === partner.id) ||
@@ -13303,12 +13324,18 @@ Object.assign(App, {
                 })()}
 
                 ${!isPartnerMutual ? `
-                  <div class="px-3.5 py-2 text-[11px] font-semibold flex items-center justify-between gap-2 ${nonMutualLeft > 0 ? 'bg-amber-50 text-amber-900 border-t border-amber-200' : 'bg-rose-50 text-rose-800 border-t border-rose-200'}">
+                  <div class="px-3.5 py-2 text-[11px] font-semibold flex flex-wrap items-center justify-between gap-2 ${nonMutualLeft > 0 ? 'bg-amber-50 text-amber-900 border-t border-amber-200' : 'bg-rose-50 text-rose-800 border-t border-rose-200'}">
                     <span><i class="fa-solid ${nonMutualLeft > 0 ? 'fa-circle-info' : 'fa-lock'} mr-1"></i>${nonMutualLeft > 0
-                      ? (isMr() ? `Mutual Match नाही — तुम्ही ${nonMutualSent}/3 खाजगी संदेश पाठवले (${nonMutualLeft} बाकी).` : `Not a mutual match — ${nonMutualSent}/3 starter messages sent (${nonMutualLeft} left).`)
-                      : (isMr() ? '३/३ संदेश पूर्ण झाले! पुढे चॅट करण्यासाठी Mutual Match आवश्यक आहे.' : '3/3 starter messages used! Mutual match needed to continue.')}</span>
+                      ? (isMr() ? `${myMsgLimits.labelMr} • Mutual नाही: ${nonMutualSent}/${myMsgLimits.nonMutualLimit} संदेश पाठवले (${nonMutualLeft} बाकी)` : `${myMsgLimits.labelEn} • Non-mutual: ${nonMutualSent}/${myMsgLimits.nonMutualLimit} sent (${nonMutualLeft} left)`)
+                      : (isMr() ? `${myMsgLimits.nonMutualLimit}/${myMsgLimits.nonMutualLimit} मर्यादा पूर्ण! अधिक संदेशांसाठी अपग्रेड करा किंवा Mutual Match करा.` : `${myMsgLimits.nonMutualLimit}/${myMsgLimits.nonMutualLimit} starter messages used! Upgrade or get a mutual match.`)}</span>
+                    <span class="text-[10px] font-bold">${dailyLeft === -1 ? (isMr() ? 'आज: अमर्यादित' : 'Today: Unlimited') : (isMr() ? `आज बाकी: ${dailyLeft}/${myMsgLimits.dailyLimit}` : `Today left: ${dailyLeft}/${myMsgLimits.dailyLimit}`)}</span>
                   </div>
-                ` : ''}
+                ` : `
+                  <div class="px-3.5 py-1.5 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border-t border-emerald-200 flex items-center justify-between gap-2">
+                    <span><i class="fa-solid fa-crown mr-1 text-saffron-600"></i>${isMr() ? myMsgLimits.labelMr : myMsgLimits.labelEn} • Mutual Match</span>
+                    <span>${dailyLeft === -1 ? (isMr() ? 'आजचे संदेश: अमर्यादित' : 'Daily messages: Unlimited') : (isMr() ? `आज बाकी संदेश: ${dailyLeft}/${myMsgLimits.dailyLimit}` : `Daily left: ${dailyLeft}/${myMsgLimits.dailyLimit}`)}</span>
+                  </div>
+                `}
                 <form onsubmit="App.sendChat(event)" autocomplete="off" class="p-3 bg-white border-t border-gray-100 flex gap-2">
                   <input id="chat-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="${isMr() ? `${partner.name.split(' ')[0]} यांना संदेश लिहा...` : `Message ${partner.nameEn.split(' ')[0]}...`}" class="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
                   <button type="button" onclick="startVoiceInput('chat-input')" class="px-3 rounded-xl bg-saffron-100 border border-saffron-400 text-amber-900" title="${t('voiceTyping')}"><i class="fa-solid fa-microphone"></i></button>
@@ -13331,24 +13358,30 @@ Object.assign(App, {
           toast(isMr() ? 'संदेश पाठवण्यासाठी सदस्य निवडा.' : 'Please select a member to message.', 'warn');
           return;
         }
+        const meSender = DBService.getUser(State.currentUserId);
+        const msgLimits = this._getPlanMsgLimits(meSender?.planId || 'free');
         const isMutualTarget = mutuals.some(u => u.id === toId);
         if (!isMutualTarget) {
           const alreadySent = this._getNonMutualSentCount(State.currentUserId, toId);
-          if (alreadySent >= 3) {
-            toast(isMr() ? 'म्युच्युअल मॅच नसल्याने जास्तीत जास्त ३ खाजगी संदेश पाठवता येतात!' : 'Non-mutual profiles can receive up to 3 starter messages.', 'warn');
-            return;
-          }
-        }
-        const meSender = DBService.getUser(State.currentUserId);
-        const todayIso = new Date().toISOString().slice(0, 10);
-        if (meSender && (meSender.planId || 'free') === 'free') {
-          const used = meSender.freeMsgDate === todayIso ? (Number(meSender.freeMsgCount) || 0) : 0;
-          if (used >= 2) {
-            toast(isMr() ? 'आजचे २ मोफत संदेश संपले! अमर्यादित चॅटसाठी Silver/Gold अपग्रेड करा.' : 'Daily 2 free messages used! Upgrade to Silver/Gold for unlimited chat.', 'warn');
+          if (alreadySent >= msgLimits.nonMutualLimit) {
+            toast(isMr()
+              ? `${msgLimits.labelMr} प्लॅनवर म्युच्युअल नसलेल्या प्रोफाइलला जास्तीत जास्त ${msgLimits.nonMutualLimit} संदेश पाठवता येतात! अधिक संदेशांसाठी प्लॅन अपग्रेड करा.`
+              : `${msgLimits.labelEn} plan allows up to ${msgLimits.nonMutualLimit} starter message(s) to non-mutual profiles! Upgrade for more.`, 'warn');
             this.navigate('plans');
             return;
           }
-          DBService.updateUser(meSender.id, { freeMsgDate: todayIso, freeMsgCount: used + 1 });
+        }
+        const todayIso = new Date().toISOString().slice(0, 10);
+        if (meSender && msgLimits.dailyLimit !== -1) {
+          const used = meSender.privateMsgDate === todayIso ? (Number(meSender.privateMsgCount) || 0) : 0;
+          if (used >= msgLimits.dailyLimit) {
+            toast(isMr()
+              ? `आजची ${msgLimits.dailyLimit} खाजगी संदेशांची मर्यादा संपली! अधिक संदेशांसाठी प्लॅन अपग्रेड करा.`
+              : `Daily limit of ${msgLimits.dailyLimit} private messages reached! Upgrade your plan.`, 'warn');
+            this.navigate('plans');
+            return;
+          }
+          DBService.updateUser(meSender.id, { privateMsgDate: todayIso, privateMsgCount: used + 1 });
         }
         const recipient = DBService.getUser(toId);
         const isOnline = isUserOnline(recipient);
