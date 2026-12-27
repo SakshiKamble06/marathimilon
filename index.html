@@ -16639,7 +16639,8 @@ Object.assign(App, {
           { id: 'activity', icon: 'fa-clock-rotate-left', label: isMr() ? 'Activity Log' : 'Activity Log' },
           { id: 'supabase', icon: 'fa-database', label: isMr() ? 'Supabase DB' : 'Supabase DB' },
           { id: 'contact_page', icon: 'fa-address-book', label: isMr() ? 'Contact Page' : 'Contact Page', badge: inqCount },
-          { id: 'account', icon: 'fa-shield-halved', label: isMr() ? 'Account → Privacy' : 'Account → Privacy' }
+          { id: 'account', icon: 'fa-shield-halved', label: isMr() ? 'Account → Privacy' : 'Account → Privacy' },
+          { id: 'danger', icon: 'fa-triangle-exclamation', label: isMr() ? 'संवेदनशील कृती' : 'Danger Zone' }
         ];
         if (State.adminTab === 'subscriptions' && !State._adminVisited) { State.adminTab = 'overview'; State._adminVisited = true; }
 
@@ -16674,18 +16675,6 @@ Object.assign(App, {
                 class="mt-3 w-full py-2 rounded-xl border border-emerald-300 bg-emerald-50 text-xs font-bold text-emerald-800 hover:bg-emerald-100 flex items-center justify-center gap-1.5">
                 <i class="fa-solid fa-rotate"></i>${isMr() ? 'Supabase डेटा सिंक करा' : 'Sync Live Supabase Data'}
               </button>
-              <button onclick="if(confirm('Reset demo data to defaults?')){DBService.resetAll(); App.render(); toast('Demo data reset!','info');}"
-                class="mt-2 w-full py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 hidden lg:block">
-                <i class="fa-solid fa-rotate-left mr-1"></i>${isMr() ? 'डेमो डेटा रीसेट' : 'Reset Demo Data'}
-              </button>
-              <button onclick="if(confirm('${isMr() ? 'सर्व डेमो सदस्य, पेमेंट्स, चॅट्स, रूम्स व अर्ज कायमचे साफ करायचे का? (प्लॅन्स व सेटिंग्ज सुरक्षित राहतील)' : 'Clear all demo users, payments, chats, rooms & applications? (Plans & settings will be kept)'}')){DBService.clearDemoData(); App.render(); toast('${isMr() ? 'सर्व डेमो डेटा साफ केला! अ‍ॅप आता फ्रेश लाँचसाठी तयार आहे.' : 'Demo data cleared! Ready for fresh launch.'}','success');}"
-                class="mt-2 w-full py-2 rounded-xl border border-rose-200 bg-rose-50 text-xs font-bold text-rose-700 hover:bg-rose-100">
-                <i class="fa-solid fa-broom mr-1"></i>${isMr() ? 'डेमो डेटा साफ करा' : 'Clear Demo Data'}
-              </button>
-              <button onclick="App.openClearSupabaseDataModal()"
-                class="mt-2 w-full py-2 rounded-xl border border-red-300 bg-red-600 hover:bg-red-700 text-xs font-bold text-white shadow-sm">
-                <i class="fa-solid fa-database mr-1"></i>${isMr() ? 'Supabase डेटा साफ करा' : 'Clear Supabase Data'}
-              </button>
             </aside>
 
             <!-- Admin Main Content -->
@@ -16704,6 +16693,77 @@ Object.assign(App, {
               ${State.adminTab === 'supabase' ? this.viewAdminSupabase() : ''}
               ${State.adminTab === 'contact_page' ? this.viewAdminContactEditor() : ''}
               ${State.adminTab === 'account' ? this.viewAdminProfileEditor() + this.viewAdminPasswordCard() + this.viewPrivacyPage(true) : ''}
+              ${State.adminTab === 'danger' ? this.viewAdminDangerZone() : ''}
+
+              <!-- Admin Footer Menu Bar with Sensitive Actions Tab -->
+              <footer class="mt-6 pt-3 border-t border-gray-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="text-gray-500 text-[11px] font-semibold">
+                  <i class="fa-solid fa-lock mr-1 text-brand-700"></i>${isMr() ? 'अ‍ॅडमिन फूटर मेनू' : 'Admin Footer Menu'}
+                </span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="State.adminTab='activity'; App.render();" class="px-3 py-1.5 rounded-xl border border-gray-200 bg-white hover:bg-cream font-bold text-gray-700">
+                    <i class="fa-solid fa-clock-rotate-left mr-1"></i>${isMr() ? 'Activity Log' : 'Activity Log'}
+                  </button>
+                  <button type="button" onclick="State.adminTab='supabase'; App.render();" class="px-3 py-1.5 rounded-xl border border-gray-200 bg-white hover:bg-cream font-bold text-gray-700">
+                    <i class="fa-solid fa-database mr-1"></i>${isMr() ? 'Supabase DB' : 'Supabase DB'}
+                  </button>
+                  <button type="button" onclick="State.adminTab='danger'; App.render();" class="px-3 py-1.5 rounded-xl font-bold border transition ${State.adminTab === 'danger' ? 'bg-rose-700 text-white border-rose-700 shadow' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-300'}">
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i>${isMr() ? 'संवेदनशील बटणे (Sensitive)' : 'Sensitive Actions'}
+                  </button>
+                </div>
+              </footer>
+            </div>
+          </div>
+        `;
+      },
+
+      viewAdminDangerZone() {
+        return `
+          <div class="space-y-4">
+            <div class="bg-rose-50 border-2 border-rose-300 rounded-3xl p-5 space-y-2">
+              <h2 class="text-lg font-extrabold text-rose-900 flex items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
+                ${isMr() ? 'संवेदनशील कृती (Danger Zone / Sensitive Actions)' : 'Sensitive Actions (Danger Zone)'}
+              </h2>
+              <p class="text-xs text-rose-800">
+                ${isMr()
+                  ? 'खालील बटणे काळजीपूर्वक वापरा. अपघाताने क्लिक होऊ नये म्हणून ही सर्व संवेदनशील बटणे मुख्य डॅशबोर्डवरून येथे फूटर टॅबमध्ये हलवली आहेत.'
+                  : 'Use these actions carefully. All destructive or sensitive buttons are isolated here in the footer tab to prevent accidental clicks.'}
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <div class="bg-white rounded-2xl border border-emerald-200 p-4 space-y-2 shadow-xs">
+                <div class="font-bold text-emerald-900 text-sm"><i class="fa-solid fa-file-arrow-down mr-1.5"></i>${isMr() ? 'सर्व सदस्य पासवर्ड रीसेट व CSV' : 'Reset All Passwords & Download CSV'}</div>
+                <p class="text-gray-600">${isMr() ? 'सर्व सदस्यांसाठी नवीन रँडम पासवर्ड तयार करून CSV फाईल डाउनलोड करा व जुने पासवर्ड हटवा.' : 'Generate fresh random passwords for all users, download CSV, and scrub local plaintext passwords.'}</p>
+                <button type="button" onclick="App.adminResetAndDownloadPasswordsCSV()" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold">
+                  <i class="fa-solid fa-download mr-1"></i>${isMr() ? 'नवीन पासवर्ड CSV डाउनलोड करा' : 'Download New Passwords CSV'}
+                </button>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-2 shadow-xs">
+                <div class="font-bold text-gray-900 text-sm"><i class="fa-solid fa-rotate-left mr-1.5"></i>${isMr() ? 'डेमो डेटा रीसेट करा' : 'Reset Demo Data'}</div>
+                <p class="text-gray-600">${isMr() ? 'लोकल डेमो डेटा पुन्हा डिफॉल्ट स्थितीत आणा.' : 'Restore local demo data back to its initial default state.'}</p>
+                <button type="button" onclick="if(confirm('Reset demo data to defaults?')){DBService.resetAll(); App.render(); toast('Demo data reset!','info');}" class="w-full py-2.5 rounded-xl border border-gray-300 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold">
+                  <i class="fa-solid fa-rotate-left mr-1"></i>${isMr() ? 'डेमो डेटा रीसेट' : 'Reset Demo Data'}
+                </button>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-rose-200 p-4 space-y-2 shadow-xs">
+                <div class="font-bold text-rose-900 text-sm"><i class="fa-solid fa-broom mr-1.5"></i>${isMr() ? 'लोकल डेमो डेटा साफ करा' : 'Clear Local Demo Data'}</div>
+                <p class="text-gray-600">${isMr() ? 'सर्व डेमो सदस्य, पेमेंट्स, चॅट्स व रूम्स साफ करा (प्लॅन्स व सेटिंग्ज सुरक्षित राहतील).' : 'Clear all demo users, payments, chats, rooms & applications (plans & settings stay safe).'}</p>
+                <button type="button" onclick="if(confirm('${isMr() ? 'सर्व डेमो सदस्य, पेमेंट्स, चॅट्स, रूम्स व अर्ज कायमचे साफ करायचे का? (प्लॅन्स व सेटिंग्ज सुरक्षित राहतील)' : 'Clear all demo users, payments, chats, rooms & applications? (Plans & settings will be kept)'}')){DBService.clearDemoData(); App.render(); toast('${isMr() ? 'सर्व डेमो डेटा साफ केला! अ‍ॅप आता फ्रेश लाँचसाठी तयार आहे.' : 'Demo data cleared! Ready for fresh launch.'}','success');}" class="w-full py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 border border-rose-300 text-rose-800 font-bold">
+                  <i class="fa-solid fa-broom mr-1"></i>${isMr() ? 'डेमो डेटा साफ करा' : 'Clear Demo Data'}
+                </button>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-red-300 p-4 space-y-2 shadow-xs">
+                <div class="font-bold text-red-900 text-sm"><i class="fa-solid fa-database mr-1.5"></i>${isMr() ? 'Supabase डेटा साफ करा' : 'Clear Supabase Data'}</div>
+                <p class="text-gray-600">${isMr() ? 'Supabase मधील लाईव्ह टेबल्समधून डेटा कायमचा हटवण्यासाठी (अति-संवेदनशील).' : 'Permanently delete rows from live Supabase database tables (highly sensitive).'}</p>
+                <button type="button" onclick="App.openClearSupabaseDataModal()" class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold shadow-sm">
+                  <i class="fa-solid fa-database mr-1"></i>${isMr() ? 'Supabase डेटा साफ करा' : 'Clear Supabase Data'}
+                </button>
+              </div>
             </div>
           </div>
         `;
