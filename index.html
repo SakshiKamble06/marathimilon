@@ -1880,6 +1880,23 @@
         return data;
       },
 
+      async signInWithGoogle() {
+        const sb = this.getClient();
+        if (!sb) throw new Error('Supabase is not configured.');
+        const redirectTo = window.location.origin + window.location.pathname;
+        const { data, error } = await sb.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo,
+            queryParams: {
+              prompt: 'select_account'
+            }
+          }
+        });
+        if (error) throw error;
+        return data;
+      },
+
       async signUp(email, password, meta = {}) {
         const sb = this.getClient();
         if (!sb) throw new Error('Supabase is not configured.');
@@ -5477,7 +5494,35 @@
           const sb = DBService.getSupabase();
           const session = await sb.getSession();
           if (!session?.user) return;
-          const profile = await sb.getCurrentProfile();
+          let profile = null;
+          try {
+            profile = await sb.getCurrentProfile();
+          } catch (profErr) {
+            // First-time Google / Gmail OAuth login: auto-create a starter profile
+            const meta = session.user.user_metadata || {};
+            const gName = meta.full_name || meta.name || (session.user.email ? session.user.email.split('@')[0] : 'Member');
+            const starter = {
+              id: session.user.id,
+              name_mr: gName,
+              name_en: gName,
+              role: 'user',
+              photo_url: meta.avatar_url || meta.picture || '',
+              kyc_status: 'pending',
+              plan_id: 'free',
+              is_blocked: false
+            };
+            try {
+              const client = sb.getClient();
+              if (client) {
+                const { data: upserted } = await client.from('profiles').upsert(starter, { onConflict: 'id' }).select('*').single();
+                profile = upserted || starter;
+              } else {
+                profile = starter;
+              }
+            } catch (insErr) {
+              profile = starter;
+            }
+          }
           if (!profile || profile.is_blocked) {
             await sb.signOut();
             return;
@@ -6464,6 +6509,21 @@ Object.assign(App, {
               </div>
               <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold text-sm shadow">${t('userLogin')}</button>
             </form>
+            <div class="relative flex items-center py-0.5">
+              <div class="flex-grow border-t border-gray-200"></div>
+              <span class="shrink-0 mx-3 text-[11px] font-bold text-gray-400">${isMr() ? 'किंवा' : 'OR'}</span>
+              <div class="flex-grow border-t border-gray-200"></div>
+            </div>
+            <button type="button" onclick="App.handleGoogleAuth('login')"
+              class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-gray-50 border border-gray-300 text-gray-800 font-bold text-xs shadow-xs flex items-center justify-center gap-2.5 transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.9z"/>
+                <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+                <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+                <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C41 35.6 44 30.3 44 24c0-1.3-.1-2.7-.4-3.9z"/>
+              </svg>
+              <span>${isMr() ? 'Gmail / Google ने लॉगिन करा' : 'Continue with Google (Gmail)'}</span>
+            </button>
             <div class="text-center">
               <button type="button" onclick="App.openForgotPasswordModal()" class="text-xs font-bold text-amber-800 hover:underline">
                 <i class="fa-solid fa-key mr-1"></i>${isMr() ? 'पासवर्ड विसरलात का? Admin कडे रीसेट विनंती पाठवा' : 'Forgot Password? Request Admin Reset'}
@@ -6481,6 +6541,104 @@ Object.assign(App, {
             </div>
           </div>
         `;
+      },
+      async handleGoogleAuth(mode = 'login') {
+        const mr = isMr();
+        try {
+          if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+            const sb = DBService.getSupabase();
+            if (sb && typeof sb.signInWithGoogle === 'function') {
+              toast(mr ? 'Google / Gmail लॉगिन उघडत आहे...' : 'Redirecting to Google / Gmail...', 'info');
+              await sb.signInWithGoogle();
+              return;
+            }
+          }
+          // Fallback modal when Supabase is not active or offline
+          this.openGmailQuickModal(mode);
+        } catch (err) {
+          console.warn('Google OAuth error:', err?.message || err);
+          toast(
+            mr
+              ? 'Gmail लॉगिन सुरू झाले नाही. कृपया Supabase मध्ये Google Provider चालू आहे का ते तपासा.'
+              : ('Google sign-in failed: ' + (err?.message || 'Enable Google Provider in Supabase Auth.')),
+            'error'
+          );
+        }
+      },
+      openGmailQuickModal(mode = 'login') {
+        const mr = isMr();
+        openModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-start justify-between gap-2 border-b pb-3">
+              <div>
+                <h3 class="font-extrabold text-brand-900 text-base">${mr ? 'Gmail ने लॉगिन / नोंदणी' : 'Login / Register with Gmail'}</h3>
+                <p class="text-[11px] text-gray-500">${mr ? 'तुमचा Gmail पत्ता टाकून पुढे जा.' : 'Enter your Gmail address to continue.'}</p>
+              </div>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="App.submitGmailQuickAuth(event)" class="space-y-3 text-xs">
+              <label class="block font-semibold text-gray-700">${mr ? 'पूर्ण नाव (नवीन नोंदणीसाठी)' : 'Full Name (for new account)'}
+                <input name="fullName" type="text" placeholder="${mr ? 'उदा. स्नेहा पाटील' : 'e.g. Sneha Patil'}" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm" />
+              </label>
+              <label class="block font-semibold text-gray-700">Gmail Address *
+                <input name="email" type="email" required placeholder="yourname@gmail.com" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-mono" />
+              </label>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold text-sm shadow">
+                ${mr ? 'पुढे जा' : 'Continue'}
+              </button>
+            </form>
+          </div>
+        `);
+      },
+      submitGmailQuickAuth(e) {
+        e.preventDefault();
+        const mr = isMr();
+        const email = String(e.target.email.value || '').trim().toLowerCase();
+        const fullName = String(e.target.fullName.value || '').trim();
+        if (!email || !email.includes('@')) {
+          toast(mr ? 'कृपया वैध Gmail पत्ता टाका.' : 'Please enter a valid Gmail address.', 'error');
+          return;
+        }
+        const users = DBService.getUsers();
+        let u = users.find(x => String(x.email || '').trim().toLowerCase() === email);
+        if (!u) {
+          const baseName = fullName || email.split('@')[0];
+          u = {
+            id: 'u_gmail_' + Date.now(),
+            loginId: email,
+            email,
+            name: baseName,
+            nameEn: baseName,
+            role: 'user',
+            gender: 'female',
+            age: 24,
+            city: 'पुणे',
+            cityEn: 'Pune',
+            district: 'पुणे',
+            kycStatus: 'pending',
+            isBlocked: false,
+            online: true,
+            isLoggedIn: true,
+            planId: 'free',
+            planStart: new Date().toISOString(),
+            planExpiry: addDaysISO(3650),
+            trustScore: 50,
+            refCode: 'MM-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
+            usage: { matchesUsed: 0, interestsUsed: 0, viewsUsed: 0, boostsLeft: 0 },
+            likedIds: [],
+            savedIds: [],
+            createdAt: new Date().toISOString()
+          };
+          DBService.addUser(u);
+          toast(mr ? 'Gmail द्वारे नवीन खाते तयार झाले!' : 'New account created with Gmail!', 'success');
+        } else {
+          DBService.updateUser(u.id, { online: true, isLoggedIn: true });
+          toast(mr ? `स्वागत आहे, ${u.name}!` : `Welcome back, ${u.nameEn || u.name}!`, 'success');
+        }
+        State.role = 'user';
+        State.currentUserId = u.id;
+        closeModal();
+        this.navigate('home');
       },
       handleLoginSubmit(e) {
         e.preventDefault();
@@ -6867,9 +7025,21 @@ Object.assign(App, {
 
         return `
           <div class="max-w-3xl mx-auto bg-white rounded-3xl border border-rose-100 p-5 sm:p-7 shadow-sm space-y-5">
-            <div class="border-b border-rose-100 pb-3">
-              <h2 class="text-xl sm:text-2xl font-extrabold text-brand-900">${mr ? 'नवीन नोंदणी (मोफत)' : 'New Registration (Free)'}</h2>
-              <p class="text-xs text-gray-500 mt-1">${mr ? 'कृपया खालील ३ टप्प्यांमधील माहिती भरा. माइक बटण दाबून मराठीत बोलूनही भरता येते.' : 'Please complete the 3 sections below. Tap the mic icon for Marathi (mr-IN) voice typing.'}</p>
+            <div class="border-b border-rose-100 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-brand-900">${mr ? 'नवीन नोंदणी (मोफत)' : 'New Registration (Free)'}</h2>
+                <p class="text-xs text-gray-500 mt-1">${mr ? 'कृपया खालील ३ टप्प्यांमधील माहिती भरा. माइक बटण दाबून मराठीत बोलूनही भरता येते.' : 'Please complete the 3 sections below. Tap the mic icon for Marathi (mr-IN) voice typing.'}</p>
+              </div>
+              <button type="button" onclick="App.handleGoogleAuth('register')"
+                class="shrink-0 py-2 px-3.5 rounded-xl bg-white hover:bg-gray-50 border border-gray-300 text-gray-800 font-bold text-xs shadow-xs flex items-center justify-center gap-2 transition">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
+                  <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.9z"/>
+                  <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+                  <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+                  <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C41 35.6 44 30.3 44 24c0-1.3-.1-2.7-.4-3.9z"/>
+                </svg>
+                <span>${mr ? 'Gmail ने नोंदणी करा' : 'Sign up with Gmail'}</span>
+              </button>
             </div>
             ${(() => {
               const refCode = State.pendingRefCode || localStorage.getItem('mm_pending_ref_v1') || '';
