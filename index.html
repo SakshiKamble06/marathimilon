@@ -15912,9 +15912,9 @@ Object.assign(App, {
                   </div>
                   <span class="text-[10px] text-rose-100">${isMr() ? 'अ‍ॅडमिनने दिलेल्या ID / पासवर्डने थेट जॉईन करा' : 'Enter the ID & password shared by Admin'}</span>
                 </div>
-                <form onsubmit="App.joinPrivateRoomByPassword(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                  <input name="roomCode" required placeholder="${isMr() ? 'रूम कोड / ID (उदा. R1234)' : 'Room Code / ID (e.g. R1234)'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono uppercase" />
-                  <input name="roomPassword" type="password" required placeholder="${isMr() ? 'रूम पासवर्ड टाका' : 'Enter room password'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono" />
+                <form onsubmit="App.joinPrivateRoomByPassword(event)" autocomplete="off" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                  <input name="roomCode" type="text" value="" required readonly onfocus="this.removeAttribute('readonly');" onpointerdown="this.removeAttribute('readonly');" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" placeholder="${isMr() ? 'रूम कोड / ID (उदा. R1234)' : 'Room Code / ID (e.g. R1234)'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono uppercase" />
+                  <input name="roomPassword" type="password" value="" required readonly onfocus="this.removeAttribute('readonly');" onpointerdown="this.removeAttribute('readonly');" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" placeholder="${isMr() ? 'रूम पासवर्ड टाका' : 'Enter room password'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono" />
                   <button type="submit" class="px-4 py-2.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold shadow">
                     <i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'रूममध्ये प्रवेश करा' : 'Enter Room'}
                   </button>
