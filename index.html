@@ -1108,6 +1108,108 @@
         this._data.epins = this.getEPins().filter(x => x.code !== code);
         this.save();
       },
+      getEPinRequests() {
+        if (!Array.isArray(this._data.epinRequests)) this._data.epinRequests = [];
+        return this._data.epinRequests;
+      },
+      addEPinRequest(req) {
+        const list = this.getEPinRequests();
+        const entry = {
+          id: req.id || ('epreq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+          staffId: req.staffId || '',
+          staffName: req.staffName || '',
+          staffRole: req.staffRole || 'Agent',
+          planId: req.planId || 'silver',
+          qty: Math.max(1, Math.min(50, Number(req.qty) || 1)),
+          unitPrice: Math.max(0, Number(req.unitPrice) || 0),
+          totalAmount: Math.max(0, Number(req.totalAmount) || 0),
+          paymentRef: String(req.paymentRef || '').trim(),
+          note: String(req.note || '').trim(),
+          status: 'pending',
+          createdAt: new Date().toISOString()
+        };
+        list.unshift(entry);
+        this.logActivity(`E-Pin requested by ${entry.staffName || entry.staffId}: ${entry.qty}x ${entry.planId.toUpperCase()} (₹${entry.totalAmount})`);
+        this.save();
+        return entry;
+      },
+      approveEPinRequest(id) {
+        const req = this.getEPinRequests().find(x => x.id === id);
+        if (!req || req.status !== 'pending') return { ok: false, error: 'Request not found or already processed.' };
+        const pins = this.generateEPins({
+          planId: req.planId,
+          qty: req.qty,
+          note: `Request ${req.id} (${req.staffName || req.staffId})`,
+          createdBy: 'Admin'
+        });
+        pins.forEach(p => {
+          this.transferEPin(p.code, { toId: req.staffId, toRole: req.staffRole || 'Agent', toName: req.staffName || req.staffId });
+        });
+        req.status = 'approved';
+        req.approvedCodes = pins.map(p => p.code);
+        req.decidedAt = new Date().toISOString();
+        this.logActivity(`Approved E-Pin request ${req.id} for ${req.staffName}: ${pins.length}x ${req.planId.toUpperCase()}`);
+        this.save();
+        return { ok: true, pins, request: req };
+      },
+      rejectEPinRequest(id, reason = '') {
+        const req = this.getEPinRequests().find(x => x.id === id);
+        if (!req || req.status !== 'pending') return false;
+        req.status = 'rejected';
+        req.rejectReason = String(reason || '').trim();
+        req.decidedAt = new Date().toISOString();
+        this.logActivity(`Rejected E-Pin request ${req.id} (${req.staffName})`);
+        this.save();
+        return true;
+      },
+      buyEPinsFromWallet({ staffId, planId, qty = 1 }) {
+        const staff = this.getStaff().find(s => s.id === staffId);
+        if (!staff) return { ok: false, error: 'Staff account not found.' };
+        const plan = this.getPlan(planId);
+        if (!plan || !plan.price || plan.id === 'free') return { ok: false, error: 'Invalid paid plan selected.' };
+        const count = Math.max(1, Math.min(25, Math.floor(Number(qty) || 1)));
+        const unitPrice = Math.max(0, Number(plan.price) || 0);
+        const total = unitPrice * count;
+
+        const ledger = this.getCommissionLedger().filter(c => c.agentId === staff.id && c.status !== 'debited');
+        const ledgerEarnings = Math.max(0, ledger.reduce((sum, c) => sum + (Number(c.amount) || 0), 0));
+        const totalEarnings = Math.max(Number(staff.earnings) || 0, ledgerEarnings);
+        const availBal = Math.max(0, totalEarnings - (Number(staff.paid) || 0));
+
+        if (availBal < total) {
+          return {
+            ok: false,
+            error: `Insufficient wallet balance. Required: ₹${total}, Available: ₹${availBal}.`,
+            required: total,
+            available: availBal
+          };
+        }
+
+        const pins = this.generateEPins({
+          planId: plan.id,
+          qty: count,
+          note: `Wallet Purchase by ${staff.name} (${staff.id})`,
+          createdBy: `Wallet:${staff.id}`
+        });
+        pins.forEach(p => {
+          this.transferEPin(p.code, { toId: staff.id, toRole: staff.role || 'Agent', toName: staff.name });
+        });
+
+        const txId = 'EPIN_BUY_' + Date.now();
+        staff.paid = (Number(staff.paid) || 0) + total;
+        this.getCommissionLedger().unshift({
+          id: 'c_epbuy_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          agentId: staff.id,
+          paymentId: txId,
+          itemLabel: `E-Pin Purchase: ${count}× ${plan.nameEn || plan.id}`,
+          amount: -total,
+          status: 'debited',
+          createdAt: new Date().toISOString()
+        });
+        this.logActivity(`Wallet E-Pin purchase by ${staff.name} (${staff.id}): ${count}x ${plan.id.toUpperCase()} for ₹${total}`);
+        this.save();
+        return { ok: true, pins, total, newBalance: Math.max(0, availBal - total) };
+      },
       getUsers() {
         const list = this._data.users;
         // Do NOT re-inject sample demo profiles after the user explicitly cleared demo data
@@ -15126,7 +15228,7 @@ Object.assign(App, {
           (me.refCode && (u.referredBy === me.refCode || u.agentId === me.refCode))
         );
         const clientList = myClients.length ? myClients : allUsers;
-        const ledgerEarnings = Math.max(0, ledger.reduce((sum, c) => sum + (Number(c.amount) || 0), 0));
+        const ledgerEarnings = Math.max(0, ledger.filter(c => c.status !== 'debited').reduce((sum, c) => sum + (Number(c.amount) || 0), 0));
         const totalReferrals = Math.max(Number(me.referrals) || 0, myClients.length);
         const totalApproved = Math.max(Number(me.approved) || 0, myClients.filter(u => u.kycStatus === 'approved' || u.verified).length);
         const totalPremium = Math.max(Number(me.premium) || 0, myClients.filter(u => u.planId && u.planId !== 'free').length);
@@ -15151,6 +15253,7 @@ Object.assign(App, {
                 <button onclick="State.agentTab='clients'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'clients' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-users mr-1"></i>${isMr() ? `क्लायंट्स (${clientList.length})` : `Clients (${clientList.length})`}</button>
                 <button onclick="State.agentTab='matchmaking'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'matchmaking' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-file-pdf mr-1"></i>${isMr() ? 'मॅचमेकिंग & बायोडेटा' : 'Matchmaking & Biodata'}</button>
                 <button onclick="State.agentTab='wallet'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'wallet' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-wallet mr-1"></i>${isMr() ? 'वॉलेट & टीम' : 'Wallet & Team'}</button>
+                <button onclick="State.agentTab='epins'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'epins' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-saffron-900'}"><i class="fa-solid fa-key mr-1 text-saffron-600"></i>${isMr() ? 'ई-पिन' : 'E-Pins'}</button>
                 <button onclick="State.agentTab='host'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'host' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-microphone-lines mr-1"></i>${isMr() ? 'व्हॉइस रूम' : 'Voice Rooms'}</button>
                 <button onclick="State.agentTab='support'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'support' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-bullhorn mr-1"></i>${isMr() ? 'सपोर्ट & बॅनर' : 'Support & Banners'}</button>
                 <button onclick="App.openStaffCreateRoomModal('${esc(me.id)}')" class="px-3 py-2 rounded-xl text-xs font-bold bg-saffron-500 hover:bg-saffron-400 text-brand-950 shadow"><i class="fa-solid fa-plus mr-1"></i>${isMr() ? 'नवीन रूम' : 'New Room'}</button>
@@ -15383,9 +15486,14 @@ Object.assign(App, {
                 <div class="bg-gradient-to-br from-emerald-700 to-emerald-600 text-white rounded-2xl p-5 shadow-md">
                   <div class="text-xs text-emerald-100 font-semibold">${isMr() ? 'उपलब्ध वॉलेट शिल्लक' : 'Available Wallet Balance'}</div>
                   <div class="text-3xl font-extrabold mt-1">${formatINR(availBal)}</div>
-                  <button type="button" onclick="App.requestStaffPayout('${esc(me.id)}', ${availBal})" class="mt-3 px-4 py-2 rounded-xl bg-white text-emerald-800 font-bold text-xs shadow">
-                    <i class="fa-solid fa-indian-rupee-sign mr-1"></i>${isMr() ? 'Payout विनंती पाठवा' : 'Request Payout'}
-                  </button>
+                  <div class="mt-3 flex flex-wrap gap-2">
+                    <button type="button" onclick="App.requestStaffPayout('${esc(me.id)}', ${availBal})" class="px-3.5 py-2 rounded-xl bg-white text-emerald-800 font-bold text-xs shadow">
+                      <i class="fa-solid fa-indian-rupee-sign mr-1"></i>${isMr() ? 'Payout विनंती' : 'Request Payout'}
+                    </button>
+                    <button type="button" onclick="State.agentTab='epins'; App.render();" class="px-3.5 py-2 rounded-xl bg-saffron-400 hover:bg-saffron-300 text-brand-950 font-bold text-xs shadow">
+                      <i class="fa-solid fa-key mr-1"></i>${isMr() ? 'ई-पिन खरेदी / विनंती' : 'Buy / Request E-Pin'}
+                    </button>
+                  </div>
                 </div>
                 <div class="bg-white rounded-2xl border border-saffron-500/20 p-5">
                   <div class="text-xs text-gray-500">${isMr() ? 'एकूण कमाई' : 'Total Earnings'}</div>
@@ -15431,6 +15539,8 @@ Object.assign(App, {
               </section>
 
               ${this._renderStaffTargetsTeamRenewals(me, staff, clientList)}
+            ` : mode === 'epins' ? `
+              ${this._renderStaffEPinsTab(me, availBal)}
             ` : mode === 'support' ? `
               ${this._renderStaffSupportAndBanners(me)}
             ` : `
@@ -15822,6 +15932,240 @@ Object.assign(App, {
           return `🌸 *मराठी मिलन — बायोडेटा*\n\n• *नाव:* ${name}\n• *वय / उंची:* ${u.age || '—'} वर्षे / ${u.height || '—'}\n• *शहर:* ${city || '—'}\n• *शिक्षण:* ${u.education || '—'}\n• *व्यवसाय:* ${u.occupation || '—'}\n• *उत्पन्न:* ${u.income || '—'}\n• *जात / धर्म:* ${u.community || '—'} ${u.religion ? '(' + u.religion + ')' : ''}\n• *रास / नक्षत्र / मांगलिक:* ${u.rashi || '—'} / ${u.nakshatra || '—'} / ${u.manglik || 'नाही'}\n\n🔗 *प्रोफाइल पहा:* ${shareUrl}\n👤 *मध्यस्थ:* ${me?.name || 'मराठी मिलन'} (${me?.role || 'Agent'}) • कोड: ${me?.refCode || ''}\n_(खाजगी संपर्क क्रमांक संमतीशिवाय उघड केला जात नाही.)_`;
         }
         return `🌸 *Marathi Milan — Biodata*\n\n• *Name:* ${name}\n• *Age / Height:* ${u.age || '—'} yrs / ${u.height || '—'}\n• *City:* ${city || '—'}\n• *Education:* ${u.education || '—'}\n• *Occupation:* ${u.occupation || '—'}\n• *Income:* ${u.income || '—'}\n• *Community / Religion:* ${u.community || '—'} ${u.religion ? '(' + u.religion + ')' : ''}\n• *Rashi / Nakshatra / Manglik:* ${u.rashi || '—'} / ${u.nakshatra || '—'} / ${u.manglik || 'No'}\n\n🔗 *View Profile:* ${shareUrl}\n👤 *Advisor:* ${me?.name || 'Marathi Milan'} (${me?.role || 'Agent'}) • Ref: ${me?.refCode || ''}\n_(Private contact details remain consent-locked.)_`;
+      },
+      _renderStaffEPinsTab(me, availBal) {
+        const mr = isMr();
+        const paidPlans = DBService.getPlans().filter(pl => pl.id !== 'free' && Number(pl.price) > 0);
+        const allPins = DBService.getEPins();
+        const myPins = allPins.filter(p =>
+          (p.assignedToId && (p.assignedToId === me.id || (me.loginId && p.assignedToId === me.loginId))) ||
+          (p.assignedToName && me.name && p.assignedToName.trim().toLowerCase() === me.name.trim().toLowerCase())
+        );
+        const myAvailPins = myPins.filter(p => p.status !== 'used');
+        const myReqs = DBService.getEPinRequests().filter(r => r.staffId === me.id);
+        const pendReqs = myReqs.filter(r => r.status === 'pending').length;
+
+        const defaultPlan = paidPlans[0] || { id: 'silver', nameMr: 'Silver', nameEn: 'Silver', price: 499 };
+        const buyPlanId = State.staffEpinBuyPlanId || defaultPlan.id;
+        const buyQty = Math.max(1, Math.min(25, Number(State.staffEpinBuyQty) || 1));
+        const buyPlan = paidPlans.find(pl => pl.id === buyPlanId) || defaultPlan;
+        const buyTotal = (Number(buyPlan.price) || 0) * buyQty;
+        const canAfford = availBal >= buyTotal;
+
+        const reqPlanId = State.staffEpinReqPlanId || defaultPlan.id;
+        const reqQty = Math.max(1, Math.min(50, Number(State.staffEpinReqQty) || 1));
+        const reqPlan = paidPlans.find(pl => pl.id === reqPlanId) || defaultPlan;
+        const reqTotal = (Number(reqPlan.price) || 0) * reqQty;
+
+        return `
+          <div class="space-y-4">
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="bg-gradient-to-br from-emerald-700 to-emerald-600 text-white rounded-2xl p-4 shadow-md">
+                <div class="text-xs text-emerald-100 font-semibold">${mr ? 'उपलब्ध वॉलेट शिल्लक' : 'Available Wallet Balance'}</div>
+                <div class="text-2xl font-extrabold mt-1">${formatINR(availBal)}</div>
+                <div class="text-[10px] text-emerald-100/90 mt-1">${mr ? 'वॉलेटमधून थेट ई-पिन खरेदी करू शकता' : 'Use balance to buy E-Pins instantly'}</div>
+              </div>
+              <div class="bg-white rounded-2xl border border-saffron-500/25 p-4">
+                <div class="text-xs text-gray-500">${mr ? 'माझे उपलब्ध ई-पिन' : 'My Available E-Pins'}</div>
+                <div class="text-2xl font-extrabold text-brand-900 mt-1">${myAvailPins.length}</div>
+                <div class="text-[10px] text-gray-500 mt-1">${mr ? `एकूण: ${myPins.length} • वापरलेले: ${myPins.length - myAvailPins.length}` : `Total: ${myPins.length} • Used: ${myPins.length - myAvailPins.length}`}</div>
+              </div>
+              <div class="bg-white rounded-2xl border border-saffron-500/25 p-4">
+                <div class="text-xs text-gray-500">${mr ? 'प्रलंबित ई-पिन विनंत्या' : 'Pending E-Pin Requests'}</div>
+                <div class="text-2xl font-extrabold text-amber-700 mt-1">${pendReqs}</div>
+                <div class="text-[10px] text-gray-500 mt-1">${mr ? `एकूण विनंत्या: ${myReqs.length}` : `Total requests: ${myReqs.length}`}</div>
+              </div>
+            </div>
+
+            <!-- 2 Action Cards: Buy from Wallet & Request from Admin -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <!-- Buy from Wallet Balance -->
+              <form onsubmit="App.submitStaffBuyEPinFromWallet(event, '${esc(me.id)}')" class="bg-white rounded-2xl border-2 border-emerald-300/80 p-4 shadow-sm space-y-3 text-xs">
+                <div class="flex items-center justify-between gap-2 border-b pb-2.5">
+                  <div>
+                    <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-wallet text-emerald-700 mr-1.5"></i>${mr ? 'वॉलेटमधून ई-पिन खरेदी करा' : 'Buy E-Pin from Wallet Balance'}</h3>
+                    <p class="text-[11px] text-gray-500">${mr ? 'रक्कम वॉलेटमधून वजा होईल व ई-पिन लगेच तुमच्या खात्यात जमा होतील.' : 'Amount is deducted from your wallet and E-Pins are issued instantly.'}</p>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0">INSTANT</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <label class="block font-semibold text-gray-700">${mr ? 'प्लॅन निवडा' : 'Select Plan'}
+                    <select name="planId" onchange="State.staffEpinBuyPlanId=this.value; App.render();" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white font-semibold">
+                      ${paidPlans.map(pl => `<option value="${esc(pl.id)}" ${pl.id === buyPlan.id ? 'selected' : ''}>${esc(mr ? pl.nameMr : pl.nameEn)} — ${formatINR(pl.price)}</option>`).join('')}
+                    </select>
+                  </label>
+                  <label class="block font-semibold text-gray-700">${mr ? 'संख्या (Qty)' : 'Quantity'}
+                    <input name="qty" type="number" min="1" max="25" value="${buyQty}"
+                      oninput="State.staffEpinBuyQty=this.value; App.render();"
+                      class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 font-bold" />
+                  </label>
+                </div>
+                <div class="rounded-xl p-3 flex items-center justify-between ${canAfford ? 'bg-emerald-50 border border-emerald-200' : 'bg-rose-50 border border-rose-200'}">
+                  <div>
+                    <div class="text-[11px] font-semibold ${canAfford ? 'text-emerald-900' : 'text-rose-900'}">${mr ? 'एकूण रक्कम' : 'Total Cost'}</div>
+                    <div class="text-[10px] ${canAfford ? 'text-emerald-700' : 'text-rose-700'}">
+                      ${canAfford
+                        ? (mr ? `खरेदीनंतर शिल्लक: ${formatINR(availBal - buyTotal)}` : `Balance after purchase: ${formatINR(availBal - buyTotal)}`)
+                        : (mr ? `कमी पडणारी रक्कम: ${formatINR(buyTotal - availBal)}` : `Short by: ${formatINR(buyTotal - availBal)}`)}
+                    </div>
+                  </div>
+                  <div class="text-xl font-extrabold ${canAfford ? 'text-emerald-800' : 'text-rose-700'}">${formatINR(buyTotal)}</div>
+                </div>
+                <button type="submit" ${canAfford ? '' : 'disabled'}
+                  class="w-full py-2.5 rounded-xl font-extrabold text-xs shadow transition ${canAfford ? 'bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer' : 'bg-gray-200 text-gray-500 cursor-not-allowed'}">
+                  <i class="fa-solid fa-cart-shopping mr-1.5"></i>${canAfford ? (mr ? `वॉलेटमधून ${buyQty} ई-पिन खरेदी करा` : `Buy ${buyQty} E-Pin(s) from Wallet`) : (mr ? 'वॉलेटमध्ये पुरेशी शिल्लक नाही' : 'Insufficient Wallet Balance')}
+                </button>
+              </form>
+
+              <!-- Request E-Pin from Admin -->
+              <form onsubmit="App.submitStaffEPinRequest(event, '${esc(me.id)}')" class="bg-white rounded-2xl border border-saffron-500/35 p-4 shadow-sm space-y-3 text-xs">
+                <div class="flex items-center justify-between gap-2 border-b pb-2.5">
+                  <div>
+                    <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-paper-plane text-saffron-600 mr-1.5"></i>${mr ? 'अ‍ॅडमिनकडे ई-पिन विनंती पाठवा' : 'Request E-Pin from Admin'}</h3>
+                    <p class="text-[11px] text-gray-500">${mr ? 'UPI पेमेंट केले असल्यास UTR नंबर टाकून ई-पिन मागवा.' : 'Send an E-Pin request to Admin (add UPI/UTR ref if paid).'}</p>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold shrink-0">APPROVAL</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <label class="block font-semibold text-gray-700">${mr ? 'प्लॅन निवडा' : 'Select Plan'}
+                    <select name="planId" onchange="State.staffEpinReqPlanId=this.value; App.render();" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white font-semibold">
+                      ${paidPlans.map(pl => `<option value="${esc(pl.id)}" ${pl.id === reqPlan.id ? 'selected' : ''}>${esc(mr ? pl.nameMr : pl.nameEn)} — ${formatINR(pl.price)}</option>`).join('')}
+                    </select>
+                  </label>
+                  <label class="block font-semibold text-gray-700">${mr ? 'संख्या (Qty)' : 'Quantity'}
+                    <input name="qty" type="number" min="1" max="50" value="${reqQty}"
+                      oninput="State.staffEpinReqQty=this.value; App.render();"
+                      class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 font-bold" />
+                  </label>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <label class="block font-semibold text-gray-700">${mr ? 'UPI / पेमेंट संदर्भ (ऐच्छिक)' : 'UPI / UTR Ref (Optional)'}
+                    <input name="paymentRef" type="text" placeholder="UTR / Ref No." class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 font-mono" />
+                  </label>
+                  <label class="block font-semibold text-gray-700">${mr ? 'टीप (ऐच्छिक)' : 'Note (Optional)'}
+                    <input name="note" type="text" placeholder="${mr ? 'उदा. क्लायंटसाठी तात्काळ हवा' : 'e.g. Urgent for client'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
+                  </label>
+                </div>
+                <div class="rounded-xl p-2.5 bg-cream border border-saffron-500/20 flex items-center justify-between">
+                  <span class="font-semibold text-gray-700">${mr ? 'अंदाजित एकूण रक्कम:' : 'Estimated Total:'}</span>
+                  <span class="font-extrabold text-brand-900 text-base">${formatINR(reqTotal)}</span>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold text-xs shadow">
+                  <i class="fa-solid fa-paper-plane mr-1.5"></i>${mr ? `${reqQty} ई-पिनची विनंती पाठवा` : `Send Request for ${reqQty} E-Pin(s)`}
+                </button>
+              </form>
+            </div>
+
+            <!-- My E-Pins List -->
+            <section class="bg-white rounded-2xl border border-saffron-500/25 shadow-sm overflow-hidden">
+              <div class="px-4 py-3 bg-cream border-b flex items-center justify-between">
+                <h3 class="font-bold text-sm text-brand-900"><i class="fa-solid fa-key text-saffron-600 mr-1.5"></i>${mr ? 'माझे ई-पिन (My E-Pins)' : 'My E-Pins'}</h3>
+                <span class="px-2 py-0.5 rounded-full bg-brand-800 text-white text-[10px] font-bold">${myPins.length}</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left min-w-[520px]">
+                  <thead class="bg-gray-50 border-b text-gray-600">
+                    <tr>
+                      <th class="p-2.5">E-Pin Code</th>
+                      <th class="p-2.5">${mr ? 'प्लॅन' : 'Plan'}</th>
+                      <th class="p-2.5">${mr ? 'स्थिती' : 'Status'}</th>
+                      <th class="p-2.5">${mr ? 'वापरकर्ता' : 'Used By'}</th>
+                      <th class="p-2.5 text-right">${mr ? 'कॉपी' : 'Copy'}</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-gray-100">
+                    ${myPins.length === 0
+                      ? `<tr><td colspan="5" class="p-5 text-center text-gray-500">${mr ? 'अद्याप तुमच्या खात्यात ई-पिन नाहीत. वरून वॉलेटने खरेदी करा किंवा अ‍ॅडमिनकडे विनंती पाठवा.' : 'No E-Pins yet. Buy from wallet or send a request above.'}</td></tr>`
+                      : myPins.map(pin => `
+                        <tr class="hover:bg-cream/50">
+                          <td class="p-2.5 font-mono font-extrabold text-brand-900">${esc(pin.code)}</td>
+                          <td class="p-2.5 uppercase font-bold text-brand-800">${esc(pin.planId)}</td>
+                          <td class="p-2.5">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${pin.status === 'used' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}">${pin.status === 'used' ? (mr ? 'वापरलेला' : 'USED') : (mr ? 'उपलब्ध' : 'READY')}</span>
+                          </td>
+                          <td class="p-2.5 text-gray-600">${esc(pin.usedByName || pin.usedById || '—')}</td>
+                          <td class="p-2.5 text-right">
+                            <button type="button" onclick="navigator.clipboard?.writeText('${esc(pin.code)}'); toast('${mr ? 'ई-पिन कॉपी केला!' : 'E-Pin copied!'}','success');"
+                              class="px-2.5 py-1 rounded-lg bg-brand-800 hover:bg-brand-900 text-white text-[10px] font-bold">
+                              <i class="fa-solid fa-copy mr-1"></i>Copy
+                            </button>
+                          </td>
+                        </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- My E-Pin Request History -->
+            <section class="bg-white rounded-2xl border border-saffron-500/25 shadow-sm overflow-hidden">
+              <div class="px-4 py-3 bg-cream border-b flex items-center justify-between">
+                <h3 class="font-bold text-sm text-brand-900"><i class="fa-solid fa-clock-rotate-left text-brand-700 mr-1.5"></i>${mr ? 'माझा ई-पिन विनंती इतिहास' : 'My E-Pin Request History'}</h3>
+                <span class="px-2 py-0.5 rounded-full bg-gray-200 text-gray-800 text-[10px] font-bold">${myReqs.length}</span>
+              </div>
+              <div class="divide-y divide-gray-100">
+                ${myReqs.length === 0
+                  ? `<div class="p-4 text-xs text-gray-500">${mr ? 'अद्याप कोणतीही ई-पिन विनंती केलेली नाही.' : 'No E-Pin requests yet.'}</div>`
+                  : myReqs.map(req => `
+                    <div class="p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div>
+                        <div class="font-bold text-brand-900">${req.qty}× <span class="uppercase">${esc(req.planId)}</span> • ${formatINR(req.totalAmount)}</div>
+                        <div class="text-[11px] text-gray-500">${formatDate(req.createdAt)}${req.paymentRef ? ` • Ref: ${esc(req.paymentRef)}` : ''}${req.note ? ` • ${esc(req.note)}` : ''}</div>
+                        ${Array.isArray(req.approvedCodes) && req.approvedCodes.length ? `<div class="text-[10px] font-mono text-emerald-800 mt-0.5">Codes: ${esc(req.approvedCodes.join(', '))}</div>` : ''}
+                      </div>
+                      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${req.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : req.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${esc(req.status)}</span>
+                    </div>`).join('')}
+              </div>
+            </section>
+          </div>
+        `;
+      },
+      submitStaffBuyEPinFromWallet(e, staffId) {
+        e.preventDefault();
+        const f = e.target;
+        const planId = f.planId.value;
+        const qty = Math.max(1, Math.min(25, Number(f.qty.value) || 1));
+        const plan = DBService.getPlan(planId);
+        const total = (Number(plan?.price) || 0) * qty;
+        const ok = confirm(isMr()
+          ? `वॉलेटमधून ₹${total} वजा करून ${qty}× ${plan?.nameMr || planId} ई-पिन खरेदी करायचे का?`
+          : `Deduct ₹${total} from wallet and buy ${qty}× ${plan?.nameEn || planId} E-Pin(s)?`);
+        if (!ok) return;
+        const res = DBService.buyEPinsFromWallet({ staffId, planId, qty });
+        if (!res.ok) {
+          toast(res.error || (isMr() ? 'खरेदी अयशस्वी झाली.' : 'Purchase failed.'), 'error');
+          return;
+        }
+        State.staffEpinBuyQty = 1;
+        toast(isMr()
+          ? `यशस्वी! ${res.pins.length} ई-पिन खात्यात जमा झाले. नवीन शिल्लक: ${formatINR(res.newBalance)}`
+          : `Success! ${res.pins.length} E-Pin(s) issued. New balance: ${formatINR(res.newBalance)}`, 'success');
+        this.render();
+      },
+      submitStaffEPinRequest(e, staffId) {
+        e.preventDefault();
+        const me = DBService.getStaff().find(s => s.id === staffId);
+        if (!me) return;
+        const f = e.target;
+        const planId = f.planId.value;
+        const qty = Math.max(1, Math.min(50, Number(f.qty.value) || 1));
+        const plan = DBService.getPlan(planId);
+        const unitPrice = Number(plan?.price) || 0;
+        DBService.addEPinRequest({
+          staffId: me.id,
+          staffName: me.name,
+          staffRole: me.role || 'Agent',
+          planId,
+          qty,
+          unitPrice,
+          totalAmount: unitPrice * qty,
+          paymentRef: f.paymentRef.value.trim(),
+          note: f.note.value.trim()
+        });
+        State.staffEpinReqQty = 1;
+        f.reset();
+        toast(isMr() ? 'ई-पिन विनंती अ‍ॅडमिनकडे यशस्वीरित्या पाठवली!' : 'E-Pin request sent to Admin!', 'success');
+        this.render();
       },
       _renderStaffMatchmakingTab(me, allUsers, clientList) {
         const selectedId = State.mmClientId || (clientList[0]?.id || allUsers[0]?.id || '');
@@ -20502,6 +20846,49 @@ Object.assign(App, {
                 <div class="text-[10px] font-bold text-emerald-700">${isMr() ? 'वापरलेले' : 'Used'}</div>
               </div>
             </div>
+
+            <!-- Staff E-Pin Requests (Approve / Reject) -->
+            ${(() => {
+              const reqs = DBService.getEPinRequests();
+              const pend = reqs.filter(x => x.status === 'pending').length;
+              if (!reqs.length) return '';
+              return `
+                <div class="bg-white rounded-2xl border ${pend ? 'border-amber-400 ring-1 ring-amber-200' : 'border-gray-200'} shadow-sm overflow-hidden">
+                  <div class="px-4 py-3 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
+                    <h3 class="font-extrabold text-sm text-brand-900 flex items-center gap-2">
+                      <i class="fa-solid fa-inbox text-amber-600"></i>${isMr() ? 'स्टाफ ई-पिन विनंत्या (Staff E-Pin Requests)' : 'Staff E-Pin Requests'}
+                    </h3>
+                    <span class="px-2 py-0.5 rounded-full ${pend ? 'bg-amber-600 text-white' : 'bg-gray-200 text-gray-700'} text-[10px] font-bold">${pend} ${isMr() ? 'प्रलंबित' : 'pending'}</span>
+                  </div>
+                  <div class="divide-y divide-gray-100">
+                    ${reqs.slice(0, 15).map(req => `
+                      <div class="p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                          <div class="font-bold text-brand-900">
+                            ${esc(req.staffName || req.staffId)} <span class="text-[10px] text-gray-500 font-normal">(${esc(req.staffRole || 'Staff')})</span>
+                            — <span class="text-brand-800">${req.qty}× <span class="uppercase">${esc(req.planId)}</span></span> • ${formatINR(req.totalAmount)}
+                          </div>
+                          <div class="text-[11px] text-gray-500">
+                            ${formatDate(req.createdAt)}${req.paymentRef ? ` • Ref: <span class="font-mono font-semibold text-gray-700">${esc(req.paymentRef)}</span>` : ''}${req.note ? ` • ${esc(req.note)}` : ''}
+                          </div>
+                          ${Array.isArray(req.approvedCodes) && req.approvedCodes.length ? `<div class="text-[10px] font-mono text-emerald-700 mt-0.5">Issued: ${esc(req.approvedCodes.join(', '))}</div>` : ''}
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          ${req.status === 'pending' ? `
+                            <button type="button" onclick="const res=DBService.approveEPinRequest('${esc(req.id)}'); if(res.ok){toast('${isMr() ? 'ई-पिन तयार करून स्टाफला पाठवले!' : 'E-Pins generated & sent to staff!'}','success');}else{toast(res.error||'Error','error');} App.render();"
+                              class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]">
+                              <i class="fa-solid fa-check mr-1"></i>${isMr() ? 'मंजूर व पाठवा' : 'Approve & Send'}
+                            </button>
+                            <button type="button" onclick="DBService.rejectEPinRequest('${esc(req.id)}'); toast('${isMr() ? 'विनंती नाकारली.' : 'Request rejected.'}','warn'); App.render();"
+                              class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px]">
+                              <i class="fa-solid fa-xmark mr-1"></i>${isMr() ? 'नाकारा' : 'Reject'}
+                            </button>
+                          ` : `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${req.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${esc(req.status)}</span>`}
+                        </div>
+                      </div>`).join('')}
+                  </div>
+                </div>`;
+            })()}
 
             <!-- 0. Staff E-Pin Commission Rates -->
             ${(() => {
