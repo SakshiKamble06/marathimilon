@@ -410,13 +410,108 @@
     .pub-room-adaptive[data-pub-theater="1"] .pub-room-meta-strip {
       display: none !important;
     }
+    /* When Theater Mode is ON: shrink seats into a compact single-line strip ABOVE the video player */
+    .pub-room-adaptive[data-pub-theater="1"] .pub-room-stage-pane {
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"] {
+      order: -1 !important;
+      flex: 0 0 auto !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: flex-start !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      gap: 0.65rem !important;
+      padding: 0.45rem 0.75rem 0.35rem !important;
+      background: rgba(0, 0, 0, 0.45);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"]::-webkit-scrollbar {
+      display: none;
+    }
+    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"] > div {
+      display: contents !important;
+    }
+    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"] > div > div:first-child:not(.flex) {
+      display: none !important;
+    }
+    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"] .grid,
+    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"] .flex-wrap {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: flex-start !important;
+      gap: 0.6rem !important;
+      flex: 0 0 auto !important;
+    }
+    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-seat-dp-"],
+    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"] button > div.rounded-full {
+      width: 2.35rem !important;
+      height: 2.35rem !important;
+      padding: 2px !important;
+    }
+    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"] [data-room],
+    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"] button {
+      flex: 0 0 auto !important;
+      gap: 0.2rem !important;
+    }
+    .pub-room-adaptive[data-pub-theater="1"] .pub-room-theater-panel {
+      order: 0 !important;
+    }
+    /* Private Voice Room Theater Mode: compact seats ABOVE video player */
+    [id^="priv-room-root-"][data-pub-theater="1"] > div:first-child {
+      order: 0 !important;
+    }
+    [id^="priv-room-root-"][data-pub-theater="1"] [id^="priv-room-stage-"] {
+      order: 1 !important;
+      padding: 0.45rem 0.75rem 0.35rem !important;
+      justify-content: center !important;
+      gap: 1.5rem !important;
+      background: rgba(0, 0, 0, 0.42);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      flex-shrink: 0 !important;
+    }
+    [id^="priv-room-root-"][data-pub-theater="1"] [id^="priv-room-stage-"] > div {
+      width: auto !important;
+      flex-direction: row !important;
+      gap: 0.5rem !important;
+    }
+    [id^="priv-room-root-"][data-pub-theater="1"] [id^="priv-seat-dp-"] {
+      width: 2.75rem !important;
+      height: 2.75rem !important;
+      padding: 2px !important;
+    }
+    [id^="priv-room-root-"][data-pub-theater="1"] .pub-room-theater-panel {
+      order: 2 !important;
+    }
+    [id^="priv-room-root-"][data-pub-theater="1"] [id^="priv-room-feed-"] {
+      order: 3 !important;
+      flex: 1 1 0% !important;
+      min-height: 76px !important;
+      max-height: none !important;
+    }
+    [id^="priv-room-root-"][data-pub-theater="1"] > div:nth-last-child(2) {
+      order: 4 !important;
+    }
+    [id^="priv-room-root-"][data-pub-theater="1"] > div:last-child {
+      order: 5 !important;
+    }
     .pub-room-adaptive[data-pub-theater="1"] .pub-room-theater-video,
-    .pub-room-adaptive[data-pub-theater="1"] .pub-room-theater-panel .plyr {
+    .pub-room-adaptive[data-pub-theater="1"] .pub-room-theater-panel .plyr,
+    [id^="priv-room-root-"][data-pub-theater="1"] .pub-room-theater-video,
+    [id^="priv-room-root-"][data-pub-theater="1"] .pub-room-theater-panel .plyr {
       max-height: 36dvh !important;
     }
     @media (min-width: 1024px) {
       .pub-room-adaptive[data-pub-theater="1"] .pub-room-theater-video,
-      .pub-room-adaptive[data-pub-theater="1"] .pub-room-theater-panel .plyr {
+      .pub-room-adaptive[data-pub-theater="1"] .pub-room-theater-panel .plyr,
+      [id^="priv-room-root-"][data-pub-theater="1"] .pub-room-theater-video,
+      [id^="priv-room-root-"][data-pub-theater="1"] .pub-room-theater-panel .plyr {
         max-height: 340px !important;
       }
     }
