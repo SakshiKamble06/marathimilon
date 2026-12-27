@@ -8744,8 +8744,10 @@ Object.assign(App, {
           inviteStatus: partner ? { [partner.id]: 'pending' } : {},
           password: roomPassword,
           isPermanent: true,
-          hostMuted: false,
+          hostJoined: false,
+          hostMuted: true,
           partnerJoined: false,
+          partnerMuted: true,
           createdAt: new Date().toISOString()
         });
         // Persist private room to Supabase (works even when Host goes offline later)
@@ -8780,7 +8782,8 @@ Object.assign(App, {
         DBService.updatePrivateRoom(roomId, {
           inviteStatus: statusMap,
           invitedIds,
-          partnerJoined: true
+          partnerJoined: false,
+          partnerMuted: true
         });
         toast(isMr() ? 'निमंत्रण स्वीकारले! रूममध्ये प्रवेश दिला जात आहे.' : 'Invitation accepted! Entering room.', 'success');
         this.render();
@@ -9180,7 +9183,13 @@ Object.assign(App, {
         }
         const host = DBService.getUser(pr.hostId);
         const partner = DBService.getUser(pr.invitedId);
-        const seatedCount = pr.partnerJoined ? 2 : 1;
+        const hostSeated = !!(pr.hostJoined && host);
+        const partnerSeated = !!(pr.partnerJoined && partner);
+        const hostMuted = pr.hostMuted !== false;
+        const partnerMuted = pr.partnerMuted !== false;
+        const seatedCount = (hostSeated ? 1 : 0) + (partnerSeated ? 1 : 0);
+        const amSeated = isHost ? hostSeated : partnerSeated;
+        const myMuted = isHost ? hostMuted : partnerMuted;
         const shortId = pr.roomCode || pr.id.slice(-5).toUpperCase();
         const invitedIds = Array.isArray(pr.invitedIds) ? pr.invitedIds : (pr.invitedId ? [pr.invitedId] : []);
         const ownerMutualUsers = isHost
@@ -9239,23 +9248,26 @@ Object.assign(App, {
 
             <!-- 2-Chair Yo Voice Stage -->
             <div id="priv-room-stage-${pr.id}" class="relative px-4 sm:px-5 pt-5 pb-3 flex items-center justify-around gap-3 overflow-hidden">
-              <!-- Chair 1 (Host) -->
-              <div class="flex flex-col items-center gap-2 w-1/2">
+              <!-- Chair 1 (Host — shown ONLY when Host takes the seat; mic default OFF) -->
+              <div class="flex flex-col items-center gap-2 w-1/2 ${!hostSeated && isHost ? 'cursor-pointer group' : ''}"
+                ${!hostSeated && isHost ? `onclick="App.takePrivateRoomSeat('${pr.id}', 1)" title="${isMr() ? 'Seat 1 वर बसण्यासाठी क्लिक करा' : 'Click to take Seat 1'}"` : ''}>
                 <div class="relative">
-                  ${!pr.hostMuted ? `<div class="absolute -inset-2 rounded-full border-2 border-saffron-400/70 animate-ping"></div>` : ''}
-                  <div id="priv-seat-dp-${pr.id}-1" data-seat-user-id="${esc(host?.id || '')}" class="relative w-24 h-24 rounded-full p-1 ${!pr.hostMuted ? 'bg-gradient-to-tr from-saffron-400 via-amber-300 to-brand-600 shadow-[0_0_25px_rgba(245,196,81,0.45)]' : 'bg-white/20'} overflow-hidden">
-                    <img src="${esc(getUserPhoto(host))}" alt="" class="w-full h-full rounded-full object-cover object-top" />
+                  ${hostSeated && !hostMuted ? `<div class="absolute -inset-2 rounded-full border-2 border-saffron-400/70 animate-ping"></div>` : ''}
+                  <div id="priv-seat-dp-${pr.id}-1" data-seat-user-id="${hostSeated ? esc(host.id) : ''}" class="relative w-24 h-24 rounded-full p-1 transition ${hostSeated ? (!hostMuted ? 'bg-gradient-to-tr from-saffron-400 via-amber-300 to-brand-600 shadow-[0_0_25px_rgba(245,196,81,0.45)]' : 'bg-white/20') : 'border-2 border-dashed border-saffron-300/60 bg-white/5 group-hover:border-saffron-400 group-hover:bg-saffron-500/15'} overflow-hidden">
+                    ${hostSeated
+                      ? `<img src="${esc(getUserPhoto(host))}" alt="" class="w-full h-full rounded-full object-cover object-top" />`
+                      : `<div class="w-full h-full rounded-full flex flex-col items-center justify-center bg-black/25 text-saffron-300"><i class="fa-solid fa-chair text-lg"></i><span class="text-[9px] font-extrabold mt-0.5">${isHost ? (isMr() ? 'बसा' : 'Take Seat') : (isMr() ? 'रिकामी' : 'Empty')}</span></div>`}
                   </div>
-                  <span class="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-saffron-500 text-brand-950 text-[9px] font-extrabold shadow whitespace-nowrap">
-                    <i class="fa-solid fa-crown mr-0.5"></i>HOST • 1
+                  <span class="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full ${hostSeated ? 'bg-saffron-500 text-brand-950' : 'bg-white/20 text-saffron-200'} text-[9px] font-extrabold shadow whitespace-nowrap">
+                    <i class="fa-solid fa-crown mr-0.5"></i>${hostSeated ? 'HOST • 1' : (isMr() ? 'रिकामी सीट • 1' : 'EMPTY • 1')}
                   </span>
-                  <span class="absolute bottom-0 right-0 w-7 h-7 rounded-full ${pr.hostMuted ? 'bg-rose-600' : 'bg-emerald-500'} border-2 border-[#2a091b] flex items-center justify-center text-[11px] shadow">
-                    <i class="fa-solid ${pr.hostMuted ? 'fa-microphone-slash' : 'fa-microphone'}"></i>
+                  <span class="absolute bottom-0 right-0 w-7 h-7 rounded-full ${hostSeated ? (hostMuted ? 'bg-rose-600' : 'bg-emerald-500') : 'bg-gray-600'} border-2 border-[#2a091b] flex items-center justify-center text-[11px] shadow">
+                    <i class="fa-solid ${hostSeated && !hostMuted ? 'fa-microphone' : 'fa-microphone-slash'}"></i>
                   </span>
                 </div>
-                <div class="font-bold text-sm truncate max-w-full">${esc(String((isMr() ? host?.name : host?.nameEn) || '').trim().split(/\s+/)[0])}</div>
-                <div class="text-[10px] px-2.5 py-0.5 rounded-full bg-white/10 text-saffron-300 font-semibold">
-                  ${pr.hostMuted ? (isMr() ? 'माइक बंद' : 'Muted') : 'ılılı ' + (isMr() ? 'बोलत आहेत' : 'Speaking')}
+                <div class="font-bold text-sm truncate max-w-full">${hostSeated ? esc(String((isMr() ? host.name : host.nameEn) || '').trim().split(/\s+/)[0]) : (isMr() ? 'रिकामी सीट' : 'Empty Seat')}</div>
+                <div class="text-[10px] px-2.5 py-0.5 rounded-full ${hostSeated ? 'bg-white/10 text-saffron-300' : 'bg-saffron-500/20 text-saffron-200 border border-saffron-400/40'} font-semibold">
+                  ${hostSeated ? (hostMuted ? (isMr() ? 'माइक बंद' : 'Muted') : 'ılılı ' + (isMr() ? 'बोलत आहेत' : 'Speaking')) : (isHost ? (isMr() ? 'सीटवर बसा (Tap)' : 'Tap to Take Seat') : (isMr() ? 'होस्ट आलेले नाहीत' : 'Host not seated'))}
                 </div>
               </div>
 
@@ -9265,26 +9277,26 @@ Object.assign(App, {
                 <span class="text-[9px] font-bold tracking-widest text-rose-200">2-SEAT</span>
               </div>
 
-              <!-- Chair 2 (Show user ONLY when they actually join; otherwise keep seat empty) -->
-              <div class="flex flex-col items-center gap-2 w-1/2 ${!(pr.partnerJoined && partner) ? 'cursor-pointer group' : ''}"
-                ${!(pr.partnerJoined && partner) ? `onclick="App.openPrivateSeatInviteModal('${pr.id}')" title="${isMr() ? 'क्रॉस-जेंडर सदस्याला निमंत्रण पाठवण्यासाठी क्लिक करा' : 'Click to invite a cross-gender member'}"` : ''}>
+              <!-- Chair 2 (Show user ONLY when they take the seat; mic default OFF) -->
+              <div class="flex flex-col items-center gap-2 w-1/2 ${!partnerSeated ? 'cursor-pointer group' : ''}"
+                ${!partnerSeated ? (isHost ? `onclick="App.openPrivateSeatInviteModal('${pr.id}')" title="${isMr() ? 'क्रॉस-जेंडर सदस्याला निमंत्रण पाठवण्यासाठी क्लिक करा' : 'Click to invite a cross-gender member'}"` : `onclick="App.takePrivateRoomSeat('${pr.id}', 2)" title="${isMr() ? 'सीटवर बसण्यासाठी क्लिक करा' : 'Click to take Seat 2'}"`) : ''}>
                 <div class="relative">
-                  ${(pr.partnerJoined && partner) ? `<div class="absolute -inset-2 rounded-full border-2 border-emerald-400/60 animate-ping"></div>` : ''}
-                  <div id="priv-seat-dp-${pr.id}-2" data-seat-user-id="${(pr.partnerJoined && partner) ? esc(partner.id) : ''}" class="relative w-24 h-24 rounded-full p-1 transition ${(pr.partnerJoined && partner) ? 'bg-gradient-to-tr from-emerald-400 to-teal-300 shadow-[0_0_25px_rgba(52,211,153,0.4)]' : 'border-2 border-dashed border-saffron-300/60 bg-white/5 group-hover:border-saffron-400 group-hover:bg-saffron-500/15'} overflow-hidden">
-                    ${(pr.partnerJoined && partner)
+                  ${partnerSeated && !partnerMuted ? `<div class="absolute -inset-2 rounded-full border-2 border-emerald-400/60 animate-ping"></div>` : ''}
+                  <div id="priv-seat-dp-${pr.id}-2" data-seat-user-id="${partnerSeated ? esc(partner.id) : ''}" class="relative w-24 h-24 rounded-full p-1 transition ${partnerSeated ? (!partnerMuted ? 'bg-gradient-to-tr from-emerald-400 to-teal-300 shadow-[0_0_25px_rgba(52,211,153,0.4)]' : 'bg-white/20') : 'border-2 border-dashed border-saffron-300/60 bg-white/5 group-hover:border-saffron-400 group-hover:bg-saffron-500/15'} overflow-hidden">
+                    ${partnerSeated
                       ? `<img src="${esc(getUserPhoto(partner))}" alt="" class="w-full h-full rounded-full object-cover object-top" />`
-                      : `<div class="w-full h-full rounded-full flex flex-col items-center justify-center bg-black/25 text-saffron-300"><i class="fa-solid fa-user-plus text-lg"></i><span class="text-[9px] font-extrabold mt-0.5">${isMr() ? 'निमंत्रण' : 'Invite'}</span></div>`}
+                      : `<div class="w-full h-full rounded-full flex flex-col items-center justify-center bg-black/25 text-saffron-300"><i class="fa-solid ${isHost ? 'fa-user-plus' : 'fa-chair'} text-lg"></i><span class="text-[9px] font-extrabold mt-0.5">${isHost ? (isMr() ? 'निमंत्रण' : 'Invite') : (isMr() ? 'बसा' : 'Take Seat')}</span></div>`}
                   </div>
-                  <span class="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full ${(pr.partnerJoined && partner) ? 'bg-emerald-500 text-white' : 'bg-saffron-500 text-brand-950'} text-[9px] font-extrabold shadow whitespace-nowrap">
-                    <i class="fa-solid ${(pr.partnerJoined && partner) ? 'fa-chair' : 'fa-link'} mr-0.5"></i>${(pr.partnerJoined && partner) ? 'SEAT • 2' : (isMr() ? 'रिकामी सीट • 2' : 'EMPTY • 2')}
+                  <span class="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full ${partnerSeated ? 'bg-emerald-500 text-white' : 'bg-saffron-500 text-brand-950'} text-[9px] font-extrabold shadow whitespace-nowrap">
+                    <i class="fa-solid ${partnerSeated ? 'fa-chair' : 'fa-link'} mr-0.5"></i>${partnerSeated ? 'SEAT • 2' : (isMr() ? 'रिकामी सीट • 2' : 'EMPTY • 2')}
                   </span>
-                  <span class="absolute bottom-0 right-0 w-7 h-7 rounded-full ${(pr.partnerJoined && partner) ? 'bg-emerald-500' : 'bg-saffron-500 text-brand-950'} border-2 border-[#2a091b] flex items-center justify-center text-[11px] shadow">
-                    <i class="fa-solid ${(pr.partnerJoined && partner) ? 'fa-microphone' : 'fa-paper-plane'}"></i>
+                  <span class="absolute bottom-0 right-0 w-7 h-7 rounded-full ${partnerSeated ? (partnerMuted ? 'bg-rose-600' : 'bg-emerald-500') : (isHost ? 'bg-saffron-500 text-brand-950' : 'bg-gray-600')} border-2 border-[#2a091b] flex items-center justify-center text-[11px] shadow">
+                    <i class="fa-solid ${partnerSeated ? (partnerMuted ? 'fa-microphone-slash' : 'fa-microphone') : (isHost ? 'fa-paper-plane' : 'fa-microphone-slash')}"></i>
                   </span>
                 </div>
-                <div class="font-bold text-sm truncate max-w-full">${(pr.partnerJoined && partner) ? esc(String((isMr() ? partner.name : partner.nameEn) || '').trim().split(/\s+/)[0]) : (isMr() ? 'रिकामी सीट' : 'Empty Seat')}</div>
-                <div class="text-[10px] px-2.5 py-0.5 rounded-full ${(pr.partnerJoined && partner) ? 'bg-white/10 text-emerald-300' : 'bg-saffron-500/20 text-saffron-200 border border-saffron-400/40'} font-semibold">
-                  ${(pr.partnerJoined && partner) ? 'ılılı ' + (isMr() ? 'उपस्थित' : 'Joined') : (isMr() ? 'क्लिक करून निमंत्रण पाठवा' : 'Tap to Invite')}
+                <div class="font-bold text-sm truncate max-w-full">${partnerSeated ? esc(String((isMr() ? partner.name : partner.nameEn) || '').trim().split(/\s+/)[0]) : (isMr() ? 'रिकामी सीट' : 'Empty Seat')}</div>
+                <div class="text-[10px] px-2.5 py-0.5 rounded-full ${partnerSeated ? 'bg-white/10 text-emerald-300' : 'bg-saffron-500/20 text-saffron-200 border border-saffron-400/40'} font-semibold">
+                  ${partnerSeated ? (partnerMuted ? (isMr() ? 'माइक बंद' : 'Muted') : 'ılılı ' + (isMr() ? 'बोलत आहेत' : 'Speaking')) : (isHost ? (isMr() ? 'क्लिक करून निमंत्रण पाठवा' : 'Tap to Invite') : (isMr() ? 'सीटवर बसा (Apply)' : 'Tap to Take Seat'))}
                 </div>
               </div>
             </div>
@@ -9312,10 +9324,15 @@ Object.assign(App, {
                   </button>
                 `).join('')}
               </div>
-              <button onclick="DBService.updatePrivateRoom('${pr.id}',{partnerJoined:!${pr.partnerJoined}}); App.render(); App.openPrivateRoom('${pr.id}');"
-                class="px-3 py-1.5 rounded-full text-[10px] font-bold bg-emerald-600/80 hover:bg-emerald-600 text-white shrink-0">
-                ${pr.partnerJoined ? (isMr() ? 'Seat 2 बाहेर' : 'Leave Seat 2') : (isMr() ? 'Seat 2 जॉईन (डेमो)' : 'Join Seat 2 (Demo)')}
-              </button>
+              ${amSeated
+                ? `<button onclick="App.leavePrivateRoomSeat('${pr.id}', ${isHost ? 1 : 2})"
+                    class="px-3 py-1.5 rounded-full text-[10px] font-bold bg-white/15 hover:bg-white/25 text-white shrink-0">
+                    <i class="fa-solid fa-person-walking-arrow-right mr-1"></i>${isMr() ? 'सीट सोडा' : 'Leave Seat'}
+                  </button>`
+                : `<button onclick="App.takePrivateRoomSeat('${pr.id}', ${isHost ? 1 : 2})"
+                    class="px-3 py-1.5 rounded-full text-[10px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shrink-0">
+                    <i class="fa-solid fa-chair mr-1"></i>${isMr() ? 'सीटवर बसा (Mic Off)' : 'Take Seat (Mic Off)'}
+                  </button>`}
             </div>
 
             <!-- Bottom Floating Yo Chat + Voice Controls Bar -->
@@ -9325,10 +9342,10 @@ Object.assign(App, {
                 <button type="button" onclick="startVoiceInput('priv-room-input-${pr.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 shrink-0" title="${t('voiceTyping')}"><i class="fa-solid fa-microphone-lines text-xs"></i></button>
                 <button type="submit" class="w-9 h-9 rounded-full bg-saffron-500 text-brand-950 font-bold shrink-0"><i class="fa-solid fa-paper-plane text-xs"></i></button>
               </form>
-              <button onclick="DBService.updatePrivateRoom('${pr.id}',{hostMuted:!${pr.hostMuted}}); App.openPrivateRoom('${pr.id}');"
-                title="${pr.hostMuted ? 'Unmute' : 'Mute'}"
-                class="w-10 h-10 rounded-full shrink-0 flex items-center justify-center shadow ${pr.hostMuted ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-white'}">
-                <i class="fa-solid ${pr.hostMuted ? 'fa-microphone-slash' : 'fa-microphone'}"></i>
+              <button onclick="App.togglePrivateRoomMic('${pr.id}')"
+                title="${myMuted ? (isMr() ? 'माइक चालू करा' : 'Unmute Mic') : (isMr() ? 'माइक बंद करा' : 'Mute Mic')}"
+                class="w-10 h-10 rounded-full shrink-0 flex items-center justify-center shadow ${amSeated ? (myMuted ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-white') : 'bg-gray-600/80 text-white/70'}">
+                <i class="fa-solid ${amSeated && !myMuted ? 'fa-microphone' : 'fa-microphone-slash'}"></i>
               </button>
               <button onclick="App.exitPrivateRoom('${pr.id}'); toast('${isMr() ? 'रूम कायमस्वरूपी सक्रिय राहील.' : 'Room remains permanently saved.'}','info');"
                 title="${isMr() ? 'बाहेर पडा (रूम जतन राहील)' : 'Leave (Room stays permanent)'}"
@@ -9380,12 +9397,68 @@ Object.assign(App, {
         // Invite link & WhatsApp sharing removed — show only cross-gender member list
         this.openInviteMutualModal(roomId);
       },
+      takePrivateRoomSeat(roomId, seatNo) {
+        const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+        const me = DBService.getUser(State.currentUserId);
+        if (!pr || !me) return;
+        const isHost = pr.hostId === me.id;
+        if (seatNo === 1) {
+          if (!isHost) {
+            toast(isMr() ? 'Seat 1 फक्त रूम होस्टसाठी आहे.' : 'Seat 1 is reserved for the room host.', 'warn');
+            return;
+          }
+          DBService.updatePrivateRoom(roomId, { hostJoined: true, hostMuted: true });
+          toast(isMr() ? 'तुम्ही Seat 1 वर बसला आहात (माइक बंद आहे).' : 'You took Seat 1 (Mic is OFF by default).', 'success');
+        } else {
+          if (isHost) {
+            this.openPrivateSeatInviteModal(roomId);
+            return;
+          }
+          DBService.updatePrivateRoom(roomId, { invitedId: me.id, partnerJoined: true, partnerMuted: true });
+          toast(isMr() ? 'तुम्ही Seat 2 वर बसला आहात (माइक बंद आहे).' : 'You took Seat 2 (Mic is OFF by default).', 'success');
+        }
+        this.openPrivateRoom(roomId);
+      },
+      leavePrivateRoomSeat(roomId, seatNo) {
+        const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+        if (!pr) return;
+        if (seatNo === 1) {
+          DBService.updatePrivateRoom(roomId, { hostJoined: false, hostMuted: true });
+        } else {
+          DBService.updatePrivateRoom(roomId, { partnerJoined: false, partnerMuted: true });
+        }
+        toast(isMr() ? 'तुम्ही सीट सोडली आहे.' : 'You left the seat.', 'info');
+        this.openPrivateRoom(roomId);
+      },
+      togglePrivateRoomMic(roomId) {
+        const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+        const me = DBService.getUser(State.currentUserId);
+        if (!pr || !me) return;
+        const isHost = pr.hostId === me.id;
+        const amSeated = isHost ? !!pr.hostJoined : !!pr.partnerJoined;
+        if (!amSeated) {
+          toast(isMr() ? 'माइक चालू करण्यासाठी आधी सीटवर बसा.' : 'Please take a seat first to use the mic.', 'warn');
+          return;
+        }
+        if (isHost) {
+          DBService.updatePrivateRoom(roomId, { hostMuted: !(pr.hostMuted !== false) });
+        } else {
+          DBService.updatePrivateRoom(roomId, { partnerMuted: !(pr.partnerMuted !== false) });
+        }
+        this.openPrivateRoom(roomId);
+      },
       exitPrivateRoom(roomId) {
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
         const me = DBService.getUser(State.currentUserId);
         const patch = { messages: [] };
-        if (pr && me && pr.hostId !== me.id && pr.partnerJoined) {
-          patch.partnerJoined = false;
+        if (pr && me) {
+          if (pr.hostId === me.id) {
+            patch.hostJoined = false;
+            patch.hostMuted = true;
+          } else if (pr.partnerJoined) {
+            patch.partnerJoined = false;
+            patch.partnerMuted = true;
+          }
         }
         if (pr) DBService.updatePrivateRoom(roomId, patch);
         if (State.tempPrivateRoomMsgs) delete State.tempPrivateRoomMsgs[roomId];
