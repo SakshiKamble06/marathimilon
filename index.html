@@ -10083,8 +10083,12 @@ Object.assign(App, {
           this.openPrivateRoomEntryGate(roomId);
           return;
         }
-        const seat1User = pr.seat1UserId ? DBService.getUser(pr.seat1UserId) : (pr.hostJoined ? DBService.getUser(pr.hostId) : null);
-        const seat2User = pr.seat2UserId ? DBService.getUser(pr.seat2UserId) : (pr.partnerJoined ? DBService.getUser(pr.invitedId) : null);
+        const seat1User = pr.seat1UserId
+          ? (DBService.getUser(pr.seat1UserId) || (pr.seat1Meta && pr.seat1Meta.id === pr.seat1UserId ? pr.seat1Meta : null))
+          : (pr.hostJoined ? DBService.getUser(pr.hostId) : null);
+        const seat2User = pr.seat2UserId
+          ? (DBService.getUser(pr.seat2UserId) || (pr.seat2Meta && pr.seat2Meta.id === pr.seat2UserId ? pr.seat2Meta : null))
+          : (pr.partnerJoined ? DBService.getUser(pr.invitedId) : null);
         const seat1Occupied = !!seat1User;
         const seat2Occupied = !!seat2User;
         const seat1Muted = (pr.seat1Muted !== undefined ? pr.seat1Muted : pr.hostMuted) !== false;
@@ -10116,7 +10120,16 @@ Object.assign(App, {
           }
         }
         if (typeof this._ensurePrivateRoomRealtime === 'function') {
-          this._ensurePrivateRoomRealtime(roomId);
+          const ch = this._ensurePrivateRoomRealtime(roomId);
+          if (ch && State._lastPrivHelloRoom !== roomId) {
+            State._lastPrivHelloRoom = roomId;
+            setTimeout(() => {
+              try {
+                ch.send({ type: 'broadcast', event: 'priv_seat_hello', payload: { roomId, from: me?.id || '' } });
+                if (typeof this._broadcastPrivateRoomSeatSync === 'function') this._broadcastPrivateRoomSeatSync(roomId);
+              } catch (e) {}
+            }, 350);
+          }
         }
         const tempMsgs = Array.isArray(State.tempPrivateRoomMsgs[roomId]) ? State.tempPrivateRoomMsgs[roomId] : [];
         const welcomeMsg = {
@@ -10354,15 +10367,17 @@ Object.assign(App, {
           toast(isMr() ? 'तुम्ही Seat 2 वर बसला आहात (माइक बंद आहे).' : 'You took Seat 2 (Mic is OFF by default).', 'success');
         }
         DBService.updatePrivateRoom(roomId, patch);
+        if (typeof this._broadcastPrivateRoomSeatSync === 'function') this._broadcastPrivateRoomSeatSync(roomId);
         this.openPrivateRoom(roomId);
       },
       leavePrivateRoomSeat(roomId, seatNo) {
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
         if (!pr) return;
         const patch = seatNo === 1
-          ? { seat1UserId: '', seat1Muted: true, hostJoined: false, hostMuted: true }
-          : { seat2UserId: '', seat2Muted: true, partnerJoined: false, partnerMuted: true };
+          ? { seat1UserId: '', seat1Muted: true, seat1Meta: null, hostJoined: false, hostMuted: true }
+          : { seat2UserId: '', seat2Muted: true, seat2Meta: null, partnerJoined: false, partnerMuted: true };
         DBService.updatePrivateRoom(roomId, patch);
+        if (typeof this._broadcastPrivateRoomSeatSync === 'function') this._broadcastPrivateRoomSeatSync(roomId);
         toast(isMr() ? 'तुम्ही सीट सोडली आहे.' : 'You left the seat.', 'info');
         this.openPrivateRoom(roomId);
       },
@@ -10393,6 +10408,7 @@ Object.assign(App, {
             console.warn('Mic level meter start failed:', err?.message || err);
           }
         }
+        if (typeof this._broadcastPrivateRoomSeatSync === 'function') this._broadcastPrivateRoomSeatSync(roomId);
         this.openPrivateRoom(roomId);
       },
       exitPrivateRoom(roomId) {
@@ -10405,17 +10421,23 @@ Object.assign(App, {
           if (cur1 === me.id) {
             patch.seat1UserId = '';
             patch.seat1Muted = true;
+            patch.seat1Meta = null;
             patch.hostJoined = false;
             patch.hostMuted = true;
           }
           if (cur2 === me.id) {
             patch.seat2UserId = '';
             patch.seat2Muted = true;
+            patch.seat2Meta = null;
             patch.partnerJoined = false;
             patch.partnerMuted = true;
           }
         }
-        if (pr) DBService.updatePrivateRoom(roomId, patch);
+        if (pr) {
+          DBService.updatePrivateRoom(roomId, patch);
+          if (typeof this._broadcastPrivateRoomSeatSync === 'function') this._broadcastPrivateRoomSeatSync(roomId);
+        }
+        if (State._lastPrivHelloRoom === roomId) State._lastPrivHelloRoom = null;
         if (State.tempPrivateRoomMsgs) delete State.tempPrivateRoomMsgs[roomId];
         if (State.activePrivateRoomId === roomId) State.activePrivateRoomId = null;
         if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.leaveRoom();
@@ -10688,12 +10710,78 @@ Object.assign(App, {
               const stage = document.getElementById('priv-room-stage-' + roomId);
               if (stage) this.spawnReactionBurstOnStage(stage, payload.emoji, 3);
             })
+            .on('broadcast', { event: 'priv_seat_sync' }, ({ payload }) => {
+              if (!payload || payload.roomId !== roomId) return;
+              const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+              if (!pr) return;
+              const patch = {};
+              if (payload.seat1UserId !== undefined) patch.seat1UserId = payload.seat1UserId;
+              if (payload.seat1Muted !== undefined) patch.seat1Muted = payload.seat1Muted;
+              if (payload.seat1Meta !== undefined) patch.seat1Meta = payload.seat1Meta;
+              if (payload.seat2UserId !== undefined) patch.seat2UserId = payload.seat2UserId;
+              if (payload.seat2Muted !== undefined) patch.seat2Muted = payload.seat2Muted;
+              if (payload.seat2Meta !== undefined) patch.seat2Meta = payload.seat2Meta;
+              if (payload.hostJoined !== undefined) patch.hostJoined = payload.hostJoined;
+              if (payload.hostMuted !== undefined) patch.hostMuted = payload.hostMuted;
+              if (payload.partnerJoined !== undefined) patch.partnerJoined = payload.partnerJoined;
+              if (payload.partnerMuted !== undefined) patch.partnerMuted = payload.partnerMuted;
+              if (Object.keys(patch).length) {
+                DBService.updatePrivateRoom(roomId, patch);
+                if (State.activePrivateRoomId === roomId) {
+                  this.openPrivateRoom(roomId);
+                }
+              }
+            })
+            .on('broadcast', { event: 'priv_seat_hello' }, ({ payload }) => {
+              if (!payload || payload.roomId !== roomId) return;
+              if (typeof this._broadcastPrivateRoomSeatSync === 'function') {
+                this._broadcastPrivateRoomSeatSync(roomId);
+              }
+            })
             .subscribe();
           this._privRoomChannels.set(roomId, ch);
           return ch;
         } catch (e) {
           return null;
         }
+      },
+      _broadcastPrivateRoomSeatSync(roomId) {
+        try {
+          const ch = this._ensurePrivateRoomRealtime(roomId);
+          const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+          if (!ch || !pr) return;
+          const packMeta = (uid) => {
+            if (!uid) return null;
+            const u = DBService.getUser(uid);
+            if (!u) return null;
+            return {
+              id: u.id,
+              name: u.name || u.nameEn || 'Member',
+              nameEn: u.nameEn || u.name || 'Member',
+              photoUrl: (typeof getUserPhoto === 'function') ? getUserPhoto(u) : (u.photoUrl || ''),
+              online: true
+            };
+          };
+          const s1 = pr.seat1UserId || (pr.hostJoined ? pr.hostId : '');
+          const s2 = pr.seat2UserId || (pr.partnerJoined ? pr.invitedId : '');
+          ch.send({
+            type: 'broadcast',
+            event: 'priv_seat_sync',
+            payload: {
+              roomId,
+              seat1UserId: s1 || '',
+              seat1Muted: (pr.seat1Muted !== undefined ? pr.seat1Muted : pr.hostMuted) !== false,
+              seat1Meta: packMeta(s1) || pr.seat1Meta || null,
+              seat2UserId: s2 || '',
+              seat2Muted: (pr.seat2Muted !== undefined ? pr.seat2Muted : pr.partnerMuted) !== false,
+              seat2Meta: packMeta(s2) || pr.seat2Meta || null,
+              hostJoined: !!pr.hostJoined,
+              hostMuted: pr.hostMuted !== false,
+              partnerJoined: !!pr.partnerJoined,
+              partnerMuted: pr.partnerMuted !== false
+            }
+          });
+        } catch (e) {}
       },
       sendPrivateRoomMsg(e, roomId) {
         e.preventDefault();
