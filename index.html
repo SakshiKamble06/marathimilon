@@ -17,6 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <script>
+// --- js/tailwind-config.js ---
     tailwind.config = {
       theme: {
         extend: {
@@ -49,6 +50,7 @@
 
   </script>
   <style>
+/* css/styles.css */
     body {
       background: #fdf7ee;
       color: #24191c;
@@ -379,6 +381,7 @@
   <!-- Core Modules -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+// --- js/i18n.js ---
     /* =====================================================================
      * 1. BILINGUAL DICTIONARY (mr / en) — Default: Marathi (mr)
      * ===================================================================== */
@@ -517,6 +520,7 @@
 
   </script>
   <script>
+// --- js/seed-data.js ---
     /* =====================================================================
      * 2. DEFAULT SEED DATA (Matches SPEC.md exactly)
      * ===================================================================== */
@@ -742,6 +746,7 @@
 
   </script>
   <script>
+// --- js/db-service.js ---
     /* =====================================================================
      * 3. CENTRALIZED DBService (Phase 1: localStorage | Phase 2: Supabase)
      * ===================================================================== */
@@ -881,7 +886,7 @@
             planNameEn: plan.nameEn,
             price: Number(plan.price) || 0,
             durationDays: Number(plan.durationDays) || 90,
-            status: 'available',
+            status: 'available', // available | transferred | used
             assignedToId: '',
             assignedToName: '',
             assignedToRole: '',
@@ -902,13 +907,15 @@
         return created;
       },
       transferEPin(code, { toId, toRole = 'agent', toName = '' }) {
+        const cleanId = String(toId || '').trim();
+        if (!cleanId) return null;
         const list = this.getEPins();
         const pin = list.find(x => x.code === String(code || '').trim().toUpperCase());
         if (!pin || pin.status === 'used') return null;
         pin.status = 'transferred';
-        pin.assignedToId = String(toId || '').trim();
+        pin.assignedToId = cleanId;
         pin.assignedToRole = String(toRole || 'agent').trim();
-        pin.assignedToName = String(toName || toId || '').trim();
+        pin.assignedToName = String(toName || cleanId).trim();
         pin.transferredAt = new Date().toISOString();
         pin.history = Array.isArray(pin.history) ? pin.history : [];
         pin.history.push({
@@ -923,13 +930,16 @@
         return pin;
       },
       redeemEPin(code, userId) {
+        const cleanCode = String(code || '').trim().toUpperCase();
+        if (!cleanCode) return { ok: false, errorMr: 'कृपया ई-पिन कोड टाका.', errorEn: 'Please enter an E-Pin code.' };
         const list = this.getEPins();
-        const pin = list.find(x => x.code === String(code || '').trim().toUpperCase());
+        const pin = list.find(x => x.code === cleanCode);
         if (!pin) return { ok: false, errorMr: 'हा ई-पिन कोड सापडला नाही.', errorEn: 'E-Pin code not found.' };
         if (pin.status === 'used') return { ok: false, errorMr: 'हा ई-पिन आधीच वापरला गेला आहे.', errorEn: 'This E-Pin has already been used.' };
         const user = this.getUser(userId);
         if (!user) return { ok: false, errorMr: 'सदस्य (User ID) सापडला नाही.', errorEn: 'User not found.' };
         const plan = this.getPlan(pin.planId);
+        if (!plan || plan.id === 'free') return { ok: false, errorMr: 'हा ई-पिन प्लॅन अवैध आहे.', errorEn: 'Invalid E-Pin plan.' };
         const now = new Date();
         const expiry = new Date(now.getTime() + (Number(pin.durationDays || plan.durationDays || 90) * 86400000));
         const nextUsage = {
@@ -947,6 +957,7 @@
         pin.usedByName = user.name || user.nameEn || user.id;
         pin.usedAt = now.toISOString();
         pin.commissionCredited = 0;
+        // Auto-credit staff wallet ONLY when a matching staff record exists (matches Supabase RPC)
         if (pin.assignedToId && ['district_manager', 'agent', 'madhyasth', 'host', 'co_host'].includes(pin.assignedToRole)) {
           const rates = this.getEPinCommissions();
           const commAmt = Math.max(0, Number(rates[plan.id]) || 0);
@@ -960,18 +971,18 @@
             if (staffRec) {
               staffRec.earnings = (Number(staffRec.earnings) || 0) + commAmt;
               staffRec.premium = (Number(staffRec.premium) || 0) + 1;
+              if (!Array.isArray(this._data.commissionLedger)) this._data.commissionLedger = [];
+              this._data.commissionLedger.unshift({
+                id: 'c_epin_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                agentId: staffRec.id,
+                paymentId: pin.code,
+                itemLabel: `E-Pin Commission (${plan.nameEn} • ${pin.code})`,
+                amount: commAmt,
+                status: 'credited',
+                createdAt: pin.usedAt
+              });
+              pin.commissionCredited = commAmt;
             }
-            if (!Array.isArray(this._data.commissionLedger)) this._data.commissionLedger = [];
-            this._data.commissionLedger.unshift({
-              id: 'c_epin_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-              agentId: staffRec ? staffRec.id : pin.assignedToId,
-              paymentId: pin.code,
-              itemLabel: `E-Pin Commission (${plan.nameEn} • ${pin.code})`,
-              amount: commAmt,
-              status: 'credited',
-              createdAt: pin.usedAt
-            });
-            pin.commissionCredited = commAmt;
           }
         }
         pin.history = Array.isArray(pin.history) ? pin.history : [];
@@ -979,6 +990,35 @@
         this.logActivity(`E-Pin ${pin.code} redeemed by ${pin.usedByName} for ${plan.nameEn}${pin.commissionCredited ? ` (Wallet +₹${pin.commissionCredited})` : ''}`);
         this.save();
         return { ok: true, pin, plan, user, commissionCredited: pin.commissionCredited };
+      },
+      markEPinRedeemedLocal(code, userId, planId, expiresAt, commissionCredited = 0) {
+        const cleanCode = String(code || '').trim().toUpperCase();
+        const user = this.getUser(userId);
+        const plan = this.getPlan(planId);
+        const nowIso = new Date().toISOString();
+        if (user && plan) {
+          const nextUsage = {
+            ...(user.usage || { matchesUsed: 0, interestsUsed: 0, viewsUsed: 0, boostsLeft: 0 }),
+            boostsLeft: ((user.usage && Number(user.usage.boostsLeft)) || 0) + ((plan.limits && Number(plan.limits.boosts)) || 0)
+          };
+          this.updateUser(user.id, {
+            planId: plan.id,
+            planStart: nowIso,
+            planExpiry: expiresAt || new Date(Date.now() + (Number(plan.durationDays || 90) * 86400000)).toISOString(),
+            usage: nextUsage
+          });
+        }
+        const pin = this.getEPins().find(x => x.code === cleanCode);
+        if (pin) {
+          pin.status = 'used';
+          pin.usedById = user ? user.id : userId;
+          pin.usedByName = user ? (user.name || user.nameEn || user.id) : String(userId || '');
+          pin.usedAt = nowIso;
+          pin.commissionCredited = Number(commissionCredited) || 0;
+          pin.history = Array.isArray(pin.history) ? pin.history : [];
+          pin.history.push({ action: 'redeemed', userId: pin.usedById, userName: pin.usedByName, commission: pin.commissionCredited, at: nowIso });
+        }
+        this.save();
       },
       getEPinCommissions() {
         if (!this._data.epinCommissions || typeof this._data.epinCommissions !== 'object') {
@@ -1603,6 +1643,7 @@
 
   </script>
   <script>
+// --- js/supabase-client.js ---
     /* =====================================================================
      * SUPABASE DUAL-MODE ADAPTER (Phase 2)
      * Uses @supabase/supabase-js v2 CDN when URL + Anon Key are configured.
@@ -2508,6 +2549,40 @@
         return data;
       },
 
+      async adminRedeemEPinRemote(code, targetUserId) {
+        const sb = this.getClient();
+        if (!sb) throw new Error('Supabase is not configured.');
+        const { data, error } = await sb.rpc('admin_redeem_epin', {
+          p_code: String(code || '').trim().toUpperCase(),
+          p_target_user_id: targetUserId
+        });
+        if (error) throw error;
+        return data;
+      },
+
+      async deleteEPinRemote(code) {
+        const sb = this.getClient();
+        if (!sb || !code) return false;
+        const { error } = await sb
+          .from('epins')
+          .delete()
+          .eq('code', String(code).trim().toUpperCase());
+        if (error) throw error;
+        return true;
+      },
+
+      async fetchEPinCommissionsRemote() {
+        const sb = this.getClient();
+        if (!sb) return null;
+        const { data, error } = await sb
+          .from('app_settings')
+          .select('value')
+          .eq('key', 'epin_commissions')
+          .maybeSingle();
+        if (error) throw error;
+        return data?.value || null;
+      },
+
       async saveEPinCommissionsRemote(rates) {
         const sb = this.getClient();
         if (!sb) return null;
@@ -2530,6 +2605,7 @@
 
   </script>
   <script>
+// --- js/webrtc-audio.js ---
     /* =====================================================================
      * WebRTC REAL-TIME VOICE ENGINE (Zero-dependency P2P Mesh + Supabase Signaling)
      * - Uses Supabase Realtime Broadcast for SDP offer/answer/ICE signaling.
@@ -2906,6 +2982,7 @@
 
   </script>
   <script>
+// --- js/state-utils.js ---
     /* =====================================================================
      * 4. STATE & UTILITIES
      * ===================================================================== */
@@ -3247,7 +3324,7 @@
           el.dispatchEvent(new Event('input'));
         }
         if (onDone) onDone(transcript);
-        toast((isMr() ? 'नोंदवले:' : 'Captured: ') + transcript, 'success');
+        toast((isMr() ? 'नोंदवले: ' : 'Captured: ') + transcript, 'success');
       };
       rec.onerror = (e) => {
         State.micListening = false;
@@ -3290,6 +3367,7 @@
 
   </script>
   <script>
+// --- js/maharashtra-locations.js ---
 /* -------------------------------------------------------------------------
  * Maharashtra Districts (36), Talukas & Villages/Cities Cascading Selector
  * Used in New Registration (नवीन नोंदणी) forms across Marathi Milan.
@@ -4041,6 +4119,7 @@
 
   </script>
   <script>
+// --- js/education-options.js ---
 /* -------------------------------------------------------------------------
  * Maharashtra Education (शिक्षण) Dropdown Options & Helper
  * Used in New Registration (नवीन नोंदणी) forms across Marathi Milan.
@@ -4248,6 +4327,7 @@
 
   </script>
   <script>
+// --- js/caste-options.js ---
 /* -------------------------------------------------------------------------
  * Maharashtra Caste / Community (जात / समाज) Dropdown Options & Helper
  * Used in New Registration (नवीन नोंदणी) forms across Marathi Milan.
@@ -4491,6 +4571,7 @@
 
   </script>
   <script>
+// --- js/app.js ---
     /* =====================================================================
      * 5. APPLICATION CONTROLLER & RENDERERS
      * ===================================================================== */
@@ -5106,7 +5187,6 @@
                   toId: me.id,
                   text: payload.text,
                   createdAt: payload.createdAt || new Date().toISOString(),
-                  time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                   status: State.view === 'chat' && State.chatWithId === resolvedFromId ? 'read' : 'delivered'
                 });
                 if (State.view !== 'chat' || State.chatWithId !== resolvedFromId) {
@@ -5757,6 +5837,7 @@
 
   <!-- View Modules -->
   <script>
+// --- js/views/public-auth.js ---
 Object.assign(App, {
       /* -------------------------------------------------------------------
        * PUBLIC LANDING, LOGIN, REGISTER
@@ -7526,7 +7607,10 @@ Object.assign(App, {
         DBService.addUser(newUser);
         let activePlan = DBService.getPlan('free');
         let localEPinOk = false;
-        if (regEPinCode) {
+        const sbRegActive = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive();
+        // When Supabase is active, redeem the E-Pin remotely AFTER signUp succeeds so
+        // failed signups never burn the local E-Pin or falsely credit commission.
+        if (regEPinCode && !sbRegActive) {
           const pinRes = DBService.redeemEPin(regEPinCode, newUser.id);
           if (pinRes.ok) {
             localEPinOk = true;
@@ -7536,7 +7620,6 @@ Object.assign(App, {
               : `E-Pin redeemed! ${activePlan.nameEn} plan activated! 🎉`, 'success');
           }
         }
-        const sbRegActive = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive();
         if (sbRegActive) {
           const regMob10 = String(check.mobile || '').replace(/\D/g, '').slice(-10);
           const authEmail = `${regMob10}@marathimilan.in`;
@@ -7557,19 +7640,28 @@ Object.assign(App, {
                 });
                 if (regEPinCode && typeof DBService.getSupabase().redeemEPinRemote === 'function') {
                   const r = await DBService.getSupabase().redeemEPinRemote(regEPinCode);
-                  if (r && r.ok && !localEPinOk) {
+                  if (r && r.ok) {
                     const rp = DBService.getPlan(r.plan_id);
-                    DBService.updateUser(newUser.id, {
-                      planId: r.plan_id,
-                      planStart: new Date().toISOString(),
-                      planExpiry: r.expires_at
-                    });
+                    if (typeof DBService.markEPinRedeemedLocal === 'function') {
+                      DBService.markEPinRedeemedLocal(regEPinCode, newUser.id, r.plan_id, r.expires_at, r.commission_credited || 0);
+                    } else {
+                      DBService.updateUser(newUser.id, {
+                        planId: r.plan_id,
+                        planStart: new Date().toISOString(),
+                        planExpiry: r.expires_at
+                      });
+                    }
                     toast(isMr()
                       ? `अभिनंदन! ई-पिनद्वारे ${rp ? rp.nameMr : r.plan_id} प्लॅन सक्रिय झाला! 🎉`
-                      : `E-Pin redeemed! Plan activated! 🎉`, 'success');
+                      : `E-Pin redeemed! ${rp ? rp.nameEn : r.plan_id} plan activated! 🎉`, 'success');
                     this.render();
-                  } else if (!localEPinOk && r && !r.ok) {
-                    toast(isMr() ? 'नोंदणी पूर्ण झाली (Free प्लॅन), पण ई-पिन अवैध किंवा आधीच वापरलेला आहे.' : 'Registered on Free plan, but E-Pin is invalid or already used.', 'warn');
+                  } else {
+                    const errMsg = r?.error || '';
+                    toast(isMr()
+                      ? (/already used/i.test(errMsg)
+                        ? 'नोंदणी पूर्ण झाली (Free प्लॅन), पण हा ई-पिन आधीच वापरलेला आहे.'
+                        : 'नोंदणी पूर्ण झाली (Free प्लॅन), पण ई-पिन अवैध किंवा सापडला नाही.')
+                      : `Registered on Free plan, but E-Pin failed: ${errMsg || 'invalid or already used'}.`, 'warn');
                   }
                 }
               } catch (e) {
@@ -7781,6 +7873,7 @@ Object.assign(App, {
 
   </script>
   <script>
+// --- js/views/subscriptions.js ---
 Object.assign(App, {
       /* -------------------------------------------------------------------
        * SUBSCRIPTION PLANS UI (Public & User)
@@ -7836,45 +7929,58 @@ Object.assign(App, {
         }
         const raw = (e.target.epinCode?.value || '').trim().toUpperCase();
         if (!raw) return;
-        const res = DBService.redeemEPin(raw, State.currentUserId);
-        if (res.ok) {
-          if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
-            const sb = DBService.getSupabase();
-            if (sb && typeof sb.redeemEPinRemote === 'function') {
-              sb.redeemEPinRemote(raw).catch(err => console.warn('Supabase redeem_epin sync skipped:', err?.message || err));
+
+        // When Supabase is active, redeem atomically on the server FIRST to prevent
+        // false success on already-used pins or double-redemption across devices.
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.redeemEPinRemote === 'function') {
+            try {
+              const r = await sb.redeemEPinRemote(raw);
+              if (r && r.ok) {
+                const plan = DBService.getPlan(r.plan_id);
+                if (typeof DBService.markEPinRedeemedLocal === 'function') {
+                  DBService.markEPinRedeemedLocal(raw, State.currentUserId, r.plan_id, r.expires_at, r.commission_credited || 0);
+                } else {
+                  DBService.updateUser(State.currentUserId, {
+                    planId: r.plan_id,
+                    planStart: new Date().toISOString(),
+                    planExpiry: r.expires_at
+                  });
+                }
+                e.target.reset();
+                toast(isMr()
+                  ? `अभिनंदन! ई-पिनद्वारे तुमचा ${plan ? plan.nameMr : r.plan_id} प्लॅन सक्रिय झाला आहे! 🎉`
+                  : `Congratulations! Your ${plan ? plan.nameEn : r.plan_id} plan is now active via E-Pin! 🎉`, 'success');
+                this.render();
+                return;
+              }
+              const errMsg = r?.error || '';
+              if (/already used/i.test(errMsg)) {
+                toast(isMr() ? 'हा ई-पिन आधीच वापरला गेला आहे.' : 'This E-Pin has already been used.', 'error');
+              } else if (/not found/i.test(errMsg)) {
+                toast(isMr() ? 'हा ई-पिन कोड सापडला नाही.' : 'E-Pin code not found.', 'error');
+              } else {
+                toast(errMsg || (isMr() ? 'ई-पिन सक्रिय करता आला नाही.' : 'Could not redeem E-Pin.'), 'error');
+              }
+              return;
+            } catch (err) {
+              console.warn('Supabase remote redeem_epin failed:', err?.message || err);
+              toast(isMr() ? 'सर्व्हरशी संपर्क होऊ शकला नाही. कृपया पुन्हा प्रयत्न करा.' : 'Could not verify E-Pin with server. Please try again.', 'error');
+              return;
             }
           }
+        }
+
+        // Offline / Phase 1 localStorage mode
+        const res = DBService.redeemEPin(raw, State.currentUserId);
+        if (res.ok) {
           e.target.reset();
           toast(isMr()
             ? `अभिनंदन! ई-पिनद्वारे तुमचा ${res.plan.nameMr} प्लॅन सक्रिय झाला आहे! 🎉`
             : `Congratulations! Your ${res.plan.nameEn} plan is now active via E-Pin! 🎉`, 'success');
           this.render();
           return;
-        }
-        // Fallback: try redeeming directly from Supabase (e.g., pin created on another device)
-        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
-          try {
-            const sb = DBService.getSupabase();
-            if (sb && typeof sb.redeemEPinRemote === 'function') {
-              const r = await sb.redeemEPinRemote(raw);
-              if (r && r.ok) {
-                const plan = DBService.getPlan(r.plan_id);
-                DBService.updateUser(State.currentUserId, {
-                  planId: r.plan_id,
-                  planStart: new Date().toISOString(),
-                  planExpiry: r.expires_at
-                });
-                e.target.reset();
-                toast(isMr()
-                  ? `अभिनंदन! ई-पिनद्वारे तुमचा ${plan ? plan.nameMr : r.plan_id} प्लॅन सक्रिय झाला आहे! 🎉`
-                  : `Congratulations! Plan activated via E-Pin! 🎉`, 'success');
-                this.render();
-                return;
-              }
-            }
-          } catch (err) {
-            console.warn('Supabase remote redeem_epin failed:', err?.message || err);
-          }
         }
         toast(isMr() ? res.errorMr : res.errorEn, 'error');
       },
@@ -8429,6 +8535,7 @@ Object.assign(App, {
 
   </script>
   <script>
+// --- js/views/user-home.js ---
 Object.assign(App, {
       /* -------------------------------------------------------------------
        * DASHBOARD HOME (6 Sections) + NEW SIDEBAR VIEWS
@@ -9118,7 +9225,7 @@ Object.assign(App, {
                       </span>
                       <div class="absolute bottom-2.5 left-3 right-3 text-white">
                         <h3 class="font-extrabold text-base truncate">${esc(isMr() ? u.name : u.nameEn)}, ${u.age}</h3>
-                        <div class="text-[11px] text-rose-100 truncate">${esc(formatDistrictTaluka(u))}${u.education ? ' • ' + esc(u.education) : ''}</div>
+                        <div class="text-[11px] text-rose-100 truncate">${esc(isMr() ? u.city : u.cityEn)} • ${esc(u.education)}</div>
                       </div>
                     </div>
                     <div class="p-3.5 space-y-2.5 text-xs flex-1 flex flex-col justify-between">
@@ -9449,7 +9556,6 @@ Object.assign(App, {
                     <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                       <button type="button" onclick="App.openPrivateRoom('${myOwnedRoom.id}')" class="px-3.5 py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-xs"><i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'उघडा' : 'Open'}</button>
                       <button type="button" onclick="App.openEditPrivateRoomModal('${myOwnedRoom.id}')" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs" title="${isMr() ? 'रूम बदला' : 'Modify Room'}"><i class="fa-solid fa-pen-to-square mr-1"></i>${isMr() ? 'बदला' : 'Edit'}</button>
-                      <button type="button" onclick="App.confirmDeletePrivateRoom('${myOwnedRoom.id}')" class="px-3 py-2 rounded-xl bg-rose-700/85 hover:bg-rose-700 text-white font-bold text-xs" title="${isMr() ? 'रूम हटवा' : 'Delete Room'}"><i class="fa-solid fa-trash mr-1"></i>${isMr() ? 'हटवा' : 'Delete'}</button>
                     </div>
                   </div>`;
                 }
@@ -9508,7 +9614,6 @@ Object.assign(App, {
                             ${isHost ? `
                               <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
                                 <button onclick="App.openEditPrivateRoomModal('${pr.id}')" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold" title="${isMr() ? 'रूम बदला (नाव / पासवर्ड)' : 'Edit room (name / password)'}"><i class="fa-solid fa-pen-to-square"></i></button>
-                                <button onclick="App.confirmDeletePrivateRoom('${pr.id}')" class="px-2 py-1 rounded-lg bg-rose-700/80 hover:bg-rose-700 text-white text-[10px] font-bold" title="${isMr() ? 'रूम हटवा' : 'Delete room'}"><i class="fa-solid fa-trash"></i></button>
                               </div>
                             ` : ''}
                           </div>
@@ -10239,8 +10344,9 @@ Object.assign(App, {
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-8 h-8 rounded-full ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद करा' : 'Mute Room')}"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
                 ${isHost ? `<button type="button" onclick="App.openEditPrivateRoomModal('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300" title="${isMr() ? 'रूम बदला' : 'Edit Room'}"><i class="fa-solid fa-pen-to-square text-xs"></i></button>` : ''}
-                ${isHost ? `<button type="button" onclick="App.confirmDeletePrivateRoom('${pr.id}')" class="w-8 h-8 rounded-full bg-rose-700/80 hover:bg-rose-700 text-white" title="${isMr() ? 'रूम हटवा' : 'Delete Room'}"><i class="fa-solid fa-trash text-xs"></i></button>` : ''}
-                <button onclick="App.exitPrivateRoom('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 shrink-0" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}"><i class="fa-solid fa-chevron-down text-xs"></i></button>
+                <button type="button" onclick="App.exitPrivateRoom('${pr.id}')" class="px-2.5 h-8 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold flex items-center gap-1 shadow shrink-0" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}">
+                  <i class="fa-solid fa-right-from-bracket text-[10px]"></i><span>${isMr() ? 'बाहेर' : 'Exit'}</span>
+                </button>
               </div>
             </div>
 
@@ -13426,6 +13532,7 @@ Object.assign(App, {
 
   </script>
   <script>
+// --- js/views/matches-chat.js ---
 Object.assign(App, {
       /* -------------------------------------------------------------------
        * MATCHES, PROFILE DETAILS (Consent-locked), CHAT & VOICE ROOMS
@@ -14592,7 +14699,7 @@ Object.assign(App, {
                   </div>
                 ` : `
                   <div class="px-3.5 py-1.5 text-[10px] font-semibold bg-emerald-50 text-emerald-800 border-t border-emerald-200 flex items-center justify-between gap-2">
-                    <span><i class="fa-solid fa-crown mr-1 text-saffron-600"></i>${isMr() ? myMsgLimits.labelMr : myMsgLimits.labelEn} • Mutual Match</span>
+                    <span><i class="fa-solid fa-crown mr-1 text-saffron-600"></i>${isMr() ? myMsgLimits.labelMr : myMsgLimits.labelEn} • ${isMr() ? 'परस्पर जुळणी' : 'Mutual Match'}</span>
                     <span>${dailyLeft === -1 ? (isMr() ? 'आजचे संदेश: अमर्यादित' : 'Daily messages: Unlimited') : (isMr() ? `आज बाकी संदेश: ${dailyLeft}/${myMsgLimits.dailyLimit}` : `Daily left: ${dailyLeft}/${myMsgLimits.dailyLimit}`)}${bonusCredits > 0 ? ` • ${isMr() ? `क्रेडिट: +${bonusCredits}` : `Credits: +${bonusCredits}`}` : ''}</span>
                   </div>
                 `}
@@ -14690,6 +14797,7 @@ Object.assign(App, {
 
   </script>
   <script>
+// --- js/views/agent.js ---
 Object.assign(App, {
       /* -------------------------------------------------------------------
        * AGENT / MADHYASTH DASHBOARD
@@ -16594,6 +16702,7 @@ Object.assign(App, {
 
   </script>
   <script>
+// --- js/views/admin.js ---
 Object.assign(App, {
       /* -------------------------------------------------------------------
        * ADMIN PANEL DASHBOARD (Desktop-First Sidebar, Analytics, Staff, Payouts)
@@ -19232,13 +19341,26 @@ Object.assign(App, {
         const staff = (typeof DBService.getStaff === 'function') ? DBService.getStaff() : [];
         const users = DBService.getUsers();
         const filter = State.epinFilter || 'all';
+        const planFilter = State.epinPlanFilter || 'all';
         const q = String(State.epinSearch || '').trim().toLowerCase();
         const countAvail = epins.filter(p => p.status === 'available').length;
         const countTrans = epins.filter(p => p.status === 'transferred').length;
         const countUsed = epins.filter(p => p.status === 'used').length;
-        const transferable = epins.filter(p => p.status !== 'used');
+
+        const trPlanFilter = State.epinTransferPlanFilter || 'all';
+        const trStatusFilter = State.epinTransferStatusFilter || 'available';
+        const trRole = State.epinTransferRole || 'district_manager';
+        const transferable = epins.filter(p => {
+          if (p.status === 'used') return false;
+          if (trStatusFilter !== 'all' && p.status !== trStatusFilter) return false;
+          if (trPlanFilter !== 'all' && String(p.planId || '').toLowerCase() !== trPlanFilter) return false;
+          return true;
+        });
+        const transferTargets = this._getEPinTransferTargets(trRole);
+
         const shown = epins.filter(p => {
           if (filter !== 'all' && p.status !== filter) return false;
+          if (planFilter !== 'all' && String(p.planId || '').toLowerCase() !== planFilter) return false;
           if (!q) return true;
           return [p.code, p.planId, p.assignedToId, p.assignedToName, p.assignedToRole, p.usedById, p.usedByName, p.note]
             .some(v => String(v || '').toLowerCase().includes(q));
@@ -19255,6 +19377,7 @@ Object.assign(App, {
           : (s === 'transferred' ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-800');
         return `
           <div class="space-y-4">
+            <!-- Summary KPIs -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
               <div class="bg-white rounded-2xl border p-3 shadow-xs">
                 <div class="text-xl font-extrabold text-brand-900">${epins.length}</div>
@@ -19275,6 +19398,7 @@ Object.assign(App, {
               </div>
             </div>
 
+            <!-- 0. Staff E-Pin Commission Rates -->
             ${(() => {
               const rates = DBService.getEPinCommissions();
               return `
@@ -19299,6 +19423,8 @@ Object.assign(App, {
                 </form>
               `;
             })()}
+
+            <!-- 1. Generate E-Pins -->
             <form onsubmit="App.adminCreateEPins(event)" class="bg-white rounded-2xl border border-saffron-500/30 p-4 shadow-sm space-y-3 text-xs">
               <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-key text-saffron-600 mr-1.5"></i>${isMr() ? 'नवीन ई-पिन तयार करा' : 'Generate New E-Pins'}</h3>
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
@@ -19313,30 +19439,51 @@ Object.assign(App, {
               </div>
             </form>
 
+            <!-- 2. Transfer E-Pin to DM / Mediator / Host / User ID -->
             <form onsubmit="App.adminTransferEPin(event)" class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm space-y-3 text-xs">
-              <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-right-left text-amber-600 mr-1.5"></i>${isMr() ? 'ई-पिन ट्रान्सफर करा' : 'Transfer E-Pin (ID / DM / Mediator / Host)'}</h3>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-right-left text-amber-600 mr-1.5"></i>${isMr() ? 'ई-पिन ट्रान्सफर करा' : 'Transfer E-Pin (ID / DM / Mediator / Host)'}</h3>
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <select aria-label="Filter transfer plan" onchange="State.epinTransferPlanFilter=this.value; App.render();" class="px-2 py-1 rounded-lg border border-amber-200 bg-amber-50/60 font-bold text-brand-900">
+                    <option value="all" ${trPlanFilter === 'all' ? 'selected' : ''}>${isMr() ? 'सर्व प्लॅन' : 'All Plans'}</option>
+                    ${paidPlans.map(p => `<option value="${esc(p.id)}" ${trPlanFilter === p.id ? 'selected' : ''}>${esc(isMr() ? p.nameMr : p.nameEn)}</option>`).join('')}
+                  </select>
+                  <select aria-label="Filter transfer status" onchange="State.epinTransferStatusFilter=this.value; App.render();" class="px-2 py-1 rounded-lg border border-amber-200 bg-amber-50/60 font-bold text-brand-900">
+                    <option value="available" ${trStatusFilter === 'available' ? 'selected' : ''}>${isMr() ? 'फक्त उपलब्ध (Available)' : 'Available Only'}</option>
+                    <option value="transferred" ${trStatusFilter === 'transferred' ? 'selected' : ''}>${isMr() ? 'फक्त ट्रान्सफर झालेले' : 'Transferred Only'}</option>
+                    <option value="all" ${trStatusFilter === 'all' ? 'selected' : ''}>${isMr() ? 'सर्व न वापरलेले' : 'All Unused'}</option>
+                  </select>
+                </div>
+              </div>
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                 <select name="code" required class="px-3 py-2.5 rounded-xl border border-gray-300 bg-white font-mono">
-                  <option value="">${isMr() ? '-- ई-पिन निवडा --' : '-- Select E-Pin --'}</option>
-                  ${transferable.map(p => `<option value="${esc(p.code)}">${esc(p.code)} (${esc(p.planId.toUpperCase())})</option>`).join('')}
+                  <option value="">${isMr() ? `-- ई-पिन निवडा (${transferable.length}) --` : `-- Select E-Pin (${transferable.length}) --`}</option>
+                  ${transferable.map(p => `<option value="${esc(p.code)}">${esc(p.code)} (${esc(p.planId.toUpperCase())} • ${esc(p.status.toUpperCase())})</option>`).join('')}
                 </select>
-                <select name="toRole" required class="px-3 py-2.5 rounded-xl border border-gray-300 bg-white font-semibold">
-                  <option value="district_manager">District Manager (DM)</option>
-                  <option value="agent">Mediator</option>
-                  <option value="host">Voice Host</option>
-                  <option value="user">User (Member ID)</option>
+                <select name="toRole" required onchange="State.epinTransferRole=this.value; App.render();" class="px-3 py-2.5 rounded-xl border border-gray-300 bg-white font-semibold">
+                  <option value="district_manager" ${trRole === 'district_manager' ? 'selected' : ''}>District Manager (DM)</option>
+                  <option value="agent" ${trRole === 'agent' ? 'selected' : ''}>Mediator / Agent</option>
+                  <option value="host" ${trRole === 'host' ? 'selected' : ''}>Voice Host</option>
+                  <option value="user" ${trRole === 'user' ? 'selected' : ''}>User (Member ID)</option>
                 </select>
-                <input name="toId" list="epin-target-list" required placeholder="${isMr() ? 'ID किंवा नाव निवडा/टाका' : 'Select/Enter ID or Name'}" class="px-3 py-2.5 rounded-xl border border-gray-300 font-mono" />
+                <div>
+                  <input name="toId" list="epin-target-list" required autocomplete="off" placeholder="${isMr() ? `ID / नाव / जिल्हा शोधा (${transferTargets.length})` : `Search ID / Name / District (${transferTargets.length})`}" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 font-mono" />
+                  <div class="mt-1 text-[10px] font-semibold ${transferTargets.length ? 'text-emerald-700' : 'text-amber-700'}">
+                    ${transferTargets.length
+                      ? (isMr() ? `जुळलेला डेटा: ${transferTargets.length} नोंदी (${trRole === 'user' ? 'सदस्य' : 'स्टाफ'})` : `Filtered matches: ${transferTargets.length} (${trRole === 'user' ? 'Users' : 'Staff'})`)
+                      : (isMr() ? 'या भूमिकेसाठी सध्या डेटा नाही — थेट ID टाकू शकता.' : 'No saved records for this role — enter ID manually.')}
+                  </div>
+                </div>
                 <datalist id="epin-target-list">
-                  ${staff.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.role || 'staff')})</option>`).join('')}
-                  ${users.slice(0, 60).map(u => `<option value="${esc(u.id)}">${esc(u.name || u.nameEn)} (User)</option>`).join('')}
+                  ${transferTargets.map(item => `<option value="${esc(item.id)}">${esc(item.label)}</option>`).join('')}
                 </datalist>
-                <button type="submit" class="py-2.5 px-4 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold shadow">
+                <button type="submit" class="py-2.5 px-4 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold shadow self-start">
                   <i class="fa-solid fa-paper-plane mr-1"></i>${isMr() ? 'ट्रान्सफर करा' : 'Transfer'}
                 </button>
               </div>
             </form>
 
+            <!-- 3. E-Pin Record Table -->
             <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-list-check text-brand-700 mr-1.5"></i>${isMr() ? `ई-पिन रेकॉर्ड (${shown.length})` : `E-Pin Records (${shown.length})`}</h3>
@@ -19344,7 +19491,11 @@ Object.assign(App, {
                   ${[['all', isMr() ? 'सर्व' : 'All'], ['available', 'Available'], ['transferred', 'Transferred'], ['used', 'Used']].map(([k, lbl]) => `
                     <button type="button" onclick="State.epinFilter='${k}'; App.render();" class="px-2.5 py-1 rounded-lg font-bold ${filter === k ? 'bg-brand-800 text-white' : 'bg-gray-100 text-gray-700'}">${lbl}</button>
                   `).join('')}
-                  <input value="${esc(State.epinSearch || '')}" oninput="State.epinSearch=this.value; App.render();" placeholder="${isMr() ? 'कोड / ID शोधा...' : 'Search code/ID...'}" class="px-2.5 py-1 rounded-lg border border-gray-300 text-[11px] font-mono" />
+                  <select aria-label="Filter records by plan" onchange="State.epinPlanFilter=this.value; App.render();" class="px-2 py-1 rounded-lg border border-gray-300 bg-white font-bold text-gray-700">
+                    <option value="all" ${planFilter === 'all' ? 'selected' : ''}>${isMr() ? 'सर्व प्लॅन' : 'All Plans'}</option>
+                    ${paidPlans.map(p => `<option value="${esc(p.id)}" ${planFilter === p.id ? 'selected' : ''}>${esc(isMr() ? p.nameMr : p.nameEn)}</option>`).join('')}
+                  </select>
+                  <input value="${esc(State.epinSearch || '')}" oninput="App.filterEPinsTable(this.value)" placeholder="${isMr() ? 'कोड / ID शोधा...' : 'Search code/ID...'}" class="px-2.5 py-1 rounded-lg border border-gray-300 text-[11px] font-mono" />
                 </div>
               </div>
               <div class="overflow-x-auto">
@@ -19359,11 +19510,11 @@ Object.assign(App, {
                       <th class="p-2 text-right">${isMr() ? 'कृती' : 'Actions'}</th>
                     </tr>
                   </thead>
-                  <tbody class="divide-y divide-gray-100">
+                  <tbody id="epin-table-body" class="divide-y divide-gray-100">
                     ${shown.length === 0
                       ? `<tr><td colspan="6" class="p-4 text-center text-gray-500">${isMr() ? 'अद्याप कोणतेही ई-पिन नाहीत.' : 'No E-Pins yet.'}</td></tr>`
                       : shown.map(p => `
-                        <tr>
+                        <tr data-epin-search="${esc([p.code, p.planId, p.assignedToId, p.assignedToName, p.assignedToRole, p.usedById, p.usedByName, p.note].join(' ').toLowerCase())}">
                           <td class="p-2 font-mono font-bold text-brand-900 whitespace-nowrap">${esc(p.code)}</td>
                           <td class="p-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${badgeForPlan(p.planId)}">${esc(p.planId)} • ₹${p.price}</span></td>
                           <td class="p-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${statusBadge(p.status)}">${esc(p.status)}</span></td>
@@ -19374,7 +19525,7 @@ Object.assign(App, {
                           <td class="p-2 text-right whitespace-nowrap">
                             <button type="button" onclick="navigator.clipboard?.writeText('${esc(p.code)}'); toast('${isMr() ? 'ई-पिन कॉपी झाला!' : 'E-Pin copied!'}','success');" class="px-2 py-1 rounded bg-gray-100 hover:bg-gray-200 text-gray-700" title="Copy"><i class="fa-solid fa-copy"></i></button>
                             ${p.status !== 'used' ? `<button type="button" onclick="App.adminRedeemEPinPrompt('${esc(p.code)}')" class="px-2 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold" title="${isMr() ? 'सदस्यासाठी सक्रिय करा' : 'Redeem for user'}"><i class="fa-solid fa-check"></i></button>` : ''}
-                            ${p.status !== 'used' ? `<button type="button" onclick="DBService.deleteEPin('${esc(p.code)}'); toast('${isMr() ? 'ई-पिन हटवला.' : 'E-Pin deleted.'}','info'); App.render();" class="px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700" title="Delete"><i class="fa-solid fa-trash"></i></button>` : ''}
+                            ${p.status !== 'used' ? `<button type="button" onclick="App.adminDeleteEPin('${esc(p.code)}')" class="px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700" title="Delete"><i class="fa-solid fa-trash"></i></button>` : ''}
                           </td>
                         </tr>
                       `).join('')}
@@ -19504,9 +19655,25 @@ Object.assign(App, {
           if (changed > 0 || showToast) {
             DBService._data.epins = Array.from(byCode.values()).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
             DBService.save();
-            if (showToast) toast(isMr() ? `Supabase मधून ${mapped.length} ई-पिन सिंक झाले!` : `Synced ${mapped.length} E-Pins from Supabase!`, 'success');
-            if (changed > 0 || showToast) this.render();
           }
+          if (typeof sb.fetchEPinCommissionsRemote === 'function') {
+            try {
+              const remoteRates = await sb.fetchEPinCommissionsRemote();
+              if (remoteRates && typeof remoteRates === 'object') {
+                DBService._data.epinCommissions = {
+                  silver: Math.max(0, Number(remoteRates.silver) || 0),
+                  gold: Math.max(0, Number(remoteRates.gold) || 0),
+                  platinum: Math.max(0, Number(remoteRates.platinum) || 0)
+                };
+                DBService.save();
+                changed++;
+              }
+            } catch (rateErr) {
+              console.warn('Supabase epin_commissions fetch skipped:', rateErr?.message || rateErr);
+            }
+          }
+          if (showToast) toast(isMr() ? `Supabase मधून ${mapped.length} ई-पिन सिंक झाले!` : `Synced ${mapped.length} E-Pins from Supabase!`, 'success');
+          if (changed > 0 || showToast) this.render();
         } catch (err) {
           console.warn('Supabase fetchEPins skipped:', err?.message || err);
           if (showToast) toast(isMr() ? 'ई-पिन सिंक करताना त्रुटी आली.' : 'Could not sync E-Pins from Supabase.', 'warn');
@@ -19574,10 +19741,91 @@ Object.assign(App, {
         }
         this.render();
       },
-      adminRedeemEPinPrompt(code) {
+      _getEPinTransferTargets(roleKey) {
+        const staff = (typeof DBService.getStaff === 'function') ? DBService.getStaff() : [];
+        const users = DBService.getUsers();
+        const r = String(roleKey || '').toLowerCase();
+        if (r === 'user') {
+          return users.slice(0, 120).map(u => ({
+            id: u.id,
+            label: `${u.name || u.nameEn || u.id} • ${u.mobile || u.loginId || ''} • ${u.district || u.city || ''}`.replace(/\s*•\s*$/g, '')
+          }));
+        }
+        return staff
+          .filter(s => {
+            const sr = String(s.role || '').toLowerCase();
+            if (r === 'district_manager') return sr.includes('district') || sr === 'dm';
+            if (r === 'agent') return sr.includes('agent') || sr.includes('madhyasth') || sr.includes('mediator');
+            if (r === 'host') return sr.includes('host');
+            return true;
+          })
+          .map(s => ({
+            id: s.id,
+            label: `${s.name || s.id} (${s.role || 'Staff'}) • ${s.district || ''} • ${s.contact || s.mobile || ''}`.replace(/\s*•\s*$/g, '')
+          }));
+      },
+      filterEPinsTable(val) {
+        State.epinSearch = val;
+        const q = String(val || '').trim().toLowerCase();
+        const tbody = document.getElementById('epin-table-body');
+        if (!tbody) return;
+        tbody.querySelectorAll('tr[data-epin-search]').forEach(tr => {
+          const hay = tr.getAttribute('data-epin-search') || '';
+          tr.classList.toggle('hidden', !!q && !hay.includes(q));
+        });
+      },
+      async adminDeleteEPin(code) {
+        if (!confirm(isMr() ? `ई-पिन ${code} कायमचा हटवायचा का?` : `Delete E-Pin ${code}?`)) return;
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.deleteEPinRemote === 'function') {
+            try {
+              await sb.deleteEPinRemote(code);
+            } catch (err) {
+              console.warn('Supabase deleteEPinRemote failed:', err?.message || err);
+              toast(isMr() ? 'Supabase वरून ई-पिन हटवता आला नाही.' : 'Could not delete E-Pin from Supabase.', 'error');
+              return;
+            }
+          }
+        }
+        DBService.deleteEPin(code);
+        toast(isMr() ? 'ई-पिन हटवला.' : 'E-Pin deleted.', 'info');
+        this.render();
+      },
+      async adminRedeemEPinPrompt(code) {
         const userId = prompt(isMr() ? `ई-पिन ${code} वापरण्यासाठी सदस्य User ID टाका:` : `Enter User ID to redeem ${code}:`);
         if (!userId || !userId.trim()) return;
-        const res = DBService.redeemEPin(code, userId.trim());
+        const targetId = userId.trim();
+        const localUser = DBService.getUser(targetId);
+
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          const sbUuid = localUser?.supabaseUserId || (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetId) ? targetId : '');
+          if (sb && typeof sb.adminRedeemEPinRemote === 'function' && sbUuid) {
+            try {
+              const r = await sb.adminRedeemEPinRemote(code, sbUuid);
+              if (r && r.ok) {
+                const plan = DBService.getPlan(r.plan_id);
+                if (typeof DBService.markEPinRedeemedLocal === 'function') {
+                  DBService.markEPinRedeemedLocal(code, localUser ? localUser.id : targetId, r.plan_id, r.expires_at, r.commission_credited || 0);
+                }
+                toast(isMr()
+                  ? `${localUser ? localUser.name : targetId} यांच्यासाठी ${plan ? plan.nameMr : r.plan_id} प्लॅन ई-पिनने सक्रिय झाला!`
+                  : `Activated ${plan ? plan.nameEn : r.plan_id} for ${localUser ? localUser.nameEn : targetId}!`, 'success');
+                this.render();
+                return;
+              }
+              toast(r?.error || (isMr() ? 'ई-पिन सक्रिय करता आला नाही.' : 'Could not redeem E-Pin.'), 'error');
+              return;
+            } catch (err) {
+              console.warn('Supabase adminRedeemEPinRemote failed:', err?.message || err);
+              toast(isMr() ? 'Supabase वर ई-पिन सक्रिय करता आला नाही.' : 'Failed to redeem E-Pin on Supabase.', 'error');
+              return;
+            }
+          }
+        }
+
+        const res = DBService.redeemEPin(code, targetId);
         if (!res.ok) {
           toast(isMr() ? res.errorMr : res.errorEn, 'error');
           return;
@@ -20121,6 +20369,7 @@ Object.assign(App, {
 
   </script>
   <script>
+// --- js/views/privacy.js ---
 Object.assign(App, {
       /* -------------------------------------------------------------------
        * BILINGUAL DPDP ACT 2023 PRIVACY POLICY (Admin → Account & Public)
@@ -20135,7 +20384,7 @@ Object.assign(App, {
                 <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 text-[11px] font-bold mb-1">
                   <i class="fa-solid fa-shield-halved"></i> DPDP Act 2023 Compliant
                 </div>
-                <h1 class="text-2xl font-extrabold text-brand-900">${isMr() ? 'गोपनीयता धोरण' : 'Privacy Policy (DPDP Act 2023)'}</h1>
+                <h1 class="text-2xl font-extrabold text-brand-900">${isMr() ? 'गोपनीयता धोरण (Privacy Policy)' : 'Privacy Policy (DPDP Act 2023)'}</h1>
                 <p class="text-xs text-gray-500">${isMr() ? 'अखेरचा बदल:' : 'Last Updated:'} ${esc(cfg.lastUpdated)} • ${isAdminMode ? (isMr() ? 'अ‍ॅडमिन → खाते → गोपनीयता धोरण' : 'Admin → Account → Privacy Policy') : t('appName')}</p>
               </div>
               <button onclick="App.toggleLang()" class="px-3 py-1.5 rounded-xl bg-saffron-100 border border-saffron-400 text-brand-900 text-xs font-bold">
@@ -20221,7 +20470,7 @@ Object.assign(App, {
 
               <!-- Data / Account Deletion Request Form -->
               <section class="border-t border-gray-200 pt-4 space-y-3">
-                <h2 class="font-extrabold text-brand-900 text-base">${isMr() ? '६. खाते / डेटा हटवण्याची विनंती' : '6. Account & Data Deletion Request (Right to Erasure)'}</h2>
+                <h2 class="font-extrabold text-brand-900 text-base">${isMr() ? '६. खाते / डेटा हटवण्याची विनंती (Right to Erasure)' : '6. Account & Data Deletion Request (Right to Erasure)'}</h2>
                 <form onsubmit="App.submitDeletionRequest(event)" class="bg-rose-50/70 border border-rose-200 rounded-xl p-4 space-y-2.5">
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <input name="contact" required placeholder="${isMr() ? 'नोंदणीकृत मोबाईल किंवा ईमेल' : 'Registered Mobile or Email'}" class="px-3 py-2 rounded-lg border bg-white text-xs" />
@@ -20290,75 +20539,6 @@ Object.assign(App, {
       });
     }
     window._mmDeferredInstallPrompt = null;
-    window._mmShowAppPermissionsPrompt = () => {
-      if (document.getElementById('mm-perm-setup-modal')) return;
-      const overlay = document.createElement('div');
-      overlay.id = 'mm-perm-setup-modal';
-      overlay.className = 'fixed inset-0 z-[90] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4';
-      const notifState = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
-      overlay.innerHTML = `
-        <div class="w-full sm:max-w-sm bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-saffron-400/40 p-5 space-y-4">
-          <div class="flex items-center justify-between border-b pb-3">
-            <div class="flex items-center gap-2.5">
-              <img src="./icon.svg" alt="" class="w-9 h-9 rounded-xl shrink-0" />
-              <div>
-                <h3 class="font-extrabold text-brand-900 text-sm">अ‍ॅप परवानग्या सेटअप</h3>
-                <p class="text-[11px] text-gray-500">मराठी मिलन अ‍ॅप पूर्ण क्षमतेने वापरण्यासाठी</p>
-              </div>
-            </div>
-            <button id="mm-perm-close" type="button" class="w-8 h-8 rounded-full bg-gray-100 text-gray-600"><i class="fa-solid fa-xmark"></i></button>
-          </div>
-          <div class="space-y-2.5 text-xs">
-            <div class="p-3 rounded-2xl bg-cream border border-saffron-400/30 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="font-bold text-brand-900"><i class="fa-solid fa-microphone text-emerald-600 mr-1.5"></i>मायक्रोफोन परवानगी</div>
-                <div class="text-[11px] text-gray-600">व्हॉइस रूम्स व मराठी व्हॉइस टायपिंगसाठी</div>
-              </div>
-              <button id="mm-perm-mic-btn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shrink-0">परवानगी द्या</button>
-            </div>
-            <div class="p-3 rounded-2xl bg-cream border border-saffron-400/30 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="font-bold text-brand-900"><i class="fa-solid fa-bell text-amber-600 mr-1.5"></i>नोटिफिकेशन परवानगी</div>
-                <div class="text-[11px] text-gray-600">संदेश, पसंती व व्हॉइस रूम निमंत्रणांसाठी</div>
-              </div>
-              <button id="mm-perm-notif-btn" type="button" class="px-3 py-1.5 rounded-xl ${notifState === 'granted' ? 'bg-emerald-100 text-emerald-800' : 'bg-brand-800 hover:bg-brand-900 text-white'} font-bold text-[11px] shrink-0">${notifState === 'granted' ? 'मंजूर ✓' : 'परवानगी द्या'}</button>
-            </div>
-          </div>
-          <p class="text-[10px] text-gray-500 leading-snug"><i class="fa-solid fa-shield-halved text-emerald-700 mr-1"></i>आम्ही फक्त आवश्यक त्या २ परवानग्याच मागतो. कधीही ब्राउझर सेटिंग्जमधून बदलता येतील.</p>
-          <button id="mm-perm-done" type="button" class="w-full py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold text-xs shadow">पूर्ण झाले</button>
-        </div>
-      `;
-      document.body.appendChild(overlay);
-      const close = () => overlay.remove();
-      document.getElementById('mm-perm-close').onclick = close;
-      document.getElementById('mm-perm-done').onclick = close;
-      document.getElementById('mm-perm-mic-btn').onclick = async () => {
-        const btn = document.getElementById('mm-perm-mic-btn');
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          stream.getTracks().forEach(t => t.stop());
-          btn.textContent = 'मंजूर ✓';
-          btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-[11px] shrink-0';
-        } catch (err) {
-          btn.textContent = 'नाकारले';
-          btn.className = 'px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 font-bold text-[11px] shrink-0';
-        }
-      };
-      document.getElementById('mm-perm-notif-btn').onclick = async () => {
-        const btn = document.getElementById('mm-perm-notif-btn');
-        if (typeof Notification === 'undefined') { btn.textContent = 'उपलब्ध नाही'; return; }
-        try {
-          const res = await Notification.requestPermission();
-          if (res === 'granted') {
-            btn.textContent = 'मंजूर ✓';
-            btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-[11px] shrink-0';
-          } else {
-            btn.textContent = 'नाकारले';
-            btn.className = 'px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 font-bold text-[11px] shrink-0';
-          }
-        } catch (err) {}
-      };
-    };
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       window._mmDeferredInstallPrompt = e;
@@ -20366,22 +20546,16 @@ Object.assign(App, {
       const bar = document.createElement('div');
       bar.id = 'mm-pwa-install-bar';
       bar.className = 'fixed bottom-16 sm:bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:max-w-xs z-50 bg-brand-900 text-white rounded-2xl shadow-2xl border border-saffron-400/50 p-3 flex items-center justify-between gap-2.5';
-      bar.innerHTML = '<div class="flex items-center gap-2.5 min-w-0"><img src="./icon.svg" alt="" class="w-9 h-9 rounded-xl shrink-0" /><div class="min-w-0"><div class="text-xs font-extrabold truncate">मराठी मिलन अ‍ॅप</div><div class="text-[10px] text-rose-100">मोबाइलवर इन्स्टॉल करा</div></div></div><div class="flex items-center gap-1.5 shrink-0"><button id="mm-pwa-install-btn" type="button" class="px-3 py-1.5 rounded-xl bg-saffron-500 text-brand-950 font-extrabold text-[11px]">इन्स्टॉल करा</button><button id="mm-pwa-dismiss-btn" type="button" class="w-7 h-7 rounded-full bg-white/15 text-white text-xs"><i class="fa-solid fa-xmark"></i></button></div>';
+      bar.innerHTML = '<div class="flex items-center gap-2.5 min-w-0"><img src="./icon.svg" alt="" class="w-9 h-9 rounded-xl shrink-0" /><div class="min-w-0"><div class="text-xs font-extrabold truncate">मराठी मिलन अ‍ॅप</div><div class="text-[10px] text-rose-100">मोबाइलवर इन्स्टॉल करा</div></div></div><div class="flex items-center gap-1.5 shrink-0"><button id="mm-pwa-install-btn" type="button" class="px-3 py-1.5 rounded-xl bg-saffron-500 text-brand-950 font-extrabold text-[11px]">Install</button><button id="mm-pwa-dismiss-btn" type="button" class="w-7 h-7 rounded-full bg-white/15 text-white text-xs"><i class="fa-solid fa-xmark"></i></button></div>';
       document.body.appendChild(bar);
       document.getElementById('mm-pwa-install-btn').onclick = async () => {
         if (!window._mmDeferredInstallPrompt) return;
         window._mmDeferredInstallPrompt.prompt();
-        const choice = await window._mmDeferredInstallPrompt.userChoice.catch(() => ({ outcome: 'dismissed' }));
+        await window._mmDeferredInstallPrompt.userChoice.catch(() => {});
         window._mmDeferredInstallPrompt = null;
         bar.remove();
-        if (choice && choice.outcome === 'accepted') {
-          setTimeout(() => window._mmShowAppPermissionsPrompt(), 500);
-        }
       };
       document.getElementById('mm-pwa-dismiss-btn').onclick = () => bar.remove();
-    });
-    window.addEventListener('appinstalled', () => {
-      setTimeout(() => window._mmShowAppPermissionsPrompt(), 600);
     });
   </script>
 </body>
