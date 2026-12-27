@@ -9252,11 +9252,40 @@ Object.assign(App, {
           }).catch(() => {});
         }
         const allPrivateRooms = DBService.getPrivateRooms();
-        const myPrivateRooms = me ? allPrivateRooms.filter(pr =>
-          pr.hostId === me.id ||
-          pr.invitedId === me.id ||
-          (Array.isArray(pr.invitedIds) && pr.invitedIds.includes(me.id))
-        ) : [];
+        const myIds = me ? [me.id, me.supabaseUserId].filter(Boolean) : [];
+        const invitedNotifRoomIds = new Set();
+        const invitedNotifMeta = {};
+        if (me && typeof DBService.getNotifications === 'function') {
+          DBService.getNotifications().forEach(n => {
+            if (!n || n.type !== 'voice_room_invite' || !n.roomId) return;
+            if (myIds.includes(n.toUserId)) {
+              invitedNotifRoomIds.add(n.roomId);
+              if (!invitedNotifMeta[n.roomId]) invitedNotifMeta[n.roomId] = n;
+            }
+          });
+        }
+        const myPrivateRooms = me ? allPrivateRooms.filter(pr => {
+          if (myIds.includes(pr.hostId) || myIds.includes(pr.invitedId)) return true;
+          if (Array.isArray(pr.invitedIds) && pr.invitedIds.some(id => myIds.includes(id))) return true;
+          if (invitedNotifRoomIds.has(pr.id)) return true;
+          return false;
+        }) : [];
+        // Ensure any invite notification whose room isn't cached locally still appears in the Voice Rooms tab
+        invitedNotifRoomIds.forEach(rid => {
+          if (!myPrivateRooms.some(pr => pr.id === rid)) {
+            const n = invitedNotifMeta[rid];
+            myPrivateRooms.push({
+              id: rid,
+              roomCode: String(rid).slice(-5).toUpperCase(),
+              title: (isMr() ? n?.fromNameMr : n?.fromName) ? `${isMr() ? n.fromNameMr : n.fromName} — Private Room` : (isMr() ? 'निमंत्रित खाजगी रूम' : 'Invited Private Room'),
+              hostId: n?.fromUserId || '',
+              invitedId: me.id,
+              invitedIds: [me.id],
+              inviteStatus: { [me.id]: 'pending' },
+              _fromNotifOnly: true
+            });
+          }
+        });
         const mutualUsers = me ? DBService.getUsers().filter(u =>
           u.id !== me.id && (u.likedIds || []).includes(me.id) && (me.likedIds || []).includes(u.id)
         ) : [];
@@ -9323,20 +9352,24 @@ Object.assign(App, {
 
               ${myPrivateRooms.length ? `
                 <div class="pt-2 space-y-2 border-t border-white/15">
-                  <div class="text-[11px] font-bold text-saffron-400">${isMr() ? 'तुमच्या कायमस्वरूपी खाजगी रूम्स:' : 'Your Permanent Private Rooms:'}</div>
+                  <div class="text-[11px] font-bold text-saffron-400">${isMr() ? 'माझी रूम व निमंत्रित खाजगी रूम्स (क्लिक करून प्रवेश करा):' : 'Owner & Invited Private Rooms (Click to enter):'}</div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     ${myPrivateRooms.map(pr => {
-                      const isHost = pr.hostId === me.id;
+                      const isHost = myIds.includes(pr.hostId);
                       const invitedList = Array.isArray(pr.invitedIds) ? pr.invitedIds : (pr.invitedId ? [pr.invitedId] : []);
                       const statusMap = pr.inviteStatus || {};
                       const myStatus = statusMap[me.id] || (pr.partnerJoined ? 'accepted' : 'pending');
                       const partner = DBService.getUser(isHost ? (invitedList[0] || pr.invitedId) : pr.hostId);
                       const shortId = pr.roomCode || pr.id.slice(-5).toUpperCase();
+                      const cardClick = !isHost && myStatus !== 'accepted'
+                        ? `App.openPrivateRoomEntryGate('${pr.id}')`
+                        : `App.openPrivateRoom('${pr.id}')`;
                       return `
-                        <div class="bg-white/10 border border-white/20 rounded-2xl p-3 space-y-2">
+                        <div onclick="${cardClick}" class="cursor-pointer hover:bg-white/15 transition bg-white/10 border ${isHost ? 'border-emerald-400/40' : 'border-saffron-400/50'} rounded-2xl p-3 space-y-2">
                           <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
                               <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold ${isHost ? 'bg-emerald-500/30 text-emerald-200' : 'bg-saffron-500 text-brand-950'}">${isHost ? (isMr() ? '👑 माझी रूम (Owner)' : '👑 Owner Room') : (isMr() ? '📩 निमंत्रित रूम' : '📩 Invited Room')}</span>
                                 <span class="font-bold text-xs truncate">${esc(pr.title)}</span>
                                 <span class="px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 text-[9px] font-bold"><i class="fa-solid fa-crown mr-0.5 text-saffron-300"></i>${esc(String(((() => { const o = DBService.getUser(pr.hostId); return o ? (isMr() ? o.name : o.nameEn) : ''; })()) || '').trim().split(/\s+/)[0] || (isMr() ? 'होस्ट' : 'Owner'))}</span>
                               </div>
@@ -9352,13 +9385,13 @@ Object.assign(App, {
                               </div>
                             </div>
                             ${isHost ? `
-                              <div class="flex items-center gap-1 shrink-0">
+                              <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
                                 <button onclick="App.openEditPrivateRoomModal('${pr.id}')" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold" title="${isMr() ? 'रूम बदला (नाव / पासवर्ड)' : 'Edit room (name / password)'}"><i class="fa-solid fa-pen-to-square"></i></button>
                                 <button onclick="App.confirmDeletePrivateRoom('${pr.id}')" class="px-2 py-1 rounded-lg bg-rose-700/80 hover:bg-rose-700 text-white text-[10px] font-bold" title="${isMr() ? 'रूम हटवा' : 'Delete room'}"><i class="fa-solid fa-trash"></i></button>
                               </div>
                             ` : ''}
                           </div>
-                          <div class="flex flex-wrap gap-1.5">
+                          <div class="flex flex-wrap gap-1.5" onclick="event.stopPropagation()">
                             ${!isHost && myStatus !== 'accepted'
                               ? `<button onclick="App.acceptPrivateRoomInvite('${pr.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold"><i class="fa-solid fa-check mr-1"></i>${isMr() ? 'निमंत्रण स्वीकारा' : 'Accept Invite'}</button>
                                  <button onclick="App.openPrivateRoomEntryGate('${pr.id}')" class="px-3 py-1.5 rounded-lg bg-saffron-500 text-brand-950 text-[11px] font-bold"><i class="fa-solid fa-key mr-1"></i>${isMr() ? 'पासवर्डने प्रवेश' : 'Enter via Password'}</button>`
@@ -9734,6 +9767,7 @@ Object.assign(App, {
               event: 'private_room_invite',
               payload: {
                 toUserId: partner.id,
+                toSupabaseUserId: partner.supabaseUserId || '',
                 fromName: me.nameEn || me.name,
                 fromNameMr: me.name,
                 room: { ...pr, invitedIds, inviteStatus: statusMap, inviteExpiresAt, roomCode: shortCode },
