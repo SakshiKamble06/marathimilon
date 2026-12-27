@@ -12565,6 +12565,8 @@ Object.assign(App, {
               <form onsubmit="App.uploadKycDoc(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <label class="block font-semibold text-gray-700">${isMr() ? 'कागदपत्राचा प्रकार' : 'Document Type'}
                   <select name="docType" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white">
+                    <option value="Aadhaar Card">${isMr() ? 'आधार कार्ड' : 'Aadhaar Card'}</option>
+                    <option value="PAN Card">${isMr() ? 'पॅन कार्ड' : 'PAN Card'}</option>
                     <option value="Driving License">${isMr() ? 'ड्रायव्हिंग लायसन्स' : 'Driving License'}</option>
                     <option value="Voter ID">${isMr() ? 'मतदार ओळखपत्र' : 'Voter ID'}</option>
                   </select>
