@@ -5854,18 +5854,21 @@ Object.assign(App, {
                   <p class="text-[11px] text-rose-100">${isMr() ? 'कुटुंबांची नोंदणी व Referral लिंकद्वारे कमाई.' : 'Onboard families & earn via referral link.'}</p>
                 </div>
                 <div class="rounded-2xl bg-white/10 border border-white/15 p-3 space-y-1">
-                  <div class="font-bold text-saffron-300"><i class="fa-solid fa-microphone-lines mr-1"></i>Voice Host</div>
+                  <div class="font-bold text-saffron-300"><i class="fa-solid fa-microphone-lines mr-1"></i>${isMr() ? 'व्हॉइस होस्ट' : 'Voice Host'}</div>
                   <p class="text-[11px] text-rose-100">${isMr() ? 'समुदाय परिचय व्हॉइस रूमचे संचलन करा.' : 'Host moderated community voice rooms.'}</p>
                 </div>
                 <div class="rounded-2xl bg-white/10 border border-white/15 p-3 space-y-1">
-                  <div class="font-bold text-saffron-300"><i class="fa-solid fa-handshake mr-1"></i>Mediator</div>
+                  <div class="font-bold text-saffron-300"><i class="fa-solid fa-handshake mr-1"></i>${isMr() ? 'मध्यस्थ' : 'Mediator'}</div>
                   <p class="text-[11px] text-rose-100">${isMr() ? 'संमती-आधारित कौटुंबिक परिचय व सहाय्य.' : 'Assist families with consent-based intros.'}</p>
                 </div>
               </div>
               <div class="flex flex-wrap gap-2">
-                ${['Agent', 'Voice Host', 'Madhyasth'].map(r => `
-                  <button onclick="App.openDistrictManagerApplyModal('${r}')" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-[11px] font-bold transition">
-                    <i class="fa-solid fa-plus mr-1"></i>${isMr() ? `${r} साठी अर्ज` : `Apply as ${r}`}
+                ${[
+                  { val: 'Voice Host', mr: 'व्हॉइस होस्ट', en: 'Voice Host' },
+                  { val: 'Madhyasth', mr: 'मध्यस्थ', en: 'Mediator' }
+                ].map(r => `
+                  <button onclick="App.openDistrictManagerApplyModal('${r.val}')" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-[11px] font-bold transition">
+                    <i class="fa-solid fa-plus mr-1"></i>${isMr() ? `${r.mr} साठी अर्ज` : `Apply as ${r.en}`}
                   </button>
                 `).join('')}
               </div>
@@ -5903,7 +5906,11 @@ Object.assign(App, {
             <form onsubmit="App.submitDistrictManagerApply(event)" class="space-y-3 text-xs">
               <label class="block font-semibold">${isMr() ? 'अर्ज करण्याचे पद *' : 'Position / Role *'}
                 <select name="role" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white">
-                  ${['District Manager', 'Agent', 'Voice Host', 'Madhyasth'].map(r => `<option value="${r}" ${r === defaultRole ? 'selected' : ''}>${r}</option>`).join('')}
+                  ${[
+                    { val: 'District Manager', mr: 'जिल्हा व्यवस्थापक', en: 'District Manager' },
+                    { val: 'Voice Host', mr: 'व्हॉइस होस्ट', en: 'Voice Host' },
+                    { val: 'Madhyasth', mr: 'मध्यस्थ', en: 'Mediator' }
+                  ].map(r => `<option value="${r.val}" ${r.val === defaultRole ? 'selected' : ''}>${isMr() ? r.mr : r.en}</option>`).join('')}
                 </select>
               </label>
               <label class="block font-semibold">${isMr() ? 'जिल्हा निवडा (सर्व ३६ जिल्हे) *' : 'Select District (All 36 Districts) *'}
