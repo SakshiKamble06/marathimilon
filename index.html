@@ -8681,7 +8681,10 @@ Object.assign(App, {
         const whoLiked = getWhoLikedMe(me.id);
         const canSeeLikes = plan.features.whoLikedMe;
         const rooms = DBService.getVoiceRooms();
-        const chats = DBService.getChats().slice(-3).reverse();
+        const chats = DBService.getChats()
+          .filter(m => m && (m.fromId === me.id || m.toId === me.id))
+          .slice(-3)
+          .reverse();
 
         return `
           <div class="space-y-5">
@@ -8958,21 +8961,25 @@ Object.assign(App, {
                 <button onclick="App.navigate('chat')" class="text-[11px] font-bold text-brand-700 hover:underline">${isMr() ? 'चॅट उघडा →' : 'Open Chat →'}</button>
               </div>
               <div class="divide-y divide-gray-100">
-                ${chats.map(m => {
-                  const sender = DBService.getUser(m.fromId);
-                  return `
-                    <button onclick="App.navigate('chat')" class="w-full py-2.5 flex items-center gap-3 text-left hover:bg-cream/60 rounded-xl px-1 transition">
-                      <img src="${esc(getUserPhoto(sender))}" alt="" class="w-10 h-10 rounded-full object-cover object-top border border-saffron-400/50 shrink-0${shouldBlurMatchPhoto(me, sender) ? ' blur-sm select-none pointer-events-none' : ''}" />
-                      <div class="min-w-0 flex-1">
-                        <div class="flex justify-between items-center gap-2">
-                          <span class="font-bold text-xs text-brand-900 truncate">${esc(isMr() ? sender?.name : sender?.nameEn)}</span>
-                          <span class="text-[10px] text-gray-500 shrink-0">${esc(m.time)}</span>
-                        </div>
-                        <p class="text-xs text-gray-600 truncate">${esc(m.text)}</p>
-                      </div>
-                    </button>
-                  `;
-                }).join('')}
+                ${chats.length === 0
+                  ? `<div class="py-5 text-center text-xs text-gray-500">${isMr() ? 'सध्या तुमचे कोणतेही अलीकडील संदेश नाहीत.' : 'You have no recent messages yet.'}</div>`
+                  : chats.map(m => {
+                      const isSentByMe = m.fromId === me.id;
+                      const partnerId = isSentByMe ? m.toId : m.fromId;
+                      const partner = DBService.getUser(partnerId) || DBService.getUser(m.fromId);
+                      return `
+                        <button onclick="State.chatWithId='${esc(partnerId || '')}'; App.navigate('chat')" class="w-full py-2.5 flex items-center gap-3 text-left hover:bg-cream/60 rounded-xl px-1 transition">
+                          <img src="${esc(getUserPhoto(partner))}" alt="" class="w-10 h-10 rounded-full object-cover object-top border border-saffron-400/50 shrink-0${shouldBlurMatchPhoto(me, partner) ? ' blur-sm select-none pointer-events-none' : ''}" />
+                          <div class="min-w-0 flex-1">
+                            <div class="flex justify-between items-center gap-2">
+                              <span class="font-bold text-xs text-brand-900 truncate">${esc(partner ? (isMr() ? partner.name : partner.nameEn) : (isMr() ? 'सदस्य' : 'Member'))}</span>
+                              <span class="text-[10px] text-gray-500 shrink-0">${esc(m.time || '')}</span>
+                            </div>
+                            <p class="text-xs text-gray-600 truncate">${isSentByMe ? (isMr() ? 'तुम्ही: ' : 'You: ') : ''}${esc(m.text || '')}</p>
+                          </div>
+                        </button>
+                      `;
+                    }).join('')}
               </div>
             </section>
 
