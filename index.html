@@ -12019,6 +12019,34 @@ Object.assign(App, {
         }
         this.openPublicVoiceRoom(roomId, canSpeak);
       },
+      getRoomCoHosts(room) {
+        if (!room) return [];
+        const list = Array.isArray(room.coHosts) ? room.coHosts.filter(c => c && (c.id || c.name)) : [];
+        if (list.length) return list.slice(0, 3);
+        const raw = String(room.coHost || '').trim();
+        if (!raw) return [];
+        return raw.split(',').map((nm, idx) => ({
+          id: idx === 0 ? (room.coHostId || '') : '',
+          name: nm.trim()
+        })).filter(c => c.name).slice(0, 3);
+      },
+      isUserRoomCoHost(room, userOrId, fallbackName = '') {
+        if (!room) return false;
+        const coHosts = this.getRoomCoHosts(room);
+        if (!coHosts.length) return false;
+        const uid = (typeof userOrId === 'object' && userOrId) ? (userOrId.id || '') : String(userOrId || '');
+        const names = [];
+        if (typeof userOrId === 'object' && userOrId) {
+          if (userOrId.name) names.push(String(userOrId.name).trim().toLowerCase());
+          if (userOrId.nameEn) names.push(String(userOrId.nameEn).trim().toLowerCase());
+        }
+        if (fallbackName) names.push(String(fallbackName).trim().toLowerCase());
+        return coHosts.some(c => {
+          if (uid && c.id && String(c.id) === String(uid)) return true;
+          const cn = String(c.name || '').trim().toLowerCase();
+          return cn && names.includes(cn);
+        });
+      },
       canManagePublicRoom(room) {
         if (!room) return false;
         if (State.role === 'admin' || State.role === 'agent') return true;
@@ -12028,11 +12056,10 @@ Object.assign(App, {
         const myNameEn = (me.nameEn || '').trim().toLowerCase();
         const hostMr = (room.hostMr || '').trim().toLowerCase();
         const hostEn = (room.hostEn || '').trim().toLowerCase();
-        const coHost = (room.coHost || '').trim().toLowerCase();
         return (
           (hostMr && (hostMr === myName || hostMr === myNameEn)) ||
           (hostEn && (hostEn === myName || hostEn === myNameEn)) ||
-          (coHost && (coHost === myName || coHost === myNameEn))
+          this.isUserRoomCoHost(room, me)
         );
       },
       _reopenAnyRoom(roomId) {
@@ -12308,31 +12335,93 @@ Object.assign(App, {
         toast(isMr() ? `${nm} यांना या रूममधून कायमचे ब्लॉक (Ban) केले!` : `Permanently banned ${nm} from this room.`, 'error');
         this.openPublicVoiceRoom(roomId, true);
       },
+      assignRoomCoHostByUser(roomId, userId, fallbackName = '', reopenMembersModal = false) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) return false;
+        const u = userId ? DBService.getUser(userId) : null;
+        const nm = (u ? (isMr() ? (u.name || u.nameEn) : (u.nameEn || u.name)) : '') || fallbackName || 'Member';
+        const coHosts = [...this.getRoomCoHosts(r)];
+        if (this.isUserRoomCoHost(r, u || userId, nm)) {
+          toast(isMr() ? `${nm} आधीपासूनच Co-Host आहेत.` : `${nm} is already a Co-Host.`, 'info');
+          return false;
+        }
+        if (coHosts.length >= 3) {
+          toast(isMr() ? 'जास्तीत जास्त ३ Co-Host नेमता येतात! (३/३ पूर्ण)' : 'Maximum 3 Co-Hosts allowed! (3/3 full)', 'warn');
+          return false;
+        }
+        coHosts.push({ id: (u ? u.id : (userId || '')), name: nm });
+        const seats = { ...(r.activeSeats || {}) };
+        Object.keys(seats).forEach(k => {
+          const occ = seats[k];
+          if (!occ) return;
+          const matchId = userId && occ.userId && String(occ.userId) === String(userId);
+          const matchName = occ.name && occ.name.trim().toLowerCase() === nm.trim().toLowerCase();
+          if (matchId || matchName) {
+            seats[k] = { ...occ, role: 'CO-HOST', badgeCls: 'bg-emerald-500 text-white' };
+          }
+        });
+        DBService.updateVoiceRoom(roomId, {
+          coHosts,
+          coHost: coHosts.map(c => c.name).join(', '),
+          coHostId: coHosts[0]?.id || '',
+          activeSeats: seats
+        });
+        this._broadcastPublicRoomSync(roomId);
+        toast(isMr() ? `${nm} यांना Co-Host नेमले! (${coHosts.length}/3)` : `Appointed ${nm} as Co-Host! (${coHosts.length}/3)`, 'success');
+        if (reopenMembersModal) {
+          this.openRoomMembersModal(roomId);
+        } else {
+          this.openPublicVoiceRoom(roomId, true);
+        }
+        return true;
+      },
+      removeRoomCoHostByUser(roomId, userId, fallbackName = '', reopenMembersModal = false) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) return false;
+        const targetName = String(fallbackName || '').trim().toLowerCase();
+        const coHosts = this.getRoomCoHosts(r).filter(c => {
+          if (userId && c.id && String(c.id) === String(userId)) return false;
+          if (targetName && String(c.name || '').trim().toLowerCase() === targetName) return false;
+          return true;
+        });
+        const seats = { ...(r.activeSeats || {}) };
+        Object.keys(seats).forEach(k => {
+          const occ = seats[k];
+          if (!occ) return;
+          const matchId = userId && occ.userId && String(occ.userId) === String(userId);
+          const matchName = targetName && occ.name && occ.name.trim().toLowerCase() === targetName;
+          if (matchId || matchName) {
+            seats[k] = { ...occ, role: String(k), badgeCls: '' };
+          }
+        });
+        DBService.updateVoiceRoom(roomId, {
+          coHosts,
+          coHost: coHosts.map(c => c.name).join(', '),
+          coHostId: coHosts[0]?.id || '',
+          activeSeats: seats
+        });
+        this._broadcastPublicRoomSync(roomId);
+        toast(isMr() ? `Co-Host अधिकार काढून घेतले. (${coHosts.length}/3)` : `Co-Host rights removed. (${coHosts.length}/3)`, 'info');
+        if (reopenMembersModal) {
+          this.openRoomMembersModal(roomId);
+        } else {
+          this.openPublicVoiceRoom(roomId, true);
+        }
+        return true;
+      },
       promoteRoomCoHost(roomId, seatNo) {
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
         if (!r || !this.canManagePublicRoom(r)) return;
-        const seats = { ...(r.activeSeats || {}) };
-        const occ = seats[String(seatNo)];
+        const occ = (r.activeSeats || {})[String(seatNo)];
         if (!occ) return;
-        const nm = occ.name || 'Member';
-        seats[String(seatNo)] = { ...occ, role: 'CO-HOST', badgeCls: 'bg-emerald-500 text-white' };
-        DBService.updateVoiceRoom(roomId, { coHost: nm, coHostId: occ.userId || '', activeSeats: seats });
-        this._broadcastPublicRoomSync(roomId);
-        toast(isMr() ? `${nm} यांना Co-Host / Moderator अधिकार दिले!` : `Promoted ${nm} to Co-Host / Moderator!`, 'success');
-        this.openPublicVoiceRoom(roomId, true);
+        this.assignRoomCoHostByUser(roomId, occ.userId || '', occ.name || 'Member', false);
       },
       demoteRoomCoHost(roomId, seatNo) {
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
         if (!r || !this.canManagePublicRoom(r)) return;
-        const seats = { ...(r.activeSeats || {}) };
-        const occ = seats[String(seatNo)];
-        if (occ) {
-          seats[String(seatNo)] = { ...occ, role: String(seatNo), badgeCls: '' };
-        }
-        DBService.updateVoiceRoom(roomId, { coHost: '', coHostId: '', activeSeats: seats });
-        this._broadcastPublicRoomSync(roomId);
-        toast(isMr() ? 'Co-Host अधिकार काढून घेतले.' : 'Co-Host rights removed.', 'info');
-        this.openPublicVoiceRoom(roomId, true);
+        const occ = (r.activeSeats || {})[String(seatNo)];
+        if (!occ) return;
+        this.removeRoomCoHostByUser(roomId, occ.userId || '', occ.name || '', false);
       },
       openSeatModerationModal(roomId, seatNo) {
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
@@ -12589,20 +12678,43 @@ Object.assign(App, {
         });
         const onlineUsers = otherUsers.filter(u => (typeof isUserOnline === 'function' ? isUserOnline(u) : false) || !!u.online);
         const offlineUsers = otherUsers.filter(u => !((typeof isUserOnline === 'function' ? isUserOnline(u) : false) || !!u.online));
-        const mapUserItem = (u, isOn) => ({
-          id: u.id,
-          name: isMr() ? (u.name || u.nameEn) : (u.nameEn || u.name),
-          city: isMr() ? (u.city || u.cityEn || '') : (u.cityEn || u.city || ''),
-          age: u.age || '',
-          online: isOn,
-          role: isOn ? (isMr() ? 'ONLINE' : 'ONLINE') : 'LISTENER',
-          roleCls: isOn ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700',
-          photo: getUserPhoto(u)
-        });
+        const currentCoHosts = this.getRoomCoHosts(r);
+        const coHostCount = currentCoHosts.length;
+        const mapUserItem = (u, isOn) => {
+          const isCo = this.isUserRoomCoHost(r, u);
+          return {
+            id: u.id,
+            name: isMr() ? (u.name || u.nameEn) : (u.nameEn || u.name),
+            city: isMr() ? (u.city || u.cityEn || '') : (u.cityEn || u.city || ''),
+            age: u.age || '',
+            online: isOn,
+            isCoHost: isCo,
+            role: isCo ? 'CO-HOST' : (isOn ? 'ONLINE' : 'LISTENER'),
+            roleCls: isCo ? 'bg-emerald-500 text-white' : (isOn ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700'),
+            photo: getUserPhoto(u)
+          };
+        };
+        const listedIds = new Set([...seatedIds, ...otherUsers.map(u => u.id)]);
+        const extraCoHostRows = currentCoHosts
+          .filter(c => !(c.id && listedIds.has(c.id)))
+          .map(c => ({
+            id: c.id || null,
+            name: c.name,
+            city: 'Maharashtra',
+            age: '',
+            online: true,
+            isCoHost: true,
+            role: 'CO-HOST',
+            roleCls: 'bg-emerald-500 text-white',
+            photo: c.id ? getUserPhoto(users.find(u => u.id === c.id)) : ''
+          }));
         const members = [
-          { id: null, name: (isMr() ? r.hostMr : r.hostEn), city: 'Maharashtra', age: '', online: true, role: 'HOST', roleCls: 'bg-saffron-500 text-brand-950', photo: getUserPhoto(users[3]) },
-          ...(r.coHost ? [{ id: null, name: r.coHost, city: 'Maharashtra', age: '', online: true, role: 'CO-HOST', roleCls: 'bg-emerald-500 text-white', photo: getUserPhoto(users[4]) }] : []),
-          ...seatedMembers.map(m => ({ ...m, online: true })),
+          { id: null, name: (isMr() ? r.hostMr : r.hostEn), city: 'Maharashtra', age: '', online: true, isCoHost: false, role: 'HOST', roleCls: 'bg-saffron-500 text-brand-950', photo: getUserPhoto(users[3]) },
+          ...extraCoHostRows,
+          ...seatedMembers.map(m => {
+            const isCo = this.isUserRoomCoHost(r, m.id, m.name);
+            return { ...m, online: true, isCoHost: isCo, role: isCo ? 'CO-HOST' : m.role, roleCls: isCo ? 'bg-emerald-500 text-white' : m.roleCls };
+          }),
           ...onlineUsers.map(u => mapUserItem(u, true)),
           ...offlineUsers.map(u => mapUserItem(u, false))
         ];
@@ -12617,7 +12729,11 @@ Object.assign(App, {
             <div class="flex items-start justify-between gap-2 border-b pb-3 shrink-0">
               <div>
                 <h3 class="font-extrabold text-brand-900 text-base"><i class="fa-solid fa-users text-saffron-600 mr-1.5"></i>${isMr() ? 'रूममधील सदस्य यादी' : 'Room Member List'}</h3>
-                <p class="text-xs text-gray-500">${esc(isMr() ? r.titleMr : r.titleEn)} • <b data-live-room="${r.id}">${r.listeners}</b> ${isMr() ? 'लाइव्ह सहभागी' : 'live participants'} • ${isMr() ? `दाखवलेले: ${shown.length}` : `Showing: ${shown.length}`}</p>
+                <p class="text-xs text-gray-500 flex items-center gap-1.5 flex-wrap">
+                  <span>${esc(isMr() ? r.titleMr : r.titleEn)}</span>
+                  <span>• <b data-live-room="${r.id}">${r.listeners}</b> ${isMr() ? 'लाइव्ह' : 'live'}</span>
+                  <span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">CO-HOST: ${coHostCount}/3</span>
+                </p>
               </div>
               <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 shrink-0"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -12645,7 +12761,22 @@ Object.assign(App, {
                   <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" onclick="App.mentionMemberInRoom('${r.id}','${esc(m.name)}')" class="px-2 py-1 rounded-lg bg-saffron-100 hover:bg-saffron-200 text-amber-950 text-[11px] font-bold" title="${isMr() ? 'मेन्शन करून संदेश पाठवा' : 'Mention in room chat'}">@</button>
                     ${m.id ? `<button onclick="closeModal(); State.selectedProfileId='${m.id}'; App.navigate('profile');" class="px-2.5 py-1 rounded-lg border border-brand-200 text-brand-800 text-[11px] font-bold hover:bg-cream">${isMr() ? 'प्रोफाइल' : 'View'}</button>` : ''}
-                    ${canMod && m.role !== 'HOST' && m.role !== 'CO-HOST' ? `
+                    ${canMod && m.role !== 'HOST' ? (m.isCoHost ? `
+                      <button type="button" data-room="${esc(r.id)}" data-uid="${esc(m.id || '')}" data-name="${esc(m.name)}"
+                        onclick="App.removeRoomCoHostByUser(this.dataset.room, this.dataset.uid, this.dataset.name, true)"
+                        class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-[10px] font-bold"
+                        title="${isMr() ? 'Co-Host अधिकार काढा' : 'Remove Co-Host'}">
+                        <i class="fa-solid fa-user-minus mr-0.5"></i>${isMr() ? 'Co-Host काढा' : 'Demote'}
+                      </button>
+                    ` : `
+                      <button type="button" data-room="${esc(r.id)}" data-uid="${esc(m.id || '')}" data-name="${esc(m.name)}"
+                        onclick="App.assignRoomCoHostByUser(this.dataset.room, this.dataset.uid, this.dataset.name, true)"
+                        class="px-2 py-1 rounded-lg ${coHostCount >= 3 ? 'bg-gray-100 text-gray-400 border border-gray-200' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-[10px] font-bold"
+                        title="${coHostCount >= 3 ? (isMr() ? 'जास्तीत जास्त ३ Co-Host पूर्ण झाले आहेत' : 'Max 3 Co-Hosts reached') : (isMr() ? 'Co-Host नेमा' : 'Appoint as Co-Host')}">
+                        <i class="fa-solid fa-user-shield mr-0.5"></i>${isMr() ? 'Co-Host' : 'Co-Host'}
+                      </button>
+                    `) : ''}
+                    ${canMod && m.role !== 'HOST' && !m.isCoHost ? `
                       <button type="button" onclick="App.toggleModerateMember('${r.id}','${esc(m.name)}','mute')" class="px-2 py-1 rounded-lg text-[10px] font-bold ${mutedNames.includes(m.name) ? 'bg-amber-500 text-brand-950' : 'bg-gray-100 text-gray-700 hover:bg-amber-100'}" title="${isMr() ? 'Mute / Unmute' : 'Mute / Unmute'}">
                         <i class="fa-solid ${mutedNames.includes(m.name) ? 'fa-microphone-slash' : 'fa-microphone'}"></i>
                       </button>
