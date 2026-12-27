@@ -410,58 +410,9 @@
     .pub-room-adaptive[data-pub-theater="1"] .pub-room-meta-strip {
       display: none !important;
     }
-    /* When Theater Mode is ON: shrink seats into a compact single-line strip ABOVE the video player */
     .pub-room-adaptive[data-pub-theater="1"] .pub-room-stage-pane {
-      display: flex !important;
-      flex-direction: column !important;
-    }
-    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"] {
-      order: -1 !important;
-      flex: 0 0 auto !important;
-      display: flex !important;
-      flex-direction: row !important;
-      align-items: flex-start !important;
-      flex-wrap: nowrap !important;
-      overflow-x: auto !important;
-      overflow-y: hidden !important;
-      gap: 0.65rem !important;
-      padding: 0.45rem 0.75rem 0.35rem !important;
-      background: rgba(0, 0, 0, 0.45);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-    }
-    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"]::-webkit-scrollbar {
-      display: none;
-    }
-    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"] > div {
-      display: contents !important;
-    }
-    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"] > div > div:first-child:not(.flex) {
-      display: none !important;
-    }
-    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"] .grid,
-    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"] .flex-wrap {
-      display: flex !important;
-      flex-direction: row !important;
-      flex-wrap: nowrap !important;
-      align-items: flex-start !important;
-      gap: 0.6rem !important;
-      flex: 0 0 auto !important;
-    }
-    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-seat-dp-"],
-    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"] button > div.rounded-full {
-      width: 2.35rem !important;
-      height: 2.35rem !important;
-      padding: 2px !important;
-    }
-    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"] [data-room],
-    .pub-room-adaptive[data-pub-theater="1"] [id^="pub-room-stage-"] button {
-      flex: 0 0 auto !important;
-      gap: 0.2rem !important;
-    }
-    .pub-room-adaptive[data-pub-theater="1"] .pub-room-theater-panel {
-      order: 0 !important;
+      max-height: none !important;
+      overflow: visible !important;
     }
     /* Private Voice Room Theater Mode: compact seats ABOVE video player */
     [id^="priv-room-root-"][data-pub-theater="1"] > div:first-child {
@@ -13393,6 +13344,7 @@ Object.assign(App, {
                 </div>
               `;
             })()}
+            `}
 
               </div>
               <div class="pub-room-chat-pane flex flex-col flex-1 min-h-0">
