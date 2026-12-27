@@ -9667,6 +9667,7 @@ Object.assign(App, {
           DBService.updateVoiceRoom(roomId, { activeSeats: nextSeats, seatRequests: nextReqs, speakerRequests: nextReqs.length });
         }
         if (State.pubRoomSeated) State.pubRoomSeated[roomId] = false;
+        if (State.pubRoomMuted) State.pubRoomMuted[roomId] = true;
         State.minimizedVoiceRoom = null;
         this.renderVoiceMiniBar();
         if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.leaveRoom();
@@ -9918,6 +9919,7 @@ Object.assign(App, {
         const me = DBService.getUser(State.currentUserId);
         const users = DBService.getUsers();
         State.pubRoomMuted = State.pubRoomMuted ?? {};
+        if (State.pubRoomMuted[r.id] === undefined) State.pubRoomMuted[r.id] = true; // Mic default OFF
         State.pubRoomSeated = State.pubRoomSeated ?? {};
         State.pubRoomSeatNo = State.pubRoomSeatNo || {};
         State.raisedHands = State.raisedHands || {};
@@ -10093,16 +10095,18 @@ Object.assign(App, {
                   return `
                     <div class="flex flex-col items-center gap-1.5 ${canManage ? 'cursor-pointer' : ''}" ${canManage ? `onclick="App.openSeatModerationModal('${r.id}', ${s.no})"` : ''}>
                       <div class="relative">
-                        ${s.speaking ? `<div class="absolute -inset-1 rounded-full border-2 border-saffron-400/70 animate-ping"></div>` : ''}
-                        <div id="pub-seat-dp-${r.id}-${s.no}" data-seat-user-id="${esc(s.userId || '')}" data-seat-no="${s.no}" data-is-me="${s.isMe ? '1' : '0'}" class="relative w-14 h-14 rounded-full p-0.5 ${s.speaking ? 'bg-gradient-to-tr from-saffron-400 to-emerald-400' : 'bg-white/25'} overflow-hidden">
+                        <div data-voice-vibe-ring="${esc(s.userId || '')}" style="opacity:0;transform:scale(1);transition:transform 90ms ease-out,opacity 120ms ease-out;" class="absolute -inset-1 rounded-full border-2 border-emerald-400 pointer-events-none"></div>
+                        <div id="pub-seat-dp-${r.id}-${s.no}" data-seat-user-id="${esc(s.userId || '')}" data-seat-no="${s.no}" data-is-me="${s.isMe ? '1' : '0'}" class="relative w-14 h-14 rounded-full p-0.5 ${!s.muted ? 'bg-gradient-to-tr from-emerald-400/60 to-saffron-400/60' : 'bg-white/25'} overflow-hidden">
                           <img src="${esc(s.photo)}" alt="" class="w-full h-full rounded-full object-cover object-top" />
                         </div>
                         ${s.badgeCls ? `<span class="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full text-[8px] font-extrabold shadow whitespace-nowrap ${s.badgeCls}">${s.role}</span>` : ''}
                         ${s.isMe && handUp ? `<span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-saffron-400 text-brand-950 text-[10px] flex items-center justify-center shadow"><i class="fa-solid fa-hand"></i></span>` : ''}
-                        ${s.muted ? `<span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[9px] flex items-center justify-center shadow"><i class="fa-solid fa-microphone-slash"></i></span>` : ''}
-                        ${s.speaking ? `<span class="absolute -bottom-1 left-1/2 -translate-x-1/2 flex items-end gap-[2px] bg-black/70 px-1.5 py-0.5 rounded-full"><span class="voice-wave-bar"></span><span class="voice-wave-bar"></span><span class="voice-wave-bar"></span></span>` : ''}
+                        ${s.muted ? `<span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[9px] flex items-center justify-center shadow"><i class="fa-solid fa-microphone-slash"></i></span>` : `<span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-emerald-500 text-white text-[9px] flex items-center justify-center shadow"><i class="fa-solid fa-microphone"></i></span>`}
                       </div>
-                      <span class="text-[10px] font-bold truncate max-w-[68px] text-white">${esc(s.name)}${s.isMe ? ` (${isMr() ? 'मी' : 'You'})` : ''}</span>
+                      <span class="text-[10px] font-bold truncate max-w-[78px] text-white inline-flex items-center gap-1">
+                        <span class="truncate">${esc(s.name)}${s.isMe ? ` (${isMr() ? 'मी' : 'You'})` : ''}</span>
+                        <span data-voice-bars="${esc(s.userId || '')}" class="inline-flex items-end gap-[2px] h-3 shrink-0" aria-hidden="true"><span class="w-[2px] bg-emerald-400 rounded-full transition-all duration-100" style="height:3px;opacity:0.35"></span><span class="w-[2px] bg-emerald-400 rounded-full transition-all duration-100" style="height:3px;opacity:0.35"></span><span class="w-[2px] bg-emerald-400 rounded-full transition-all duration-100" style="height:3px;opacity:0.35"></span></span>
+                      </span>
                       ${s.isMe ? `<button type="button" onclick="event.stopPropagation(); App.togglePublicSeat('${r.id}', ${canSpeak}, ${s.no})" class="text-[9px] text-rose-200 hover:text-white underline leading-none">${isMr() ? 'सीट सोडा' : 'Leave'}</button>` : ''}
                     </div>
                   `;
@@ -10113,7 +10117,7 @@ Object.assign(App, {
             <!-- Audience (Listeners - Auto-Muted) Section -->
             ${(() => {
               const seatedIds = new Set(seats.map(s => s.userId).filter(Boolean));
-              const audience = users.filter(u => !seatedIds.has(u.id) && !!u.online && !(Array.isArray(r.bannedIds) && r.bannedIds.includes(u.id)));
+              const audience = users.filter(u => !seatedIds.has(u.id) && isUserOnline(u) && !(Array.isArray(r.bannedIds) && r.bannedIds.includes(u.id)));
               return `
                 <div class="glass-card mx-3 sm:mx-4 mb-2 px-3 py-1.5 flex items-center justify-between gap-2 text-[10px]">
                   <div class="flex items-center gap-2 min-w-0">
@@ -10129,7 +10133,7 @@ Object.assign(App, {
             })()}
 
             <!-- Live In-Room Chat Feed -->
-            <div id="pub-room-feed-${r.id}" class="glass-card mx-3 sm:mx-4 mb-2 p-2.5 sm:p-3 space-y-1.5 flex-1 min-h-[110px] max-h-40 sm:max-h-36 overflow-y-auto text-xs">
+            <div id="pub-room-feed-${r.id}" class="glass-card mx-3 sm:mx-4 mb-2 p-2.5 sm:p-3 space-y-1.5 flex-1 min-h-[110px] max-h-40 sm:max-h-36 overflow-y-auto hide-scrollbar text-xs">
               ${msgs.map(m => m.from === 'system'
                 ? `<div class="text-[10px] text-saffron-300 bg-saffron-500/10 rounded-lg px-2 py-1"><i class="fa-solid fa-shield-halved mr-1"></i>${esc(m.text)}</div>`
                 : `<div><span class="font-bold text-saffron-400">${esc(this._resolveRoomSenderName(m))}:</span> <span class="text-white/95">${esc(m.text).replace(/(@[\p{L}\p{N}_.-]+(?:\s+[\p{L}\p{N}_.-]+)?)/gu, '<span class="px-1 rounded bg-saffron-500/30 text-saffron-200 font-bold">$1</span>')}</span></div>`
