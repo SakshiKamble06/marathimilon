@@ -2936,14 +2936,14 @@
       return String(str ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
     }
     function generateRandomPassword(len = 6) {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const digits = '0123456789';
       let out = 'MM';
       if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
         const arr = new Uint32Array(len);
         crypto.getRandomValues(arr);
-        for (let i = 0; i < len; i++) out += chars[arr[i] % chars.length];
+        for (let i = 0; i < len; i++) out += digits[arr[i] % digits.length];
       } else {
-        for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        for (let i = 0; i < len; i++) out += digits[Math.floor(Math.random() * digits.length)];
       }
       return out;
     }
