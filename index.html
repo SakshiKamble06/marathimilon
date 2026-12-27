@@ -7587,6 +7587,26 @@ Object.assign(App, {
         `;
       },
 
+      userRedeemEPin(e) {
+        e.preventDefault();
+        if (State.role !== 'user' || !State.currentUserId) {
+          toast(isMr() ? 'ई-पिन वापरण्यासाठी आधी लॉगिन करा.' : 'Please login first to redeem an E-Pin.', 'warn');
+          this.navigate('login');
+          return;
+        }
+        const raw = (e.target.epinCode?.value || '').trim().toUpperCase();
+        if (!raw) return;
+        const res = DBService.redeemEPin(raw, State.currentUserId);
+        if (!res.ok) {
+          toast(isMr() ? res.errorMr : res.errorEn, 'error');
+          return;
+        }
+        e.target.reset();
+        toast(isMr()
+          ? `अभिनंदन! ई-पिनद्वारे तुमचा ${res.plan.nameMr} प्लॅन सक्रिय झाला आहे! 🎉`
+          : `Congratulations! Your ${res.plan.nameEn} plan is now active via E-Pin! 🎉`, 'success');
+        this.render();
+      },
       viewPlans() {
         const plans = DBService.getPlans();
         const addons = DBService.getAddons();
@@ -7619,6 +7639,25 @@ Object.assign(App, {
             </div>
 
             ${this.renderPlanCardsGrid()}
+
+            <!-- Redeem E-Pin Box (Users can activate paid plan using E-Pin) -->
+            ${State.role === 'user' ? `
+              <form onsubmit="App.userRedeemEPin(event)" autocomplete="off" class="bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 text-white rounded-2xl border border-saffron-400/50 p-4 sm:p-5 shadow-md space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 class="font-extrabold text-sm sm:text-base flex items-center gap-2"><i class="fa-solid fa-key text-saffron-400"></i>${isMr() ? 'ई-पिन (E-Pin) वापरून प्लॅन सक्रिय करा' : 'Activate Plan with E-Pin'}</h2>
+                    <p class="text-[11px] text-rose-100">${isMr() ? 'Admin, DM, Agent किंवा Host कडून मिळालेला ई-पिन कोड येथे टाका — तुमचा प्लॅन लगेच अपग्रेड होईल!' : 'Enter the E-Pin received from Admin, DM, Agent, or Host to activate your paid plan instantly.'}</p>
+                  </div>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input name="epinCode" type="text" required autocomplete="off" placeholder="MM-GLD-XXXX-XXXX"
+                    class="flex-1 px-3.5 py-2.5 rounded-xl bg-white text-gray-900 font-mono font-bold text-sm uppercase focus:outline-none focus:ring-2 focus:ring-saffron-400" />
+                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-xs sm:text-sm shadow shrink-0">
+                    <i class="fa-solid fa-circle-check mr-1.5"></i>${isMr() ? 'प्लॅन सक्रिय करा' : 'Redeem E-Pin'}
+                  </button>
+                </div>
+              </form>
+            ` : ''}
 
             <!-- Feature Comparison Matrix -->
             <section class="bg-white rounded-2xl border border-rose-100 shadow-sm overflow-hidden">
