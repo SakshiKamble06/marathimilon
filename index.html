@@ -11535,7 +11535,10 @@ Object.assign(App, {
                     `;
                   }
                   return `
-                    <div class="flex flex-col items-center gap-1.5 ${canManage ? 'cursor-pointer' : ''}" ${canManage ? `onclick="App.openSeatModerationModal('${r.id}', ${s.no})"` : ''}>
+                    <div class="flex flex-col items-center gap-1.5 cursor-pointer group"
+                      data-room="${esc(r.id)}" data-uid="${esc(s.userId || '')}" data-seat="${s.no}" data-name="${esc(s.name || '')}" data-speak="${canSpeak ? '1' : '0'}"
+                      onclick="App.openRoomUserQuickActionModal(this.dataset.room, this.dataset.uid, Number(this.dataset.seat), this.dataset.name, this.dataset.speak==='1')"
+                      title="${isMr() ? 'प्रोफाइल पहा किंवा खाजगी संदेश पाठवा' : 'View profile or send private inbox message'}">
                       <div class="relative">
                         <div data-voice-vibe-ring="${esc(s.userId || '')}" style="opacity:0;transform:scale(1);transition:transform 90ms ease-out,opacity 120ms ease-out;" class="absolute -inset-1.5 rounded-full border-2 border-emerald-400 pointer-events-none"></div>
                         <div id="pub-seat-dp-${r.id}-${s.no}" data-seat-user-id="${esc(s.userId || '')}" data-seat-no="${s.no}" data-is-me="${s.isMe ? '1' : '0'}" class="relative w-16 h-16 rounded-full p-0.5 transition ${!s.muted ? 'bg-gradient-to-tr from-emerald-400/75 to-saffron-400/75' : 'bg-white/20'} overflow-hidden shadow">
@@ -12751,6 +12754,90 @@ Object.assign(App, {
         this.openRoomMembersModal(roomId);
       },
 
+      openPrivateInboxChatFromRoom(targetUserId, roomId = '', canSpeak = true) {
+        const mr = isMr();
+        if (!targetUserId) {
+          toast(mr ? 'या सदस्याचा इनबॉक्स उपलब्ध नाही.' : 'Private inbox is unavailable for this member.', 'warn');
+          return;
+        }
+        const me = DBService.getUser(State.currentUserId);
+        if (me && me.id === targetUserId) {
+          toast(mr ? 'तुम्ही स्वतःला खाजगी संदेश पाठवू शकत नाही.' : 'You cannot send a private message to yourself.', 'info');
+          return;
+        }
+        if (roomId && typeof this.minimizePublicVoiceRoom === 'function') {
+          this.minimizePublicVoiceRoom(roomId, canSpeak);
+        } else {
+          closeModal();
+        }
+        State.chatWithId = targetUserId;
+        this.navigate('chat');
+      },
+      openRoomUserQuickActionModal(roomId, userId, seatNo, fallbackName = '', canSpeak = true) {
+        const mr = isMr();
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r) return;
+        const canManage = this.canManagePublicRoom(r);
+        const me = DBService.getUser(State.currentUserId);
+        const u = userId ? DBService.getUser(userId) : null;
+        const isSelf = !!(me && u && me.id === u.id);
+        const displayName = (u ? (mr ? (u.name || u.nameEn) : (u.nameEn || u.name)) : '') || fallbackName || 'Member';
+        const city = u ? (mr ? (u.city || u.cityEn || '') : (u.cityEn || u.city || '')) : '';
+        const age = u && u.age ? `${u.age} ${mr ? 'वर्षे' : 'yrs'}` : '';
+        const photo = u ? getUserPhoto(u) : '';
+        const online = u ? ((typeof isUserOnline === 'function' ? isUserOnline(u) : false) || !!u.online) : true;
+        const isCo = this.isUserRoomCoHost(r, u || userId, displayName);
+
+        openModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="relative w-14 h-14 rounded-full overflow-hidden bg-gradient-to-br from-brand-800 to-saffron-600 flex items-center justify-center text-white font-extrabold text-lg shrink-0 border-2 border-saffron-400/60">
+                  ${photo ? `<img src="${esc(photo)}" alt="${esc(displayName)}" class="w-full h-full object-cover object-top" onerror="this.style.display='none';" />` : esc(getAvatarInitials(displayName))}
+                  <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-white ${online ? 'bg-emerald-500' : 'bg-gray-300'}"></span>
+                </div>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-brand-900 text-base truncate flex items-center gap-1.5 flex-wrap">
+                    <span>${esc(displayName)}</span>
+                    ${isCo ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-bold">CO-HOST</span>` : ''}
+                  </div>
+                  <div class="text-xs text-gray-500 truncate">${[age, city, seatNo ? (mr ? `सीट ${seatNo}` : `Seat ${seatNo}`) : ''].filter(Boolean).join(' • ')}</div>
+                </div>
+              </div>
+              <button type="button" onclick="App.openPublicVoiceRoom('${esc(roomId)}', ${canSpeak})" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 shrink-0" title="${mr ? 'रूमवर परत जा' : 'Back to room'}"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="space-y-2">
+              ${!isSelf && u ? `
+                <button type="button" onclick="App.openPrivateInboxChatFromRoom('${esc(u.id)}', '${esc(roomId)}', ${canSpeak})"
+                  class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow flex items-center justify-center gap-2 transition">
+                  <i class="fa-solid fa-comment-dots text-sm"></i>${mr ? 'खाजगी इनबॉक्स संदेश पाठवा (Private Chat)' : 'Send Private Inbox Message'}
+                </button>
+              ` : ''}
+              ${u ? `
+                <button type="button" onclick="App.minimizePublicVoiceRoom('${esc(roomId)}', ${canSpeak}); State.selectedProfileId='${esc(u.id)}'; App.navigate('profile');"
+                  class="w-full py-2.5 px-4 rounded-xl bg-cream hover:bg-saffron-100 border border-saffron-500/30 text-brand-900 font-bold text-xs flex items-center justify-center gap-2 transition">
+                  <i class="fa-solid fa-user"></i>${mr ? 'पूर्ण प्रोफाइल पहा' : 'View Full Profile'}
+                </button>
+              ` : ''}
+              <button type="button" onclick="App.openPublicVoiceRoom('${esc(roomId)}', ${canSpeak}); setTimeout(() => App.mentionMemberInRoom('${esc(roomId)}','${esc(displayName)}'), 60);"
+                class="w-full py-2 px-4 rounded-xl bg-saffron-100 hover:bg-saffron-200 text-amber-950 font-bold text-xs flex items-center justify-center gap-2 transition">
+                <i class="fa-solid fa-at"></i>${mr ? 'रूम चॅटमध्ये मेन्शन करा' : 'Mention in Room Chat'}
+              </button>
+              ${canManage && seatNo ? `
+                <button type="button" onclick="App.openSeatModerationModal('${esc(roomId)}', ${seatNo})"
+                  class="w-full py-2 px-4 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold text-xs flex items-center justify-center gap-2 transition">
+                  <i class="fa-solid fa-shield-halved"></i>${mr ? 'होस्ट / सीट कंट्रोल्स (Mute / Co-Host / Remove)' : 'Host / Seat Moderation'}
+                </button>
+              ` : ''}
+            </div>
+
+            <button type="button" onclick="App.openPublicVoiceRoom('${esc(roomId)}', ${canSpeak})" class="w-full py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-bold">
+              ${mr ? 'रूमवर परत जा' : 'Back to Room'}
+            </button>
+          </div>
+        `);
+      },
       openRoomMembersModal(roomId) {
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
         if (!r) return;
@@ -12862,7 +12949,8 @@ Object.assign(App, {
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" onclick="App.mentionMemberInRoom('${r.id}','${esc(m.name)}')" class="px-2 py-1 rounded-lg bg-saffron-100 hover:bg-saffron-200 text-amber-950 text-[11px] font-bold" title="${isMr() ? 'मेन्शन करून संदेश पाठवा' : 'Mention in room chat'}">@</button>
-                    ${m.id ? `<button onclick="closeModal(); State.selectedProfileId='${m.id}'; App.navigate('profile');" class="px-2.5 py-1 rounded-lg border border-brand-200 text-brand-800 text-[11px] font-bold hover:bg-cream">${isMr() ? 'प्रोफाइल' : 'View'}</button>` : ''}
+                    ${m.id && m.id !== State.currentUserId ? `<button type="button" onclick="App.openPrivateInboxChatFromRoom('${esc(m.id)}', '${esc(r.id)}', true)" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold" title="${isMr() ? 'खाजगी इनबॉक्स संदेश पाठवा' : 'Private Inbox Chat'}"><i class="fa-solid fa-comment-dots"></i></button>` : ''}
+                    ${m.id ? `<button onclick="App.minimizePublicVoiceRoom('${esc(r.id)}', true); State.selectedProfileId='${m.id}'; App.navigate('profile');" class="px-2.5 py-1 rounded-lg border border-brand-200 text-brand-800 text-[11px] font-bold hover:bg-cream">${isMr() ? 'प्रोफाइल' : 'View'}</button>` : ''}
                     ${canMod && m.role !== 'HOST' ? (m.isCoHost ? `
                       <button type="button" data-room="${esc(r.id)}" data-uid="${esc(m.id || '')}" data-name="${esc(m.name)}"
                         onclick="App.removeRoomCoHostByUser(this.dataset.room, this.dataset.uid, this.dataset.name, true)"
