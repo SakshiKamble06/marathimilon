@@ -10452,6 +10452,11 @@ Object.assign(App, {
         }
         DBService.updatePrivateRoom(roomId, patch);
         if (typeof this._broadcastPrivateRoomSeatSync === 'function') this._broadcastPrivateRoomSeatSync(roomId);
+        if (typeof WebRTCAudio !== 'undefined' && !WebRTCAudio.getStatus().joined) {
+          WebRTCAudio.joinRoom(roomId, me.id).then(() => {
+            WebRTCAudio.setMuted(true);
+          }).catch(err => console.warn('Auto WebRTC join on seat failed:', err?.message || err));
+        }
         this.openPrivateRoom(roomId);
       },
       leavePrivateRoomSeat(roomId, seatNo) {
@@ -10462,6 +10467,7 @@ Object.assign(App, {
           : { seat2UserId: '', seat2Muted: true, seat2Meta: null, partnerJoined: false, partnerMuted: true };
         DBService.updatePrivateRoom(roomId, patch);
         if (typeof this._broadcastPrivateRoomSeatSync === 'function') this._broadcastPrivateRoomSeatSync(roomId);
+        if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.leaveRoom();
         toast(isMr() ? 'तुम्ही सीट सोडली आहे.' : 'You left the seat.', 'info');
         this.openPrivateRoom(roomId);
       },
