@@ -235,6 +235,23 @@
       .reaction-pill-btn {
         padding: 0.375rem 0.65rem !important;
       }
+      #modal-root:has(.voice-room-fullscreen) {
+        padding: 0 !important;
+      }
+      #modal-root:has(.voice-room-fullscreen) > div {
+        max-width: 100vw !important;
+        width: 100vw !important;
+        max-height: 100dvh !important;
+        height: 100dvh !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+      }
+      .voice-room-fullscreen {
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        width: 100vw !important;
+        border-radius: 0 !important;
+      }
     }
     @media print {
       .no-screenshot, .no-screenshot-target { display: none !important; }
@@ -2815,6 +2832,19 @@
         }
         const myId = (typeof State !== 'undefined' && State.currentUserId) || this._peerId;
         if (myId) this._applyVibeToSeat(myId, this._muted ? 0 : this._level, this._muted);
+        this._emit();
+      },
+
+      setSpeakerMuted(muted) {
+        this._speakerMuted = !!muted;
+        if (this._audioEls && this._audioEls.forEach) {
+          this._audioEls.forEach(audio => {
+            try { audio.muted = this._speakerMuted; } catch (e) {}
+          });
+        }
+        try {
+          document.querySelectorAll('audio[data-rtc-remote]').forEach(el => { el.muted = this._speakerMuted; });
+        } catch (e) {}
         this._emit();
       },
 
@@ -10140,7 +10170,7 @@ Object.assign(App, {
         };
         const msgs = [welcomeMsg, ...tempMsgs];
         openModal(`
-          <div class="relative overflow-hidden text-white rounded-t-3xl sm:rounded-2xl flex flex-col max-h-[94dvh] sm:max-h-[90vh] w-full"
+          <div class="voice-room-fullscreen relative overflow-hidden text-white rounded-none sm:rounded-2xl flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90vh] w-full"
                style="background: radial-gradient(circle at 20% 0%, #8f1d3d 0%, #3b0a22 48%, #18091c 100%);">
             <!-- Top Yo-style Room Header -->
             <div class="px-4 py-3 flex items-center justify-between gap-2 bg-black/25 border-b border-white/10">
@@ -10159,6 +10189,7 @@ Object.assign(App, {
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-8 h-8 rounded-full ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद (Mute) करा' : 'Mute Room')}"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
                 ${isHost ? `<button type="button" onclick="App.openEditPrivateRoomModal('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300" title="${isMr() ? 'रूम बदला' : 'Edit Room'}"><i class="fa-solid fa-pen-to-square text-xs"></i></button>` : ''}
                 ${isHost ? `<button type="button" onclick="App.confirmDeletePrivateRoom('${pr.id}')" class="w-8 h-8 rounded-full bg-rose-700/80 hover:bg-rose-700 text-white" title="${isMr() ? 'रूम हटवा' : 'Delete Room'}"><i class="fa-solid fa-trash text-xs"></i></button>` : ''}
                 <button onclick="App.exitPrivateRoom('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 shrink-0" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}"><i class="fa-solid fa-chevron-down text-xs"></i></button>
@@ -10380,6 +10411,23 @@ Object.assign(App, {
         if (typeof this._broadcastPrivateRoomSeatSync === 'function') this._broadcastPrivateRoomSeatSync(roomId);
         toast(isMr() ? 'तुम्ही सीट सोडली आहे.' : 'You left the seat.', 'info');
         this.openPrivateRoom(roomId);
+      },
+      toggleRoomSpeakerMute() {
+        State.roomSpeakerMuted = !State.roomSpeakerMuted;
+        const muted = !!State.roomSpeakerMuted;
+        if (typeof WebRTCAudio !== 'undefined' && typeof WebRTCAudio.setSpeakerMuted === 'function') {
+          WebRTCAudio.setSpeakerMuted(muted);
+        }
+        document.querySelectorAll('[data-room-speaker-btn]').forEach(btn => {
+          btn.className = `w-8 h-8 rounded-full flex items-center justify-center ${muted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}`;
+          btn.title = muted
+            ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room')
+            : (isMr() ? 'रूम आवाज बंद (Mute) करा' : 'Mute Room');
+          btn.innerHTML = `<i class="fa-solid ${muted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i>`;
+        });
+        toast(muted
+          ? (isMr() ? 'रूमचा आवाज म्यूट (Mute) केला आहे.' : 'Room audio muted.')
+          : (isMr() ? 'रूमचा आवाज सुरू (Unmute) केला आहे.' : 'Room audio unmuted.'), 'info');
       },
       async togglePrivateRoomMic(roomId) {
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
@@ -11019,7 +11067,7 @@ Object.assign(App, {
         const msgs = [pubWelcomeMsg, ...tempPubMsgs];
 
         openModal(`
-          <div class="relative overflow-hidden text-white rounded-t-3xl sm:rounded-2xl flex flex-col max-h-[94dvh] sm:max-h-[92vh] w-full"
+          <div class="voice-room-fullscreen relative overflow-hidden text-white rounded-none sm:rounded-2xl flex flex-col h-[100dvh] sm:h-auto sm:max-h-[92vh] w-full"
                style="background: radial-gradient(circle at 80% 0%, #8f1d3d 0%, #3b0a22 45%, #16091b 100%);">
             <!-- Top Yo-Style Header -->
             <div class="px-4 py-3 flex items-center justify-between gap-2 bg-black/25 border-b border-white/10">
@@ -11037,6 +11085,7 @@ Object.assign(App, {
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-8 h-8 rounded-full flex items-center justify-center ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद (Mute) करा' : 'Mute Room')}"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
                 ${this.canManagePublicRoom(r) ? `
                   <button type="button" onclick="App.openHostManageRoomModal('${r.id}')" class="w-8 h-8 rounded-full bg-saffron-500/90 hover:bg-saffron-400 text-brand-950 flex items-center justify-center shadow" title="${isMr() ? 'होस्ट कंट्रोल्स' : 'Host Controls'}">
                     <i class="fa-solid fa-sliders text-xs"></i>
