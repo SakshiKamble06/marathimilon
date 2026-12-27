@@ -4699,6 +4699,10 @@
           city: p.city_mr || p.city_en || '',
           cityEn: p.city_en || p.city_mr || '',
           district: p.district || '',
+          taluka: p.taluka || '',
+          village: p.village || '',
+          lastActiveAt: p.last_active_at || '',
+          createdAt: p.created_at || '',
           education: p.education || '',
           occupation: p.occupation || '',
           income: p.income_label || '—',
@@ -4753,6 +4757,11 @@
             nameEn: mapped.nameEn && mapped.nameEn !== 'Member' ? mapped.nameEn : (existing.nameEn || mapped.nameEn),
             city: mapped.city || existing.city || '',
             cityEn: mapped.cityEn || existing.cityEn || '',
+            district: mapped.district || existing.district || '',
+            taluka: mapped.taluka || existing.taluka || '',
+            village: mapped.village || existing.village || '',
+            lastActiveAt: mapped.lastActiveAt || existing.lastActiveAt || '',
+            createdAt: mapped.createdAt || existing.createdAt || '',
             education: mapped.education || existing.education || '',
             occupation: mapped.occupation || existing.occupation || '',
             income: (mapped.income && mapped.income !== '—') ? mapped.income : (existing.income || '—'),
@@ -5142,6 +5151,11 @@
               State.onlineUserIds = onlineSet;
               if (State.view === 'matches' || State.view === 'chat' || State.view === 'profile' || State.view === 'voice') {
                 this.render();
+              } else if (State.view === 'admin' && (State.adminTab === 'overview' || State.adminTab === 'members')) {
+                const activeTag = (document.activeElement && document.activeElement.tagName || '').toUpperCase();
+                if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) {
+                  this.render();
+                }
               }
             };
             presenceCh
@@ -17683,8 +17697,820 @@ Object.assign(App, {
           </div>
         `);
       },
+      _getAdminTrackedUsers() {
+        return DBService.getUsers().filter(u => {
+          const idTxt = String(u.name || u.nameEn || u.email || '').toLowerCase();
+          return u.role !== 'admin' && !idTxt.includes('sujatagaikwad6187');
+        });
+      },
+      _isAdminUserActive(u) {
+        return !!u && !u.isBlocked;
+      },
+      _getUserDistrictTaluka(u) {
+        const mr = isMr();
+        let dist = String((mr ? (u.district || u.districtEn) : (u.districtEn || u.district)) || '').trim();
+        let tal = String((mr ? (u.taluka || u.talukaEn) : (u.talukaEn || u.taluka)) || '').trim();
+        if (!dist || !tal) {
+          const raw = String((mr ? (u.city || u.cityEn) : (u.cityEn || u.city)) || '').trim();
+          if (raw) {
+            const parts = raw.split(',').map(s => s.trim()).filter(Boolean);
+            if (parts.length >= 3) {
+              if (!dist) dist = parts[parts.length - 1];
+              if (!tal) tal = parts[parts.length - 2];
+            } else if (parts.length === 2) {
+              if (!dist) dist = parts[1];
+              if (!tal) tal = parts[0];
+            } else if (parts.length === 1) {
+              if (!dist) dist = parts[0];
+            }
+          }
+        }
+        if (!dist) dist = mr ? 'अज्ञात जिल्हा' : 'Unspecified District';
+        if (!tal) tal = mr ? 'मुख्य / इतर' : 'Other / Main';
+        return { district: dist, taluka: tal };
+      },
+      _filterAdminLiveUsers({ status = 'all', gender = 'all', district = '', taluka = '', search = '' } = {}) {
+        const q = String(search || '').trim().toLowerCase();
+        return this._getAdminTrackedUsers().filter(u => {
+          if (status === 'active' && !this._isAdminUserActive(u)) return false;
+          if (status === 'online' && !isUserOnline(u)) return false;
+          if (gender === 'male' && u.gender !== 'male') return false;
+          if (gender === 'female' && u.gender !== 'female') return false;
+          const loc = this._getUserDistrictTaluka(u);
+          if (district && loc.district !== district) return false;
+          if (taluka && loc.taluka !== taluka) return false;
+          if (q) {
+            const mmId = String(u.memberCode || u.loginId || getProfileId(u) || '').toLowerCase();
+            const hay = [u.name, u.nameEn, mmId, u.phone, u.mobile, u.city, u.cityEn, u.district, u.taluka, u.village, loc.district, loc.taluka, u.education, u.occupation].map(v => String(v || '').toLowerCase());
+            if (!hay.some(h => h.includes(q))) return false;
+          }
+          return true;
+        });
+      },
+      _buildLiveStatBtn(count, { status, gender, district = '', taluka = '', tone = 'slate' } = {}) {
+        const n = Number(count) || 0;
+        const tones = {
+          emerald: n > 0 ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-gray-50 text-gray-400 border-gray-100',
+          brand: n > 0 ? 'bg-brand-50 hover:bg-brand-100 text-brand-900 border-brand-200' : 'bg-gray-50 text-gray-400 border-gray-100',
+          sky: n > 0 ? 'bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-200' : 'bg-gray-50 text-gray-400 border-gray-100',
+          rose: n > 0 ? 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-200' : 'bg-gray-50 text-gray-400 border-gray-100',
+          slate: n > 0 ? 'bg-slate-100 hover:bg-slate-200 text-slate-900 border-slate-200' : 'bg-gray-50 text-gray-400 border-gray-100'
+        };
+        const cls = tones[tone] || tones.slate;
+        return `<button type="button"
+          data-status="${esc(status)}"
+          data-gender="${esc(gender)}"
+          data-district="${esc(district)}"
+          data-taluka="${esc(taluka)}"
+          onclick="event.stopPropagation(); App.openAdminLiveUsersFromBtn(this);"
+          title="${isMr() ? 'यूजर लिस्ट पहा' : 'Click to view user list'}"
+          class="min-w-[34px] px-2 py-0.5 rounded-lg border text-[11px] font-extrabold tabular-nums transition cursor-pointer hover:shadow-xs ${cls}">${n}</button>`;
+      },
+      _buildAdminLocationRowsHtml() {
+        const mr = isMr();
+        const users = this._getAdminTrackedUsers();
+        const statusF = State.adminLiveStatusFilter || 'all';
+        const distF = State.adminLiveDistrictFilter || '';
+        const q = (State.adminLiveSearch || '').trim().toLowerCase();
+        const expanded = State.adminExpandedDistricts || {};
+        const expandAll = !!State.adminLiveExpandAll;
+
+        const distMap = new Map();
+        const makeBucket = () => ({ active: 0, activeM: 0, activeF: 0, online: 0, onlineM: 0, onlineF: 0, total: 0, talukas: new Map() });
+        const makeTalBucket = () => ({ active: 0, activeM: 0, activeF: 0, online: 0, onlineM: 0, onlineF: 0, total: 0 });
+        const addCount = (b, isAct, isOn, g) => {
+          b.total += 1;
+          if (isAct) {
+            b.active += 1;
+            if (g === 'male') b.activeM += 1;
+            else if (g === 'female') b.activeF += 1;
+          }
+          if (isOn) {
+            b.online += 1;
+            if (g === 'male') b.onlineM += 1;
+            else if (g === 'female') b.onlineF += 1;
+          }
+        };
+
+        users.forEach(u => {
+          const isAct = this._isAdminUserActive(u);
+          const isOn = isUserOnline(u);
+          const { district, taluka } = this._getUserDistrictTaluka(u);
+          if (!distMap.has(district)) distMap.set(district, makeBucket());
+          const db = distMap.get(district);
+          addCount(db, isAct, isOn, u.gender);
+          if (!db.talukas.has(taluka)) db.talukas.set(taluka, makeTalBucket());
+          addCount(db.talukas.get(taluka), isAct, isOn, u.gender);
+        });
+
+        let entries = Array.from(distMap.entries()).map(([name, data]) => {
+          let talEntries = Array.from(data.talukas.entries());
+          if (statusF === 'active') talEntries = talEntries.filter(([, tb]) => tb.active > 0);
+          if (statusF === 'online') talEntries = talEntries.filter(([, tb]) => tb.online > 0);
+          if (q) {
+            const distMatch = name.toLowerCase().includes(q);
+            if (!distMatch) {
+              talEntries = talEntries.filter(([tn]) => tn.toLowerCase().includes(q));
+            }
+          }
+          talEntries.sort((a, b) => (b[1].online - a[1].online) || (b[1].active - a[1].active) || a[0].localeCompare(b[0]));
+          return { name, data, talEntries };
+        });
+
+        if (distF) entries = entries.filter(e => e.name === distF);
+        if (statusF === 'active') entries = entries.filter(e => e.data.active > 0);
+        if (statusF === 'online') entries = entries.filter(e => e.data.online > 0);
+        if (q) {
+          entries = entries.filter(e => e.name.toLowerCase().includes(q) || e.talEntries.length > 0);
+        }
+        entries.sort((a, b) => (b.data.online - a.data.online) || (b.data.active - a.data.active) || a.name.localeCompare(b.name));
+
+        if (!entries.length) {
+          return {
+            bodyHtml: `<tr><td colspan="7" class="p-6 text-center text-gray-500 text-xs">${
+              statusF === 'online'
+                ? (mr ? 'सध्या या फिल्टरनुसार कोणताही सदस्य ऑनलाइन नाही.' : 'No users are currently online for this filter.')
+                : (mr ? 'या फिल्टरनुसार कोणताही जिल्हा किंवा तालुका डेटा सापडला नाही.' : 'No district or taluka data matches this filter.')
+            }</td></tr>`,
+            totals: { active: 0, activeM: 0, activeF: 0, online: 0, onlineM: 0, onlineF: 0 }
+          };
+        }
+
+        const totals = { active: 0, activeM: 0, activeF: 0, online: 0, onlineM: 0, onlineF: 0 };
+        const rowsHtml = entries.map(({ name, data, talEntries }) => {
+          totals.active += data.active;
+          totals.activeM += data.activeM;
+          totals.activeF += data.activeF;
+          totals.online += data.online;
+          totals.onlineM += data.onlineM;
+          totals.onlineF += data.onlineF;
+          const isOpen = expandAll || !!distF || !!q || !!expanded[name];
+          const distRow = `
+            <tr data-district="${esc(name)}" onclick="App.toggleAdminLiveDistrict(this.dataset.district)" class="bg-white hover:bg-cream/60 cursor-pointer transition border-b border-gray-100">
+              <td class="px-3 py-2.5 font-extrabold text-brand-900 whitespace-nowrap">
+                <div class="flex items-center gap-2">
+                  <span class="w-5 h-5 rounded-md bg-brand-50 text-brand-800 inline-flex items-center justify-center text-[10px] shrink-0">
+                    <i class="fa-solid ${isOpen ? 'fa-chevron-down' : 'fa-chevron-right'}"></i>
+                  </span>
+                  <span>${esc(name)}</span>
+                  <span class="px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px] font-bold">${data.talukas.size} ${mr ? 'तालुके' : 'talukas'}</span>
+                </div>
+              </td>
+              <td class="px-2 py-2.5 text-center">${this._buildLiveStatBtn(data.active, { status: 'active', gender: 'all', district: name, tone: 'brand' })}</td>
+              <td class="px-2 py-2.5 text-center">${this._buildLiveStatBtn(data.activeM, { status: 'active', gender: 'male', district: name, tone: 'sky' })}</td>
+              <td class="px-2 py-2.5 text-center border-r border-gray-100">${this._buildLiveStatBtn(data.activeF, { status: 'active', gender: 'female', district: name, tone: 'rose' })}</td>
+              <td class="px-2 py-2.5 text-center">${this._buildLiveStatBtn(data.online, { status: 'online', gender: 'all', district: name, tone: 'emerald' })}</td>
+              <td class="px-2 py-2.5 text-center">${this._buildLiveStatBtn(data.onlineM, { status: 'online', gender: 'male', district: name, tone: 'sky' })}</td>
+              <td class="px-2 py-2.5 text-center">${this._buildLiveStatBtn(data.onlineF, { status: 'online', gender: 'female', district: name, tone: 'rose' })}</td>
+            </tr>`;
+
+          if (!isOpen || !talEntries.length) return distRow;
+          const talRows = talEntries.map(([talName, tb]) => `
+            <tr class="bg-cream/35 hover:bg-cream/80 transition border-b border-gray-100/80">
+              <td class="pl-9 pr-3 py-2 text-gray-700 font-semibold whitespace-nowrap">
+                <i class="fa-solid fa-location-dot text-saffron-600/80 mr-1.5 text-[10px]"></i>${esc(talName)}
+              </td>
+              <td class="px-2 py-2 text-center">${this._buildLiveStatBtn(tb.active, { status: 'active', gender: 'all', district: name, taluka: talName, tone: 'brand' })}</td>
+              <td class="px-2 py-2 text-center">${this._buildLiveStatBtn(tb.activeM, { status: 'active', gender: 'male', district: name, taluka: talName, tone: 'sky' })}</td>
+              <td class="px-2 py-2 text-center border-r border-gray-100">${this._buildLiveStatBtn(tb.activeF, { status: 'active', gender: 'female', district: name, taluka: talName, tone: 'rose' })}</td>
+              <td class="px-2 py-2 text-center">${this._buildLiveStatBtn(tb.online, { status: 'online', gender: 'all', district: name, taluka: talName, tone: 'emerald' })}</td>
+              <td class="px-2 py-2 text-center">${this._buildLiveStatBtn(tb.onlineM, { status: 'online', gender: 'male', district: name, taluka: talName, tone: 'sky' })}</td>
+              <td class="px-2 py-2 text-center">${this._buildLiveStatBtn(tb.onlineF, { status: 'online', gender: 'female', district: name, taluka: talName, tone: 'rose' })}</td>
+            </tr>`).join('');
+          return distRow + talRows;
+        }).join('');
+
+        return { bodyHtml: rowsHtml, totals };
+      },
+      toggleAdminLiveDistrict(distName) {
+        if (!State.adminExpandedDistricts) State.adminExpandedDistricts = {};
+        State.adminExpandedDistricts[distName] = !State.adminExpandedDistricts[distName];
+        this.refreshAdminLiveLocationTable();
+      },
+      refreshAdminLiveLocationTable() {
+        const tbody = document.getElementById('admin-live-loc-tbody');
+        const tfoot = document.getElementById('admin-live-loc-tfoot');
+        if (!tbody) return;
+        const { bodyHtml, totals } = this._buildAdminLocationRowsHtml();
+        tbody.innerHTML = bodyHtml;
+        if (tfoot) {
+          const distF = State.adminLiveDistrictFilter || '';
+          tfoot.innerHTML = `
+            <tr class="bg-brand-900/5 font-extrabold text-brand-950 border-t-2 border-saffron-500/30">
+              <td class="px-3 py-2.5">${isMr() ? 'एकूण (Total)' : 'Total'}</td>
+              <td class="px-2 py-2.5 text-center">${this._buildLiveStatBtn(totals.active, { status: 'active', gender: 'all', district: distF, tone: 'brand' })}</td>
+              <td class="px-2 py-2.5 text-center">${this._buildLiveStatBtn(totals.activeM, { status: 'active', gender: 'male', district: distF, tone: 'sky' })}</td>
+              <td class="px-2 py-2.5 text-center border-r border-gray-200">${this._buildLiveStatBtn(totals.activeF, { status: 'active', gender: 'female', district: distF, tone: 'rose' })}</td>
+              <td class="px-2 py-2.5 text-center">${this._buildLiveStatBtn(totals.online, { status: 'online', gender: 'all', district: distF, tone: 'emerald' })}</td>
+              <td class="px-2 py-2.5 text-center">${this._buildLiveStatBtn(totals.onlineM, { status: 'online', gender: 'male', district: distF, tone: 'sky' })}</td>
+              <td class="px-2 py-2.5 text-center">${this._buildLiveStatBtn(totals.onlineF, { status: 'online', gender: 'female', district: distF, tone: 'rose' })}</td>
+            </tr>`;
+        }
+      },
+      viewAdminLocationLiveStats() {
+        const mr = isMr();
+        const users = this._getAdminTrackedUsers();
+        const distList = [...new Set(users.map(u => this._getUserDistrictTaluka(u).district))].sort((a, b) => a.localeCompare(b));
+        const statusF = State.adminLiveStatusFilter || 'all';
+        const distF = State.adminLiveDistrictFilter || '';
+        const expandAll = !!State.adminLiveExpandAll;
+        const { bodyHtml, totals } = this._buildAdminLocationRowsHtml();
+
+        return `
+          <div class="bg-white rounded-2xl border border-saffron-500/30 shadow-sm overflow-hidden">
+            <div class="p-4 bg-gradient-to-r from-cream via-white to-emerald-50/60 border-b border-saffron-500/20 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-extrabold text-sm text-brand-900 flex items-center gap-2 flex-wrap">
+                    <span class="relative flex h-2.5 w-2.5">
+                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                      <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                    </span>
+                    ${mr ? 'रिअलटाईम सक्रिय आणि ऑनलाइन सदस्य (जिल्हा / तालुका / वर-वधू)' : 'Realtime Active & Online Users (District / Taluka / Groom-Bride)'}
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">LIVE</span>
+                  </h3>
+                  <p class="text-[11px] text-gray-500 mt-0.5">
+                    ${mr ? 'कोणत्याही संख्येवर क्लिक केल्यावर त्या जिल्हा / तालुक्याची व वर/वधूंची यूजर लिस्ट उघडेल.' : 'Click any number to open the matching user list for that district, taluka, and gender.'}
+                  </p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="State.adminLiveExpandAll=!State.adminLiveExpandAll; App.render();"
+                    class="px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-[11px] font-bold text-gray-700">
+                    <i class="fa-solid ${expandAll ? 'fa-compress' : 'fa-expand'} mr-1"></i>${expandAll ? (mr ? 'सर्व बंद करा' : 'Collapse All') : (mr ? 'सर्व तालुके पहा' : 'Expand All')}
+                  </button>
+                  <button type="button" onclick="App.render(); toast('${mr ? 'आकडेवारी अद्यतनित झाली' : 'Live counts refreshed'}', 'info');"
+                    class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs">
+                    <i class="fa-solid fa-rotate mr-1"></i>${mr ? 'रिफ्रेश' : 'Refresh'}
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <div class="inline-flex rounded-xl bg-gray-100 p-0.5 border border-gray-200">
+                  ${[
+                    { id: 'all', lbl: mr ? 'सर्व' : 'All' },
+                    { id: 'active', lbl: mr ? 'सक्रिय' : 'Active' },
+                    { id: 'online', lbl: mr ? 'ऑनलाइन' : 'Online' }
+                  ].map(tb => `
+                    <button type="button" onclick="State.adminLiveStatusFilter='${tb.id}'; App.render();"
+                      class="px-3 py-1 rounded-lg font-bold text-[11px] transition ${statusF === tb.id ? 'bg-brand-800 text-white shadow-xs' : 'text-gray-700 hover:text-brand-900'}">${tb.lbl}</button>
+                  `).join('')}
+                </div>
+                <select onchange="State.adminLiveDistrictFilter=this.value; App.render();"
+                  class="px-2.5 py-1.5 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-gray-800">
+                  <option value="">${mr ? 'सर्व जिल्हे' : 'All Districts'} (${distList.length})</option>
+                  ${distList.map(d => `<option value="${esc(d)}" ${distF === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}
+                </select>
+                <input type="text" value="${esc(State.adminLiveSearch || '')}"
+                  oninput="State.adminLiveSearch=this.value; App.refreshAdminLiveLocationTable();"
+                  placeholder="${mr ? 'जिल्हा किंवा तालुका शोधा...' : 'Search district or taluka...'}"
+                  class="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl border border-gray-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-brand-700" />
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left min-w-[600px]">
+                <thead>
+                  <tr class="bg-gray-50 text-[10px] uppercase tracking-wide text-gray-500 border-b border-gray-200">
+                    <th rowspan="2" class="px-3 py-2 font-extrabold text-brand-900">${mr ? 'जिल्हा / तालुका' : 'District / Taluka'}</th>
+                    <th colspan="3" class="px-2 py-1.5 text-center font-extrabold text-brand-800 border-r border-gray-200 bg-brand-50/50">
+                      <i class="fa-solid fa-circle-check mr-1"></i>${mr ? 'सक्रिय सदस्य (Active)' : 'Active Users'}
+                    </th>
+                    <th colspan="3" class="px-2 py-1.5 text-center font-extrabold text-emerald-800 bg-emerald-50/60">
+                      <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1 align-middle"></span>${mr ? 'ऑनलाइन सदस्य (Online)' : 'Online Now'}
+                    </th>
+                  </tr>
+                  <tr class="bg-gray-50/80 text-[10px] font-bold text-gray-600 border-b border-gray-200">
+                    <th class="px-2 py-1.5 text-center">${mr ? 'एकूण' : 'Total'}</th>
+                    <th class="px-2 py-1.5 text-center text-sky-800">${mr ? 'वर' : 'Groom'}</th>
+                    <th class="px-2 py-1.5 text-center text-rose-800 border-r border-gray-200">${mr ? 'वधू' : 'Bride'}</th>
+                    <th class="px-2 py-1.5 text-center text-emerald-800">${mr ? 'एकूण' : 'Total'}</th>
+                    <th class="px-2 py-1.5 text-center text-sky-800">${mr ? 'वर' : 'Groom'}</th>
+                    <th class="px-2 py-1.5 text-center text-rose-800">${mr ? 'वधू' : 'Bride'}</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-live-loc-tbody" class="divide-y divide-gray-100">
+                  ${bodyHtml}
+                </tbody>
+                <tfoot id="admin-live-loc-tfoot">
+                  <tr class="bg-brand-900/5 font-extrabold text-brand-950 border-t-2 border-saffron-500/30">
+                    <td class="px-3 py-2.5">${mr ? 'एकूण (Total)' : 'Total'}</td>
+                    <td class="px-2 py-2.5 text-center">${this._buildLiveStatBtn(totals.active, { status: 'active', gender: 'all', district: distF, tone: 'brand' })}</td>
+                    <td class="px-2 py-2.5 text-center">${this._buildLiveStatBtn(totals.activeM, { status: 'active', gender: 'male', district: distF, tone: 'sky' })}</td>
+                    <td class="px-2 py-2.5 text-center border-r border-gray-200">${this._buildLiveStatBtn(totals.activeF, { status: 'active', gender: 'female', district: distF, tone: 'rose' })}</td>
+                    <td class="px-2 py-2.5 text-center">${this._buildLiveStatBtn(totals.online, { status: 'online', gender: 'all', district: distF, tone: 'emerald' })}</td>
+                    <td class="px-2 py-2.5 text-center">${this._buildLiveStatBtn(totals.onlineM, { status: 'online', gender: 'male', district: distF, tone: 'sky' })}</td>
+                    <td class="px-2 py-2.5 text-center">${this._buildLiveStatBtn(totals.onlineF, { status: 'online', gender: 'female', district: distF, tone: 'rose' })}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        `;
+      },
+      openAdminLiveUsersFromBtn(el) {
+        if (!el || !el.dataset) return;
+        this.openAdminLiveUsersModal({
+          status: el.dataset.status || 'all',
+          gender: el.dataset.gender || 'all',
+          district: el.dataset.district || '',
+          taluka: el.dataset.taluka || ''
+        });
+      },
+      openAdminLiveUsersModal(opts = {}) {
+        State.adminLiveModalState = {
+          status: opts.status || 'all',
+          gender: opts.gender || 'all',
+          district: opts.district || '',
+          taluka: opts.taluka || '',
+          search: opts.search || ''
+        };
+        this._renderAdminLiveUsersModal();
+      },
+      _renderAdminLiveUsersModal() {
+        const mr = isMr();
+        const st = State.adminLiveModalState || { status: 'all', gender: 'all', district: '', taluka: '', search: '' };
+        const users = this._filterAdminLiveUsers(st);
+        const statusLabel = st.status === 'online' ? (mr ? 'ऑनलाइन' : 'Online') : st.status === 'active' ? (mr ? 'सक्रिय' : 'Active') : (mr ? 'सर्व' : 'All');
+        const genderLabel = st.gender === 'male' ? (mr ? 'वर (Groom)' : 'Groom') : st.gender === 'female' ? (mr ? 'वधू (Bride)' : 'Bride') : (mr ? 'वर व वधू' : 'All Genders');
+        const locTitle = st.district ? (st.taluka ? `${st.district} › ${st.taluka}` : st.district) : (mr ? 'सर्व जिल्हे व तालुके' : 'All Districts & Talukas');
+
+        openModal(`
+          <div class="p-4 sm:p-5 space-y-3.5 max-h-[88vh] flex flex-col">
+            <div class="flex items-start justify-between gap-2 border-b pb-3 shrink-0">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-extrabold text-brand-900 text-base truncate">${esc(locTitle)}</h3>
+                  <span id="admin-live-modal-count" class="px-2 py-0.5 rounded-full ${st.status === 'online' ? 'bg-emerald-100 text-emerald-800' : 'bg-brand-100 text-brand-900'} text-[11px] font-extrabold">${users.length}</span>
+                </div>
+                <div class="text-[11px] text-gray-500 mt-0.5">
+                  ${esc(statusLabel)} • ${esc(genderLabel)}
+                </div>
+              </div>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="space-y-2 shrink-0">
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                ${[
+                  { id: 'all', lbl: mr ? 'सर्व' : 'All' },
+                  { id: 'active', lbl: mr ? 'सक्रिय' : 'Active' },
+                  { id: 'online', lbl: mr ? 'ऑनलाइन' : 'Online' }
+                ].map(s => `
+                  <button type="button" onclick="State.adminLiveModalState.status='${s.id}'; App._renderAdminLiveUsersModal();"
+                    class="px-2.5 py-1 rounded-lg font-bold border ${st.status === s.id ? 'bg-brand-800 text-white border-brand-800' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}">${s.lbl}</button>
+                `).join('')}
+                <span class="mx-1 text-gray-300">|</span>
+                ${[
+                  { id: 'all', lbl: mr ? 'सर्व' : 'All' },
+                  { id: 'male', lbl: mr ? 'वर' : 'Groom' },
+                  { id: 'female', lbl: mr ? 'वधू' : 'Bride' }
+                ].map(g => `
+                  <button type="button" onclick="State.adminLiveModalState.gender='${g.id}'; App._renderAdminLiveUsersModal();"
+                    class="px-2.5 py-1 rounded-lg font-bold border ${st.gender === g.id ? 'bg-saffron-500 text-brand-950 border-saffron-500' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}">${g.lbl}</button>
+                `).join('')}
+              </div>
+              <input id="admin-live-modal-search" type="text" value="${esc(st.search || '')}"
+                oninput="State.adminLiveModalState.search=this.value; App._refreshAdminLiveModalList();"
+                placeholder="${mr ? 'नाव, ID, मोबाईल, गाव किंवा शिक्षण शोधा...' : 'Search name, ID, mobile, village, education...'}"
+                class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-brand-700" />
+            </div>
+
+            <div id="admin-live-modal-list" class="overflow-y-auto space-y-2 pr-1 min-h-[120px] max-h-[55vh]">
+              ${this._buildAdminLiveUsersListHtml(users)}
+            </div>
+
+            <div class="pt-2 border-t flex items-center justify-between gap-2 shrink-0">
+              <button type="button" onclick="App.openLiveFilterInMembersTab()"
+                class="px-3 py-2 rounded-xl bg-cream hover:bg-saffron-100 border border-saffron-500/30 text-brand-900 text-xs font-bold">
+                <i class="fa-solid fa-users mr-1"></i>${mr ? 'सदस्य टॅबमध्ये उघडा' : 'Open in Members Tab'}
+              </button>
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-brand-800 text-white text-xs font-bold">${mr ? 'बंद करा' : 'Close'}</button>
+            </div>
+          </div>
+        `);
+      },
+      _refreshAdminLiveModalList() {
+        const st = State.adminLiveModalState || {};
+        const users = this._filterAdminLiveUsers(st);
+        const listEl = document.getElementById('admin-live-modal-list');
+        const cntEl = document.getElementById('admin-live-modal-count');
+        if (listEl) listEl.innerHTML = this._buildAdminLiveUsersListHtml(users);
+        if (cntEl) cntEl.textContent = String(users.length);
+      },
+      _buildAdminLiveUsersListHtml(users) {
+        const mr = isMr();
+        if (!users.length) {
+          return `<div class="py-10 text-center text-xs text-gray-500">
+            <i class="fa-solid fa-user-slash text-2xl text-gray-300 mb-2 block"></i>
+            ${mr ? 'या फिल्टरनुसार कोणतेही सदस्य सापडले नाहीत.' : 'No users found for this filter.'}
+          </div>`;
+        }
+        return users.map(u => {
+          const online = isUserOnline(u);
+          const loc = this._getUserDistrictTaluka(u);
+          const mmId = String(u.memberCode || u.loginId || getProfileId(u) || '');
+          const phone = u.phone || u.mobile || (String(u.loginId || '').replace(/\D/g, '').length >= 10 ? u.loginId : '—');
+          const photo = getUserPhoto(u);
+          const displayName = mr ? (u.name || u.nameEn) : (u.nameEn || u.name);
+          const initials = esc(getAvatarInitials(displayName));
+          return `
+            <div class="p-2.5 rounded-2xl border border-gray-200 bg-white hover:bg-cream/40 transition flex items-center justify-between gap-2.5 text-xs">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="relative shrink-0 w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-brand-800 to-saffron-600 flex items-center justify-center text-white font-extrabold text-xs">
+                  ${photo ? `<img src="${esc(photo)}" alt="${esc(displayName)}" class="w-full h-full object-cover object-top" onerror="this.style.display='none';" />` : initials}
+                  <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${online ? 'bg-emerald-500' : 'bg-gray-400'}" title="${online ? (mr ? 'ऑनलाइन' : 'Online') : (mr ? 'ऑफलाइन' : 'Offline')}"></span>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-bold text-brand-900 truncate">${esc(displayName)}</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold ${u.gender === 'female' ? 'bg-rose-100 text-rose-800' : 'bg-sky-100 text-sky-800'}">${u.gender === 'female' ? (mr ? 'वधू' : 'Bride') : (mr ? 'वर' : 'Groom')}</span>
+                    ${online ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-bold">${mr ? 'ऑनलाइन' : 'Online'}</span>` : ''}
+                  </div>
+                  <div class="text-[11px] text-gray-600 truncate">
+                    <span class="font-mono font-bold text-brand-800">${esc(mmId)}</span> • ${u.age || '—'} ${mr ? 'वर्षे' : 'yrs'} • ${esc(loc.district)} › ${esc(loc.taluka)}
+                  </div>
+                  <div class="text-[10px] text-gray-500 flex items-center gap-2 flex-wrap mt-0.5">
+                    <span class="font-mono select-all"><i class="fa-solid fa-phone mr-1 text-emerald-700"></i>${esc(phone)}</span>
+                    <span class="uppercase font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">${esc(u.planId || 'free')}</span>
+                    <span class="uppercase font-bold px-1.5 py-0.5 rounded ${u.kycStatus === 'approved' ? 'bg-emerald-50 text-emerald-800' : u.kycStatus === 'rejected' ? 'bg-rose-50 text-rose-800' : 'bg-amber-50 text-amber-800'}">${esc(u.kycStatus || 'pending')}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-col gap-1 shrink-0">
+                <button type="button" onclick="closeModal(); App.openEditProfileModal('${esc(u.id)}', true);"
+                  class="px-2.5 py-1 rounded-lg bg-saffron-500 hover:bg-saffron-600 text-brand-950 font-bold text-[10px]" title="${mr ? 'संपादित करा' : 'Edit'}">
+                  <i class="fa-solid fa-pen mr-1"></i>${mr ? 'पहा' : 'Edit'}
+                </button>
+                ${u.kycDoc ? `<button type="button" onclick="closeModal(); App.openKycPreview('${esc(u.id)}', true);"
+                  class="px-2.5 py-1 rounded-lg bg-brand-800 text-white font-bold text-[10px]" title="KYC"><i class="fa-solid fa-id-card mr-1"></i>KYC</button>` : ''}
+              </div>
+            </div>`;
+        }).join('');
+      },
+      openLiveFilterInMembersTab() {
+        const st = State.adminLiveModalState || {};
+        State.memberSearch = st.taluka || st.district || st.search || '';
+        State.memberGender = st.gender === 'male' || st.gender === 'female' ? st.gender : '';
+        State.memberCity = '';
+        State.adminTab = 'members';
+        closeModal();
+        this.render();
+      },
+      openAdminKpiModal(kpiType) {
+        if (kpiType === 'total' || kpiType === 'all') {
+          return this.openAdminLiveUsersModal({ status: 'all', gender: 'all' });
+        }
+        if (kpiType === 'active') {
+          return this.openAdminLiveUsersModal({ status: 'active', gender: 'all' });
+        }
+        if (kpiType === 'online') {
+          return this.openAdminLiveUsersModal({ status: 'online', gender: 'all' });
+        }
+        if (kpiType === 'revenue') {
+          return this._renderAdminRevenueModal();
+        }
+        if (kpiType === 'rooms') {
+          return this._renderAdminVoiceRoomsModal();
+        }
+        State.adminKpiModalType = kpiType;
+        State.adminKpiModalSearch = '';
+        this._renderAdminKpiUsersModal();
+      },
+      _getAdminKpiMeta(kpiType) {
+        const mr = isMr();
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const all = this._getAdminTrackedUsers();
+        if (kpiType === 'new_today') {
+          return {
+            title: mr ? 'आज नवीन नोंदणी (New Today)' : 'New Registrations Today',
+            hint: mr ? 'काय करावे: नवीन सदस्यांची माहिती व कागदपत्रे तपासून KYC मंजूर (✓) किंवा नाकारा (✕) करा.' : 'Action: Review newly registered members and approve (✓) or reject (✕) their KYC.',
+            users: all.filter(u => (u.createdAt || u.planStart || '').slice(0, 10) === todayStr),
+            badgeCls: 'bg-brand-100 text-brand-900',
+            targetTab: 'kyc',
+            targetLabel: mr ? 'मंजुरी टॅबमध्ये उघडा' : 'Open Approvals Tab',
+            showKycActions: true,
+            showPlanSelect: false
+          };
+        }
+        if (kpiType === 'pending') {
+          return {
+            title: mr ? 'मंजुरीच्या प्रतीक्षेत (Pending KYC)' : 'Pending Profile Approvals',
+            hint: mr ? 'काय करावे: KYC दस्तऐवज पाहून लगेच मंजूर (✓) करा किंवा कारण असल्यास नाकारा (✕).' : 'Action: Inspect KYC docs and approve (✓) or reject (✕) pending profiles.',
+            users: all.filter(u => u.kycStatus === 'pending'),
+            badgeCls: 'bg-amber-100 text-amber-900',
+            targetTab: 'kyc',
+            targetLabel: mr ? 'मंजुरी टॅबमध्ये उघडा' : 'Open Approvals Tab',
+            showKycActions: true,
+            showPlanSelect: false
+          };
+        }
+        if (kpiType === 'verified') {
+          return {
+            title: mr ? 'पडताळलेली प्रोफाइल (Verified Profiles)' : 'Verified Profiles',
+            hint: mr ? 'काय करावे: हे सदस्य सुरक्षित व मंजूर आहेत. गरज असल्यास प्रोफाइल संपादित करा किंवा ब्लॉक/पुनर्तपासणी करा.' : 'Action: These profiles are verified. You can edit details, change plan, or re-review KYC if needed.',
+            users: all.filter(u => u.kycStatus === 'approved'),
+            badgeCls: 'bg-emerald-100 text-emerald-800',
+            targetTab: 'members',
+            targetLabel: mr ? 'सदस्य टॅबमध्ये उघडा' : 'Open Members Tab',
+            showKycActions: true,
+            showPlanSelect: true
+          };
+        }
+        if (kpiType === 'paid') {
+          return {
+            title: mr ? 'सशुल्क सदस्यत्वे (Active Subscriptions)' : 'Active Paid Subscriptions',
+            hint: mr ? 'काय करावे: सदस्यांचा प्लॅन येथून थेट अपग्रेड/बदलू शकता किंवा मुदत तपासून फॉलो-अप घेऊ शकता.' : 'Action: Upgrade/change member plans directly or check expiry dates for renewal follow-up.',
+            users: all.filter(u => u.planId && u.planId !== 'free'),
+            badgeCls: 'bg-saffron-100 text-brand-950',
+            targetTab: 'subscriptions',
+            targetLabel: mr ? 'सदस्यत्व टॅबमध्ये उघडा' : 'Open Subscriptions Tab',
+            showKycActions: false,
+            showPlanSelect: true
+          };
+        }
+        return {
+          title: mr ? 'सदस्य तपशील' : 'Member Details',
+          hint: mr ? 'सदस्य माहिती पहा किंवा कृती करा.' : 'View members and take action.',
+          users: all,
+          badgeCls: 'bg-brand-100 text-brand-900',
+          targetTab: 'members',
+          targetLabel: mr ? 'सदस्य टॅबमध्ये उघडा' : 'Open Members Tab',
+          showKycActions: true,
+          showPlanSelect: true
+        };
+      },
+      _buildAdminKpiUserRowsHtml(users, meta) {
+        const mr = isMr();
+        if (!users.length) {
+          return `<div class="py-10 text-center text-xs text-gray-500">
+            <i class="fa-solid fa-circle-check text-2xl text-emerald-400 mb-2 block"></i>
+            ${mr ? 'सध्या येथे कोणतीही प्रलंबित नोंद नाही.' : 'No records found here right now.'}
+          </div>`;
+        }
+        const plans = DBService.getPlans();
+        return users.map(u => {
+          const online = isUserOnline(u);
+          const loc = this._getUserDistrictTaluka(u);
+          const mmId = String(u.memberCode || u.loginId || getProfileId(u) || '');
+          const phone = u.phone || u.mobile || (String(u.loginId || '').replace(/\D/g, '').length >= 10 ? u.loginId : '—');
+          const photo = getUserPhoto(u);
+          const displayName = mr ? (u.name || u.nameEn) : (u.nameEn || u.name);
+          const initials = esc(getAvatarInitials(displayName));
+          return `
+            <div class="p-3 rounded-2xl border ${u.isBlocked ? 'border-rose-200 bg-rose-50/40' : 'border-gray-200 bg-white'} hover:bg-cream/40 transition space-y-2 text-xs">
+              <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="relative shrink-0 w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-brand-800 to-saffron-600 flex items-center justify-center text-white font-extrabold text-xs">
+                    ${photo ? `<img src="${esc(photo)}" alt="${esc(displayName)}" class="w-full h-full object-cover object-top" onerror="this.style.display='none';" />` : initials}
+                    <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${online ? 'bg-emerald-500' : 'bg-gray-400'}"></span>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-bold text-brand-900 truncate">${esc(displayName)}</span>
+                      <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold ${u.gender === 'female' ? 'bg-rose-100 text-rose-800' : 'bg-sky-100 text-sky-800'}">${u.gender === 'female' ? (mr ? 'वधू' : 'Bride') : (mr ? 'वर' : 'Groom')}</span>
+                      ${u.isBlocked ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-bold">${mr ? 'ब्लॉक' : 'BLOCKED'}</span>` : ''}
+                      ${online ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-bold">${mr ? 'ऑनलाइन' : 'Online'}</span>` : ''}
+                    </div>
+                    <div class="text-[11px] text-gray-600 truncate">
+                      <span class="font-mono font-bold text-brand-800">${esc(mmId)}</span> • ${u.age || '—'} ${mr ? 'वर्षे' : 'yrs'} • ${esc(loc.district)} › ${esc(loc.taluka)}
+                    </div>
+                    <div class="text-[10px] text-gray-500 flex items-center gap-2 flex-wrap mt-0.5">
+                      <span class="font-mono select-all"><i class="fa-solid fa-phone mr-1 text-emerald-700"></i>${esc(phone)}</span>
+                      <span class="uppercase font-bold px-1.5 py-0.5 rounded ${u.kycStatus === 'approved' ? 'bg-emerald-50 text-emerald-800' : u.kycStatus === 'rejected' ? 'bg-rose-50 text-rose-800' : 'bg-amber-50 text-amber-800'}">${esc(u.kycStatus || 'pending')}</span>
+                      ${u.planId && u.planId !== 'free' && u.planExpiry ? `<span class="text-amber-900 font-semibold">${mr ? 'मुदत:' : 'Exp:'} ${formatDate(u.planExpiry)}</span>` : ''}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-gray-100">
+                ${meta.showKycActions ? `
+                  <button type="button" onclick="App.adminQuickKycFromModal('${esc(u.id)}', 'approved', '${esc(State.adminKpiModalType || '')}')"
+                    class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px]">
+                    <i class="fa-solid fa-check mr-1"></i>${mr ? 'मंजूर' : 'Approve'}
+                  </button>
+                  <button type="button" onclick="App.adminQuickKycFromModal('${esc(u.id)}', 'rejected', '${esc(State.adminKpiModalType || '')}')"
+                    class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px]">
+                    <i class="fa-solid fa-xmark mr-1"></i>${mr ? 'नाकारा' : 'Reject'}
+                  </button>
+                ` : ''}
+                ${meta.showPlanSelect ? `
+                  <select aria-label="Plan for ${esc(u.name)}"
+                    onchange="App.quickChangeMemberPlan('${esc(u.id)}', this.value, this)"
+                    class="px-2 py-1 rounded-lg border border-saffron-500/40 bg-white text-[10px] font-bold uppercase text-brand-900 cursor-pointer">
+                    ${plans.map(pl => `<option value="${esc(pl.id)}" ${u.planId === pl.id ? 'selected' : ''}>${esc(mr ? pl.nameMr : pl.nameEn)}</option>`).join('')}
+                  </select>
+                ` : ''}
+                ${u.kycDoc ? `<button type="button" onclick="closeModal(); App.openKycPreview('${esc(u.id)}', true);"
+                  class="px-2.5 py-1 rounded-lg bg-brand-800 hover:bg-brand-900 text-white font-bold text-[10px]"><i class="fa-solid fa-id-card mr-1"></i>KYC</button>` : ''}
+                <button type="button" onclick="closeModal(); App.openEditProfileModal('${esc(u.id)}', true);"
+                  class="px-2.5 py-1 rounded-lg bg-saffron-500 hover:bg-saffron-600 text-brand-950 font-bold text-[10px]"><i class="fa-solid fa-pen mr-1"></i>${mr ? 'संपादित' : 'Edit'}</button>
+                <button type="button" onclick="App.adminQuickBlockToggleFromModal('${esc(u.id)}', '${esc(State.adminKpiModalType || '')}')"
+                  class="px-2.5 py-1 rounded-lg border ${u.isBlocked ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-gray-50 border-gray-300 text-gray-700 hover:bg-rose-50 hover:text-rose-700'} font-bold text-[10px]">
+                  <i class="fa-solid ${u.isBlocked ? 'fa-unlock' : 'fa-ban'} mr-1"></i>${u.isBlocked ? (mr ? 'अनलॉक' : 'Unblock') : (mr ? 'ब्लॉक' : 'Block')}
+                </button>
+              </div>
+            </div>`;
+        }).join('');
+      },
+      _renderAdminKpiUsersModal() {
+        const mr = isMr();
+        const kpiType = State.adminKpiModalType || 'pending';
+        const meta = this._getAdminKpiMeta(kpiType);
+        const q = (State.adminKpiModalSearch || '').trim().toLowerCase();
+        const filtered = meta.users.filter(u => {
+          if (!q) return true;
+          const loc = this._getUserDistrictTaluka(u);
+          const hay = [u.name, u.nameEn, u.memberCode, u.loginId, u.phone, u.mobile, loc.district, loc.taluka, u.education, u.occupation].map(v => String(v || '').toLowerCase());
+          return hay.some(h => h.includes(q));
+        });
+
+        openModal(`
+          <div class="p-4 sm:p-5 space-y-3.5 max-h-[88vh] flex flex-col">
+            <div class="flex items-start justify-between gap-2 border-b pb-3 shrink-0">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-extrabold text-brand-900 text-base">${esc(meta.title)}</h3>
+                  <span id="admin-kpi-modal-count" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${meta.badgeCls}">${filtered.length}</span>
+                </div>
+              </div>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-950 font-medium shrink-0">
+              <i class="fa-solid fa-lightbulb text-amber-600 mr-1.5"></i>${esc(meta.hint)}
+            </div>
+
+            <input type="text" value="${esc(State.adminKpiModalSearch || '')}"
+              oninput="State.adminKpiModalSearch=this.value; App._refreshAdminKpiUsersModalList();"
+              placeholder="${mr ? 'नाव, ID, मोबाईल, जिल्हा किंवा तालुका शोधा...' : 'Search name, ID, mobile, district or taluka...'}"
+              class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-brand-700 shrink-0" />
+
+            <div id="admin-kpi-modal-list" class="overflow-y-auto space-y-2 pr-1 min-h-[120px] max-h-[52vh]">
+              ${this._buildAdminKpiUserRowsHtml(filtered, meta)}
+            </div>
+
+            <div class="pt-2 border-t flex items-center justify-between gap-2 shrink-0">
+              <button type="button" onclick="State.adminTab='${esc(meta.targetTab)}'; closeModal(); App.render();"
+                class="px-3 py-2 rounded-xl bg-cream hover:bg-saffron-100 border border-saffron-500/30 text-brand-900 text-xs font-bold">
+                <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>${esc(meta.targetLabel)}
+              </button>
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-brand-800 text-white text-xs font-bold">${mr ? 'बंद करा' : 'Close'}</button>
+            </div>
+          </div>
+        `);
+      },
+      _refreshAdminKpiUsersModalList() {
+        const meta = this._getAdminKpiMeta(State.adminKpiModalType || 'pending');
+        const q = (State.adminKpiModalSearch || '').trim().toLowerCase();
+        const filtered = meta.users.filter(u => {
+          if (!q) return true;
+          const loc = this._getUserDistrictTaluka(u);
+          const hay = [u.name, u.nameEn, u.memberCode, u.loginId, u.phone, u.mobile, loc.district, loc.taluka, u.education, u.occupation].map(v => String(v || '').toLowerCase());
+          return hay.some(h => h.includes(q));
+        });
+        const listEl = document.getElementById('admin-kpi-modal-list');
+        const cntEl = document.getElementById('admin-kpi-modal-count');
+        if (listEl) listEl.innerHTML = this._buildAdminKpiUserRowsHtml(filtered, meta);
+        if (cntEl) cntEl.textContent = String(filtered.length);
+      },
+      adminQuickKycFromModal(userId, decision, kpiType) {
+        this.decideKyc(userId, decision);
+        if (kpiType && kpiType !== 'live_modal') {
+          this._renderAdminKpiUsersModal();
+        } else {
+          this._renderAdminLiveUsersModal();
+        }
+      },
+      adminQuickBlockToggleFromModal(userId, kpiType) {
+        const u = DBService.getUser(userId);
+        if (!u) return;
+        const nextBlocked = !u.isBlocked;
+        DBService.updateUser(userId, { isBlocked: nextBlocked });
+        toast(isMr()
+          ? (nextBlocked ? `${u.name} यांना ब्लॉक केले.` : `${u.name} यांना अनब्लॉक केले.`)
+          : (nextBlocked ? `${u.nameEn || u.name} blocked.` : `${u.nameEn || u.name} unblocked.`),
+          nextBlocked ? 'warn' : 'success');
+        this.render();
+        if (kpiType && kpiType !== 'live_modal') {
+          this._renderAdminKpiUsersModal();
+        } else {
+          this._renderAdminLiveUsersModal();
+        }
+      },
+      _renderAdminRevenueModal() {
+        const mr = isMr();
+        const payments = DBService.getPayments().slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+        const paid = payments.filter(p => p.status === 'paid');
+        const total = paid.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+        const pendPayouts = DBService.getPayoutRequests().filter(p => p.status === 'pending').length;
+
+        openModal(`
+          <div class="p-4 sm:p-5 space-y-3.5 max-h-[88vh] flex flex-col">
+            <div class="flex items-start justify-between gap-2 border-b pb-3 shrink-0">
+              <div>
+                <h3 class="font-extrabold text-brand-900 text-base">${mr ? 'एकूण उत्पन्न व पेमेंट तपशील' : 'Total Revenue & Payments'}</h3>
+                <div class="text-xl font-extrabold text-emerald-700 mt-0.5">${formatINR(total)} <span class="text-xs font-semibold text-gray-500">(${paid.length} ${mr ? 'पेमेंट्स' : 'paid'})</span></div>
+              </div>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-950 font-medium shrink-0">
+              <i class="fa-solid fa-lightbulb text-amber-600 mr-1.5"></i>${mr
+                ? `काय करावे: आलेली पेमेंट्स तपासा. सध्या ${pendPayouts} पेमेंट विनंत्या (Payouts) प्रलंबित आहेत.`
+                : `Action: Review received transactions. ${pendPayouts} payout request(s) are currently pending.`}
+            </div>
+
+            <div class="overflow-y-auto space-y-2 pr-1 min-h-[120px] max-h-[52vh]">
+              ${payments.length ? payments.map(pay => {
+                const u = DBService.getUser(pay.userId);
+                return `
+                  <div class="p-3 rounded-2xl border border-gray-200 bg-white flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                      <div class="font-bold text-brand-900 truncate">${esc(u ? (mr ? u.name : u.nameEn) : (pay.userId || 'Member'))}</div>
+                      <div class="text-[11px] text-gray-600">${esc(mr ? (pay.itemNameMr || pay.itemId) : (pay.itemNameEn || pay.itemId))} • ${esc(pay.method || 'UPI')}</div>
+                      <div class="text-[10px] text-gray-500 font-mono">${esc(pay.id)} • ${formatDate(pay.createdAt)}</div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="font-extrabold text-emerald-700 text-sm">${formatINR(pay.amount)}</div>
+                      <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase ${pay.status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}">${esc(pay.status)}</span>
+                    </div>
+                  </div>`;
+              }).join('') : `<div class="py-10 text-center text-xs text-gray-500">${mr ? 'अद्याप कोणतेही पेमेंट नोंद नाही.' : 'No payment records yet.'}</div>`}
+            </div>
+
+            <div class="pt-2 border-t flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div class="flex gap-2">
+                <button type="button" onclick="State.adminTab='payouts'; closeModal(); App.render();"
+                  class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-xs font-bold">
+                  <i class="fa-solid fa-money-bill-transfer mr-1"></i>${mr ? `Payouts (${pendPayouts})` : `Payouts (${pendPayouts})`}
+                </button>
+                <button type="button" onclick="State.adminTab='analytics'; closeModal(); App.render();"
+                  class="px-3 py-2 rounded-xl bg-cream hover:bg-saffron-100 border border-saffron-500/30 text-brand-900 text-xs font-bold">
+                  <i class="fa-solid fa-chart-column mr-1"></i>${mr ? 'अहवाल' : 'Reports'}
+                </button>
+              </div>
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-brand-800 text-white text-xs font-bold">${mr ? 'बंद करा' : 'Close'}</button>
+            </div>
+          </div>
+        `);
+      },
+      _renderAdminVoiceRoomsModal() {
+        const mr = isMr();
+        const rooms = DBService.getVoiceRooms();
+        const liveCount = rooms.filter(r => r.active).length;
+
+        openModal(`
+          <div class="p-4 sm:p-5 space-y-3.5 max-h-[88vh] flex flex-col">
+            <div class="flex items-start justify-between gap-2 border-b pb-3 shrink-0">
+              <div>
+                <h3 class="font-extrabold text-brand-900 text-base flex items-center gap-2">
+                  <i class="fa-solid fa-microphone-lines text-brand-700"></i>${mr ? 'व्हॉइस रूम्स नियंत्रण' : 'Voice Rooms Control'}
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">${liveCount} LIVE</span>
+                </h3>
+              </div>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] text-amber-950 font-medium shrink-0">
+              <i class="fa-solid fa-lightbulb text-amber-600 mr-1.5"></i>${mr
+                ? 'काय करावे: चालू असलेल्या व्हॉइस रूम्सचे निरीक्षण करा किंवा गरज असल्यास रूम बंद/सुरू करा.'
+                : 'Action: Monitor active voice rooms, close inactive rooms, or reopen scheduled rooms.'}
+            </div>
+
+            <div class="overflow-y-auto space-y-2 pr-1 min-h-[120px] max-h-[52vh]">
+              ${rooms.length ? rooms.map(r => `
+                <div class="p-3 rounded-2xl border ${r.active ? 'border-emerald-200 bg-emerald-50/40' : 'border-gray-200 bg-white'} flex items-center justify-between gap-2 text-xs">
+                  <div class="min-w-0">
+                    <div class="font-bold text-brand-900 flex items-center gap-1.5 flex-wrap">
+                      <span>${esc(mr ? (r.titleMr || r.titleEn) : (r.titleEn || r.titleMr))}</span>
+                      <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold ${r.active ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-700'}">${r.active ? 'LIVE' : (mr ? 'बंद' : 'CLOSED')}</span>
+                    </div>
+                    <div class="text-[11px] text-gray-600 mt-0.5">
+                      ${mr ? 'होस्ट:' : 'Host:'} ${esc(mr ? (r.hostMr || r.hostEn || 'Host') : (r.hostEn || r.hostMr || 'Host'))} • ${mr ? 'श्रोते:' : 'Listeners:'} <b>${Number(r.listeners) || 0}</b>
+                    </div>
+                  </div>
+                  <button type="button" onclick="DBService.toggleVoiceRoomActive('${esc(r.id)}'); toast('${mr ? 'रूम स्थिती अद्यतनित झाली' : 'Room status updated'}', 'info'); App.render(); App._renderAdminVoiceRoomsModal();"
+                    class="shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-bold ${r.active ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
+                    ${r.active ? (mr ? 'बंद करा' : 'Close') : (mr ? 'सुरू करा' : 'Open')}
+                  </button>
+                </div>`).join('') : `<div class="py-10 text-center text-xs text-gray-500">${mr ? 'अद्याप कोणताही व्हॉइस रूम तयार नाही.' : 'No voice rooms created yet.'}</div>`}
+            </div>
+
+            <div class="pt-2 border-t flex items-center justify-between gap-2 shrink-0">
+              <button type="button" onclick="State.adminTab='moderation'; closeModal(); App.render();"
+                class="px-3 py-2 rounded-xl bg-cream hover:bg-saffron-100 border border-saffron-500/30 text-brand-900 text-xs font-bold">
+                <i class="fa-solid fa-sliders mr-1"></i>${mr ? 'व्हॉइस रूम्स टॅब उघडा' : 'Open Moderation Tab'}
+              </button>
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-brand-800 text-white text-xs font-bold">${mr ? 'बंद करा' : 'Close'}</button>
+            </div>
+          </div>
+        `);
+      },
       viewAdminOverview() {
-        const users = DBService.getUsers();
+        const users = this._getAdminTrackedUsers();
+        const activeUsers = users.filter(u => this._isAdminUserActive(u));
+        const onlineUsers = users.filter(u => isUserOnline(u));
         const paid = DBService.getPayments().filter(p => p.status === 'paid');
         const revenue = paid.reduce((s, p) => s + (Number(p.amount) || 0), 0);
         const liveRooms = DBService.getVoiceRooms().filter(r => r.active).length;
@@ -17695,26 +18521,43 @@ Object.assign(App, {
         const newToday = users.filter(u => (u.createdAt || u.planStart || '').slice(0, 10) === todayStr).length;
         const maleCount = users.filter(u => u.gender === 'male').length;
         const femaleCount = users.filter(u => u.gender === 'female').length;
+        const actMale = activeUsers.filter(u => u.gender === 'male').length;
+        const actFemale = activeUsers.filter(u => u.gender === 'female').length;
+        const onMale = onlineUsers.filter(u => u.gender === 'male').length;
+        const onFemale = onlineUsers.filter(u => u.gender === 'female').length;
         const totalG = maleCount + femaleCount;
         const malePct = totalG ? Math.round((maleCount / totalG) * 100) : 0;
         const femalePct = totalG ? 100 - malePct : 0;
         const paidUsersCount = users.filter(u => u.planId && u.planId !== 'free').length;
         const freePct = users.length ? Math.round(((users.length - paidUsersCount) / users.length) * 100) : 0;
         const premPct = users.length ? 100 - freePct : 0;
+        const mr = isMr();
         const kpis = [
-          { label: isMr() ? 'एकूण सदस्य' : 'Total Members', val: users.length, cls: 'text-brand-900', icon: 'fa-users' },
-          { label: isMr() ? 'सक्रिय सदस्य' : 'Active Members', val: users.filter(u => u.online).length, cls: 'text-emerald-700', icon: 'fa-circle-check' },
-          { label: isMr() ? 'आज नवीन नोंदणी' : 'New Today', val: newToday, cls: 'text-brand-800', icon: 'fa-user-plus' },
-          { label: isMr() ? 'मंजुरीच्या प्रतीक्षेत' : 'Pending Profiles', val: users.filter(u => u.kycStatus === 'pending').length, cls: 'text-amber-700', icon: 'fa-clock' },
-          { label: isMr() ? 'पडताळलेली प्रोफाइल' : 'Verified Profiles', val: users.filter(u => u.kycStatus === 'approved').length, cls: 'text-emerald-700', icon: 'fa-shield-check' },
-          { label: isMr() ? 'सशुल्क सदस्यत्वे' : 'Active Subscriptions', val: paidUsersCount, cls: 'text-saffron-600', icon: 'fa-crown' },
-          { label: isMr() ? 'एकूण उत्पन्न' : 'Total Revenue', val: formatINR(revenue), cls: 'text-emerald-800', icon: 'fa-indian-rupee-sign' },
-          { label: isMr() ? 'Live Voice Rooms' : 'Live Voice Rooms', val: liveRooms, cls: 'text-brand-700', icon: 'fa-microphone-lines' },
-          { label: isMr() ? 'Pending Reports / Payouts' : 'Pending Reports / Payouts', val: `${pendRep} / ${pendPay}`, cls: 'text-rose-700', icon: 'fa-flag' }
+          {
+            label: mr ? 'एकूण सदस्य' : 'Total Members',
+            val: users.length, cls: 'text-brand-900', icon: 'fa-users',
+            clickStatus: 'all', male: maleCount, female: femaleCount
+          },
+          {
+            label: mr ? 'सक्रिय सदस्य (Active)' : 'Active Users',
+            val: activeUsers.length, cls: 'text-brand-800', icon: 'fa-circle-check',
+            clickStatus: 'active', male: actMale, female: actFemale
+          },
+          {
+            label: mr ? 'आत्ता ऑनलाइन (Online)' : 'Online Now',
+            val: onlineUsers.length, cls: 'text-emerald-700', icon: 'fa-signal',
+            isLive: true, clickStatus: 'online', male: onMale, female: onFemale
+          },
+          { label: mr ? 'आज नवीन नोंदणी' : 'New Today', val: newToday, cls: 'text-brand-800', icon: 'fa-user-plus', kpiType: 'new_today' },
+          { label: mr ? 'मंजुरीच्या प्रतीक्षेत' : 'Pending Profiles', val: users.filter(u => u.kycStatus === 'pending').length, cls: 'text-amber-700', icon: 'fa-clock', kpiType: 'pending' },
+          { label: mr ? 'पडताळलेली प्रोफाइल' : 'Verified Profiles', val: users.filter(u => u.kycStatus === 'approved').length, cls: 'text-emerald-700', icon: 'fa-shield-check', kpiType: 'verified' },
+          { label: mr ? 'सशुल्क सदस्यत्वे' : 'Active Subscriptions', val: paidUsersCount, cls: 'text-saffron-600', icon: 'fa-crown', kpiType: 'paid' },
+          { label: mr ? 'एकूण उत्पन्न' : 'Total Revenue', val: formatINR(revenue), cls: 'text-emerald-800', icon: 'fa-indian-rupee-sign', kpiType: 'revenue' },
+          { label: mr ? 'Live Voice Rooms' : 'Live Voice Rooms', val: liveRooms, cls: 'text-brand-700', icon: 'fa-microphone-lines', kpiType: 'rooms' }
         ];
         const cityMap = {};
         users.forEach(u => {
-          const c = (u.city || u.cityEn || '').trim();
+          const c = this._getUserDistrictTaluka(u).district;
           if (!c) return;
           cityMap[c] = (cityMap[c] || 0) + 1;
         });
@@ -17727,37 +18570,65 @@ Object.assign(App, {
           <div class="space-y-4">
             <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
               ${kpis.map(k => `
-                <div class="bg-white rounded-2xl border border-saffron-500/20 p-4 shadow-sm">
-                  <div class="flex items-center justify-between text-xs text-gray-500"><span>${esc(k.label)}</span><i class="fa-solid ${k.icon} text-saffron-600"></i></div>
-                  <div class="text-2xl font-extrabold mt-1 ${k.cls}">${esc(k.val)}</div>
+                <div onclick="App.openAdminKpiModal('${esc(k.clickStatus || k.kpiType || 'all')}')"
+                  role="button" tabindex="0"
+                  title="${mr ? 'तपशील पाहण्यासाठी व कृती करण्यासाठी क्लिक करा' : 'Click to view details & take action'}"
+                  class="bg-white rounded-2xl border ${k.isLive ? 'border-emerald-300 ring-1 ring-emerald-200/70 hover:ring-emerald-400' : 'border-saffron-500/20 hover:border-brand-700/40'} p-4 shadow-sm hover:shadow-md transition cursor-pointer group">
+                  <div class="flex items-center justify-between text-xs text-gray-500">
+                    <span class="flex items-center gap-1.5 font-semibold">
+                      ${k.isLive ? `<span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span>` : ''}
+                      ${esc(k.label)}
+                    </span>
+                    <i class="fa-solid ${k.icon} ${k.isLive ? 'text-emerald-600' : 'text-saffron-600'}"></i>
+                  </div>
+                  <div class="text-2xl font-extrabold mt-1 ${k.cls} group-hover:underline tabular-nums">${esc(k.val)}</div>
+                  ${k.clickStatus ? `
+                    <div class="mt-2 flex flex-wrap gap-1.5">
+                      <button type="button" onclick="event.stopPropagation(); App.openAdminLiveUsersModal({status:'${k.clickStatus}', gender:'male'})"
+                        class="px-2 py-0.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[10px] font-bold cursor-pointer">
+                        ${mr ? 'वर' : 'Groom'}: <b>${k.male}</b>
+                      </button>
+                      <button type="button" onclick="event.stopPropagation(); App.openAdminLiveUsersModal({status:'${k.clickStatus}', gender:'female'})"
+                        class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-900 text-[10px] font-bold cursor-pointer">
+                        ${mr ? 'वधू' : 'Bride'}: <b>${k.female}</b>
+                      </button>
+                    </div>
+                  ` : `<div class="mt-2 text-[10px] font-bold text-brand-700 group-hover:text-brand-900 flex items-center gap-1">${mr ? 'तपशील पहा / कृती करा' : 'View details & act'} <i class="fa-solid fa-chevron-right text-[9px]"></i></div>`}
                 </div>`).join('')}
             </div>
+
+            <!-- Realtime District / Taluka / Groom-Bride Breakdown -->
+            ${this.viewAdminLocationLiveStats()}
 
             <!-- Charts Row -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div class="bg-white rounded-2xl border border-saffron-500/20 p-4 shadow-sm space-y-3">
-                <h3 class="font-bold text-sm text-brand-900">${isMr() ? 'शहरानुसार सदस्य संख्या' : 'City-wise Members (Maharashtra)'}</h3>
+                <h3 class="font-bold text-sm text-brand-900">${mr ? 'जिल्हानुसार सदस्य संख्या' : 'District-wise Members (Maharashtra)'}</h3>
                 <div class="space-y-2.5">
                   ${cities.length ? cities.map(c => `
                     <div class="text-xs">
-                      <div class="flex justify-between mb-1"><span class="font-semibold text-gray-700">${esc(c.name)}</span><b>${c.count}</b></div>
+                      <div class="flex justify-between mb-1">
+                        <span class="font-semibold text-gray-700">${esc(c.name)}</span>
+                        <button type="button" data-status="all" data-gender="all" data-district="${esc(c.name)}" data-taluka=""
+                          onclick="App.openAdminLiveUsersFromBtn(this)" class="font-extrabold text-brand-900 hover:underline cursor-pointer">${c.count}</button>
+                      </div>
                       <div class="h-2.5 rounded-full bg-cream overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-brand-800 to-saffron-500" style="width:${c.pct}%"></div></div>
                     </div>`).join('')
-                  : `<div class="text-xs text-gray-500 py-4 text-center">${isMr() ? 'अद्याप कोणताही सदस्य डेटा नाही (0 सदस्य).' : 'No member data yet (0 members).'}</div>`}
+                  : `<div class="text-xs text-gray-500 py-4 text-center">${mr ? 'अद्याप कोणताही सदस्य डेटा नाही (0 सदस्य).' : 'No member data yet (0 members).'}</div>`}
                 </div>
               </div>
 
               <div class="bg-white rounded-2xl border border-saffron-500/20 p-4 shadow-sm space-y-4">
-                <h3 class="font-bold text-sm text-brand-900">${isMr() ? 'वितरण व रूपांतरण' : 'Member & Staff Snapshot'}</h3>
+                <h3 class="font-bold text-sm text-brand-900">${mr ? 'वितरण व रूपांतरण' : 'Member & Staff Snapshot'}</h3>
                 <div class="grid grid-cols-2 gap-3 text-xs">
-                  <div class="p-3 rounded-xl bg-cream border border-saffron-500/15"><div class="text-gray-500">Male / Female</div><div class="font-extrabold text-brand-900 text-base mt-0.5">${malePct}% / ${femalePct}%</div></div>
+                  <div class="p-3 rounded-xl bg-cream border border-saffron-500/15"><div class="text-gray-500">${mr ? 'वर / वधू प्रमाण' : 'Groom / Bride'}</div><div class="font-extrabold text-brand-900 text-base mt-0.5">${malePct}% / ${femalePct}%</div></div>
                   <div class="p-3 rounded-xl bg-cream border border-saffron-500/15"><div class="text-gray-500">Free vs Premium</div><div class="font-extrabold text-saffron-700 text-base mt-0.5">${freePct}% / ${premPct}%</div></div>
-                  <div class="p-3 rounded-xl bg-cream border border-saffron-500/15"><div class="text-gray-500">${isMr() ? 'मंजूर संपर्क अनलॉक' : 'Approved Unlocks'}</div><div class="font-extrabold text-emerald-700 text-base mt-0.5">${DBService.getUnlockRequests().filter(r => r.status === 'approved').length}</div></div>
-                  <div class="p-3 rounded-xl bg-cream border border-saffron-500/15"><div class="text-gray-500">Active Mediators / Hosts</div><div class="font-extrabold text-brand-800 text-base mt-0.5">${staff.filter(s => s.status === 'Active').length}</div></div>
+                  <div class="p-3 rounded-xl bg-cream border border-saffron-500/15"><div class="text-gray-500">${mr ? 'मंजूर संपर्क अनलॉक' : 'Approved Unlocks'}</div><div class="font-extrabold text-emerald-700 text-base mt-0.5">${DBService.getUnlockRequests().filter(r => r.status === 'approved').length}</div></div>
+                  <div class="p-3 rounded-xl bg-cream border border-saffron-500/15"><div class="text-gray-500">${mr ? 'Pending Reports / Payouts' : 'Pending Reports / Payouts'}</div><div class="font-extrabold text-rose-700 text-base mt-0.5">${pendRep} / ${pendPay}</div></div>
                 </div>
                 <div class="flex gap-2">
-                  <button onclick="State.adminTab='staff'; App.render();" class="flex-1 py-2 rounded-xl bg-brand-800 text-white text-xs font-bold">${isMr() ? '+ नवीन नियुक्ती' : '+ Appoint Staff'}</button>
-                  <button onclick="State.adminTab='analytics'; App.render();" class="flex-1 py-2 rounded-xl bg-saffron-500 text-brand-950 text-xs font-bold">${isMr() ? 'सविस्तर अहवाल' : 'Full Reports'}</button>
+                  <button onclick="State.adminTab='staff'; App.render();" class="flex-1 py-2 rounded-xl bg-brand-800 text-white text-xs font-bold">${mr ? '+ नवीन नियुक्ती' : '+ Appoint Staff'}</button>
+                  <button onclick="State.adminTab='analytics'; App.render();" class="flex-1 py-2 rounded-xl bg-saffron-500 text-brand-950 text-xs font-bold">${mr ? 'सविस्तर अहवाल' : 'Full Reports'}</button>
                 </div>
               </div>
             </div>
