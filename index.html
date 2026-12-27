@@ -2795,6 +2795,11 @@
       const root = document.getElementById('modal-root');
       root.classList.add('hidden');
       root.innerHTML = '';
+      if (typeof State !== 'undefined' && State.activePrivateRoomId) {
+        const roomId = State.activePrivateRoomId;
+        if (State.tempPrivateRoomMsgs) delete State.tempPrivateRoomMsgs[roomId];
+        State.activePrivateRoomId = null;
+      }
     }
 
   </script>
@@ -9173,9 +9178,25 @@ Object.assign(App, {
                 return mb - ma;
               })
           : [];
-        const msgs = Array.isArray(pr.messages) ? pr.messages : [
-          { from: 'system', text: isMr() ? 'कायमस्वरूपी खाजगी रूममध्ये स्वागत आहे! निमंत्रण किंवा पासवर्डने प्रवेश सुरक्षित आहे. फोन नंबर लॉकच राहतो.' : 'Welcome to your permanent private room! Entry is protected by invite or password. Contacts stay locked.' }
-        ];
+        if (!State.tempPrivateRoomMsgs || typeof State.tempPrivateRoomMsgs !== 'object') {
+          State.tempPrivateRoomMsgs = {};
+        }
+        if (State.activePrivateRoomId !== roomId) {
+          // Entering room fresh: discard any previous/persisted chat so room chat is strictly temporary
+          State.tempPrivateRoomMsgs[roomId] = [];
+          State.activePrivateRoomId = roomId;
+          if (Array.isArray(pr.messages) && pr.messages.length > 0) {
+            DBService.updatePrivateRoom(roomId, { messages: [] });
+          }
+        }
+        const tempMsgs = Array.isArray(State.tempPrivateRoomMsgs[roomId]) ? State.tempPrivateRoomMsgs[roomId] : [];
+        const welcomeMsg = {
+          from: 'system',
+          text: isMr()
+            ? 'कायमस्वरूपी खाजगी रूममध्ये स्वागत आहे! येथील चॅट तात्पुरते (Temporary) आहे — बाहेर पडल्यावर जुने संदेश दिसणार नाहीत. फोन नंबर लॉकच राहतो.'
+            : 'Welcome to your permanent private room! Chat here is temporary — old messages clear when you leave. Contacts stay locked.'
+        };
+        const msgs = [welcomeMsg, ...tempMsgs];
         openModal(`
           <div class="relative overflow-hidden text-white rounded-t-3xl sm:rounded-2xl flex flex-col max-h-[94dvh] sm:max-h-[90vh] w-full"
                style="background: radial-gradient(circle at 20% 0%, #8f1d3d 0%, #3b0a22 48%, #18091c 100%);">
@@ -9333,9 +9354,13 @@ Object.assign(App, {
       exitPrivateRoom(roomId) {
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
         const me = DBService.getUser(State.currentUserId);
+        const patch = { messages: [] };
         if (pr && me && pr.hostId !== me.id && pr.partnerJoined) {
-          DBService.updatePrivateRoom(roomId, { partnerJoined: false });
+          patch.partnerJoined = false;
         }
+        if (pr) DBService.updatePrivateRoom(roomId, patch);
+        if (State.tempPrivateRoomMsgs) delete State.tempPrivateRoomMsgs[roomId];
+        if (State.activePrivateRoomId === roomId) State.activePrivateRoomId = null;
         if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.leaveRoom();
         closeModal();
         this.render();
@@ -9470,11 +9495,14 @@ Object.assign(App, {
         if (!text) return;
         const senderInfo = this._getActiveVoiceRoomSender();
         const sender = senderInfo.name;
-        const messages = Array.isArray(pr.messages) ? [...pr.messages] : [];
+        if (!State.tempPrivateRoomMsgs || typeof State.tempPrivateRoomMsgs !== 'object') {
+          State.tempPrivateRoomMsgs = {};
+        }
+        const messages = Array.isArray(State.tempPrivateRoomMsgs[roomId]) ? [...State.tempPrivateRoomMsgs[roomId]] : [];
         const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
         const newMsg = { from: senderInfo.id, sender, text, time: timeStr };
         messages.push(newMsg);
-        DBService.updatePrivateRoom(roomId, { messages: messages.slice(-25) });
+        State.tempPrivateRoomMsgs[roomId] = messages.slice(-25);
         e.target.reset();
         const feed = document.getElementById('priv-room-feed-' + roomId);
         if (feed) {
@@ -9492,11 +9520,14 @@ Object.assign(App, {
         if (!pr) return;
         const senderInfo = this._getActiveVoiceRoomSender();
         const sender = senderInfo.name;
-        const messages = Array.isArray(pr.messages) ? [...pr.messages] : [];
+        if (!State.tempPrivateRoomMsgs || typeof State.tempPrivateRoomMsgs !== 'object') {
+          State.tempPrivateRoomMsgs = {};
+        }
+        const messages = Array.isArray(State.tempPrivateRoomMsgs[roomId]) ? [...State.tempPrivateRoomMsgs[roomId]] : [];
         const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
         const newMsg = { from: senderInfo.id, sender, text: emoji, time: timeStr };
         messages.push(newMsg);
-        DBService.updatePrivateRoom(roomId, { messages: messages.slice(-25) });
+        State.tempPrivateRoomMsgs[roomId] = messages.slice(-25);
         this.showPrivateSeatDpEmoji(roomId, emoji, senderInfo.id);
         const stage = document.getElementById('priv-room-stage-' + roomId);
         if (stage) {
@@ -10358,9 +10389,12 @@ Object.assign(App, {
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
         if (pr) {
           const senderInfo = this._getActiveVoiceRoomSender();
-          const messages = Array.isArray(pr.messages) ? [...pr.messages] : [];
+          if (!State.tempPrivateRoomMsgs || typeof State.tempPrivateRoomMsgs !== 'object') {
+            State.tempPrivateRoomMsgs = {};
+          }
+          const messages = Array.isArray(State.tempPrivateRoomMsgs[roomId]) ? [...State.tempPrivateRoomMsgs[roomId]] : [];
           messages.push({ from: senderInfo.id, sender: senderInfo.name, text });
-          DBService.updatePrivateRoom(roomId, { messages: messages.slice(-25) });
+          State.tempPrivateRoomMsgs[roomId] = messages.slice(-25);
           return;
         }
         this.sendPublicRoomMsg(roomId, text, true);
