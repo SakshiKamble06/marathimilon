@@ -2,7 +2,7 @@
 <html lang="mr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#6e1026" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -11,6 +11,20 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <title>मराठी मिलन | Marathi Milan — विश्वसनीय मराठी विवाह मंच</title>
+  <meta name="description" content="मराठी मिलन — महाराष्ट्रातील विश्वसनीय मराठी वधू-वर सूचक मंच. सुरक्षित प्रोफाइल्स, जिल्हा-तालुकानिहाय जुळण्या, कुंडली जुळणी आणि थेट Live Voice Rooms मध्ये ओळख. आजच मोफत नोंदणी करा!" />
+  <meta name="keywords" content="Marathi Matrimony, Marathi Vadhu Var, मराठी वधू वर सूचक मंडळ, Marathi Milan, मराठी विवाह मंच, Pune Marathi Matrimony, Maharashtra Matrimony, Live Voice Room Matrimony" />
+  <meta name="robots" content="index, follow" />
+  <!-- Open Graph / WhatsApp / Facebook Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="मराठी मिलन | Marathi Milan" />
+  <meta property="og:title" content="मराठी मिलन — विश्वसनीय मराठी वधू-वर सूचक मंच" />
+  <meta property="og:description" content="निवडक मराठी स्थळे, सुरक्षित प्रोफाइल्स आणि थेट Live Voice Rooms मध्ये संवाद. आजच मोफत नोंदणी करा!" />
+  <meta property="og:image" content="./icon.svg" />
+  <meta property="og:locale" content="mr_IN" />
+  <!-- Twitter / X Preview -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="मराठी मिलन — विश्वसनीय मराठी वधू-वर सूचक मंच" />
+  <meta name="twitter:description" content="सुरक्षित मराठी वधू-वर सूचक मंच आणि Live Voice Rooms. मोफत नोंदणी करा!" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -100,21 +114,88 @@
     }
     .animate-slide-up { animation: slideUp 0.25s ease-out; }
     @keyframes floatReaction {
-      0% { transform: translate3d(0, 0, 0) scale(0.55) rotate(-8deg); opacity: 0; }
-      14% { transform: translate3d(var(--rx-drift, 8px), -22px, 0) scale(1.22) rotate(6deg); opacity: 1; }
-      45% { transform: translate3d(calc(var(--rx-drift, 8px) * -0.8), -66px, 0) scale(1.08) rotate(-6deg); opacity: 0.98; }
-      75% { transform: translate3d(var(--rx-drift, 8px), -108px, 0) scale(1.28) rotate(8deg); opacity: 0.85; }
-      100% { transform: translate3d(calc(var(--rx-drift, 8px) * -0.5), -148px, 0) scale(1.42) rotate(-4deg); opacity: 0; }
+      0% { transform: translate3d(0, 8px, 0) scale(0.35) rotate(-14deg); opacity: 0; }
+      12% { transform: translate3d(calc(var(--rx-drift, 10px) * 0.6), -18px, 0) scale(1.28) rotate(8deg); opacity: 1; }
+      32% { transform: translate3d(calc(var(--rx-drift, 10px) * -0.7), -54px, 0) scale(1.06) rotate(-7deg); opacity: 1; }
+      58% { transform: translate3d(calc(var(--rx-drift, 10px) * 0.85), -96px, 0) scale(1.2) rotate(6deg); opacity: 0.94; }
+      82% { transform: translate3d(calc(var(--rx-drift, 10px) * -0.45), -134px, 0) scale(1.32) rotate(-5deg); opacity: 0.55; }
+      100% { transform: translate3d(calc(var(--rx-drift, 10px) * 0.25), -168px, 0) scale(1.48) rotate(3deg); opacity: 0; }
     }
     .float-reaction {
       position: absolute;
-      bottom: 10px;
+      bottom: 12px;
       pointer-events: none;
-      font-size: 1.65rem;
-      animation: floatReaction 1.6s cubic-bezier(0.22, 0.9, 0.32, 1) forwards;
+      font-size: 1.85rem;
+      animation: floatReaction 1.9s cubic-bezier(0.22, 0.9, 0.32, 1) forwards;
       z-index: 25;
-      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.4));
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45)) drop-shadow(0 1px 2px rgba(255, 215, 130, 0.35));
       will-change: transform, opacity;
+      transform-origin: center bottom;
+    }
+    /* Realistic 3D Spring & Glow Animation for Private Voice Room DP Emoji */
+    @keyframes dpEmojiLive {
+      0%   { transform: scale(0.18) rotate(-18deg) translateY(10px); opacity: 0; filter: blur(4px) drop-shadow(0 4px 10px rgba(0,0,0,0.45)); }
+      14%  { transform: scale(1.24) rotate(8deg) translateY(-4px); opacity: 1; filter: blur(0) drop-shadow(0 12px 22px rgba(0,0,0,0.55)); }
+      26%  { transform: scale(0.95) rotate(-5deg) translateY(2px); opacity: 1; }
+      38%  { transform: scale(1.12) rotate(4deg) translateY(-3px); opacity: 1; }
+      52%  { transform: scale(1.0) rotate(-3deg) translateY(0); opacity: 1; }
+      68%  { transform: scale(1.1) rotate(3deg) translateY(-3px); opacity: 1; }
+      84%  { transform: scale(1.04) rotate(0deg) translateY(-6px); opacity: 0.9; }
+      100% { transform: scale(1.22) rotate(0deg) translateY(-16px); opacity: 0; filter: blur(2px); }
+    }
+    @keyframes dpEmojiAura {
+      0%   { transform: scale(0.6); opacity: 0.9; }
+      55%  { transform: scale(1.45); opacity: 0.45; }
+      100% { transform: scale(1.85); opacity: 0; }
+    }
+    .seat-dp-emoji-realistic {
+      background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.22) 0%, rgba(25, 8, 18, 0.72) 62%, rgba(10, 2, 8, 0.85) 100%);
+      box-shadow: inset 0 2px 10px rgba(255, 255, 255, 0.18), 0 0 24px rgba(245, 196, 81, 0.35);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+    }
+    .seat-dp-emoji-glyph {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      animation: dpEmojiLive 2.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      text-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+      will-change: transform, opacity;
+      transform-origin: center center;
+    }
+    .seat-dp-emoji-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 9999px;
+      display: block;
+      box-shadow: 0 0 22px rgba(245, 196, 81, 0.45);
+    }
+    .float-reaction-img {
+      width: 2.6rem;
+      height: 2.6rem;
+      border-radius: 9999px;
+      object-fit: cover;
+      display: block;
+      border: 1.5px solid rgba(255, 224, 150, 0.6);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5), 0 0 12px rgba(245, 196, 81, 0.3);
+    }
+    .dp-emoji-ring {
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 2.5px solid rgba(245, 196, 81, 0.85);
+      box-shadow: 0 0 18px rgba(245, 196, 81, 0.55);
+      pointer-events: none;
+      animation: dpEmojiAura 1.15s ease-out forwards;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .float-reaction, .seat-dp-emoji-glyph, .dp-emoji-ring {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+      }
     }
     .reaction-pill-btn {
       transition: transform 0.14s ease, background-color 0.14s ease;
@@ -312,7 +393,22 @@
 
 
     /* PUBLIC ROOM AUTO-SWITCH: WEB DESKTOP vs MOBILE */
+    .pub-room-adaptive {
+      overscroll-behavior: contain;
+    }
+    .pub-room-header {
+      padding-top: max(0.625rem, env(safe-area-inset-top));
+    }
+    .pub-room-footer-bar {
+      padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+    }
+    .pub-room-mobile-tabs {
+      display: flex;
+    }
     @media (min-width: 1024px) {
+      .pub-room-mobile-tabs {
+        display: none !important;
+      }
       #modal-root:has(.pub-room-adaptive) > div {
         max-width: min(1040px, 94vw) !important;
         width: min(1040px, 94vw) !important;
@@ -342,8 +438,6 @@
         gap: 1.5rem 1.25rem !important;
         align-content: center !important;
         flex: 1 1 auto !important;
-      }
-      .pub-room-adaptive [id^="pub-room-stage-"] {
         display: flex !important;
         flex-direction: column !important;
         justify-content: flex-start !important;
@@ -368,12 +462,69 @@
         flex-direction: column !important;
         flex: 1 1 0% !important;
         min-height: 0 !important;
+        overflow: hidden !important;
+      }
+      .pub-room-adaptive .pub-room-stage-pane {
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        max-height: 54%;
+        flex: 0 0 auto !important;
       }
       .pub-room-adaptive .pub-room-chat-pane {
         display: flex !important;
         flex-direction: column !important;
         flex: 1 1 0% !important;
         min-height: 0 !important;
+        overflow: hidden !important;
+      }
+      .pub-room-adaptive [id^="pub-room-feed-"] {
+        flex: 1 1 0% !important;
+        min-height: 96px !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+      }
+      /* Mobile View Modes: Chat Focus & Stage Focus */
+      .pub-room-adaptive[data-pub-mode="chat"] .pub-room-stage-pane {
+        display: none !important;
+      }
+      .pub-room-adaptive[data-pub-mode="chat"] .pub-room-chat-pane {
+        flex: 1 1 0% !important;
+        height: 100% !important;
+      }
+      .pub-room-adaptive[data-pub-mode="stage"] .pub-room-stage-pane {
+        flex: 1 1 0% !important;
+        max-height: none !important;
+      }
+      .pub-room-adaptive[data-pub-mode="stage"] [id^="pub-room-feed-"] {
+        display: none !important;
+      }
+      .pub-room-adaptive[data-pub-mode="stage"] .pub-room-chat-pane {
+        flex: 0 0 auto !important;
+      }
+    }
+    @media (max-width: 640px) {
+      #modal-root .pub-room-adaptive input[type="text"],
+      #modal-root .pub-room-adaptive textarea {
+        font-size: 16px !important;
+      }
+      .pub-room-adaptive .pub-room-header button {
+        min-width: 36px;
+        min-height: 36px;
+      }
+      .pub-room-adaptive .pub-room-footer-bar button {
+        min-width: 38px;
+        min-height: 38px;
+      }
+    }
+    @media (max-width: 640px) and (max-height: 620px) {
+      .pub-room-adaptive .pub-room-meta-strip {
+        display: none !important;
+      }
+      .pub-room-adaptive .pub-room-stage-pane {
+        max-height: 44%;
       }
     }
 
@@ -1697,6 +1848,128 @@
         if (list.length > 20) list.pop();
         this.logActivity(`Broadcast sent to ${item.targetLabel} (${item.count} members): ${item.text.slice(0, 40)}`);
         this.save();
+      },
+      getWalletRecharges() {
+        if (!Array.isArray(this._data.walletRecharges)) this._data.walletRecharges = [];
+        return this._data.walletRecharges;
+      },
+      getUserWallet(userId) {
+        const u = this.getUser(userId);
+        if (!u) return { balance: 0, transactions: [], pendingCount: 0 };
+        const balance = Math.max(0, Number(u.walletBalance) || 0);
+        const transactions = Array.isArray(u.walletTransactions) ? u.walletTransactions : [];
+        const pendingCount = this.getWalletRecharges().filter(r => r.userId === userId && r.status === 'pending').length;
+        return { balance, transactions, pendingCount };
+      },
+      creditUserWallet(userId, amount, note = 'Wallet Recharge', meta = {}) {
+        const u = this.getUser(userId);
+        const amt = Math.round(Number(amount) || 0);
+        if (!u || amt <= 0) return null;
+        const cur = Math.max(0, Number(u.walletBalance) || 0);
+        const next = cur + amt;
+        const tx = {
+          id: 'wtx_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          type: 'credit',
+          amount: amt,
+          balanceAfter: next,
+          note,
+          utr: meta.utr || '',
+          status: 'success',
+          ts: new Date().toISOString()
+        };
+        const list = Array.isArray(u.walletTransactions) ? [tx, ...u.walletTransactions] : [tx];
+        u.walletBalance = next;
+        u.walletTransactions = list.slice(0, 50);
+        this.logActivity(`Wallet credited ₹${amt} to ${u.nameEn || u.name || u.id} (${note})`);
+        this.save();
+        return tx;
+      },
+      debitUserWallet(userId, amount, note = 'Wallet Payment', meta = {}) {
+        const u = this.getUser(userId);
+        const amt = Math.round(Number(amount) || 0);
+        if (!u || amt <= 0) return { ok: false, error: 'Invalid amount' };
+        const cur = Math.max(0, Number(u.walletBalance) || 0);
+        if (cur < amt) return { ok: false, error: 'Insufficient wallet balance' };
+        const next = cur - amt;
+        const tx = {
+          id: 'wtx_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          type: 'debit',
+          amount: amt,
+          balanceAfter: next,
+          note,
+          ref: meta.ref || '',
+          status: 'success',
+          ts: new Date().toISOString()
+        };
+        const list = Array.isArray(u.walletTransactions) ? [tx, ...u.walletTransactions] : [tx];
+        u.walletBalance = next;
+        u.walletTransactions = list.slice(0, 50);
+        this.logActivity(`Wallet debited ₹${amt} from ${u.nameEn || u.name || u.id} (${note})`);
+        this.save();
+        return { ok: true, tx, balance: next };
+      },
+      addWalletRecharge({ userId, amount, utr, gateway = 'UPI' }) {
+        const u = this.getUser(userId);
+        const amt = Math.round(Number(amount) || 0);
+        const cleanUtr = String(utr || '').trim();
+        if (!u || amt < 10) return { ok: false, error: 'Minimum recharge amount is ₹10' };
+        if (cleanUtr.length < 6) return { ok: false, error: 'Please enter a valid UTR / Reference number' };
+        const recharges = this.getWalletRecharges();
+        if (recharges.some(r => r.utr && r.utr.toLowerCase() === cleanUtr.toLowerCase() && r.status !== 'rejected')) {
+          return { ok: false, error: 'This UTR / Reference number is already submitted' };
+        }
+        const rec = {
+          id: 'wrc_' + Date.now(),
+          userId: u.id,
+          userName: u.name || u.nameEn || u.id,
+          amount: amt,
+          utr: cleanUtr,
+          gateway,
+          status: 'pending',
+          createdAt: new Date().toISOString()
+        };
+        recharges.unshift(rec);
+        const tx = {
+          id: 'wtx_' + Date.now(),
+          type: 'credit',
+          amount: amt,
+          balanceAfter: Math.max(0, Number(u.walletBalance) || 0),
+          note: `Online Recharge (${gateway}) • Verification Pending`,
+          utr: cleanUtr,
+          rechargeId: rec.id,
+          status: 'pending',
+          ts: rec.createdAt
+        };
+        u.walletTransactions = [tx, ...(Array.isArray(u.walletTransactions) ? u.walletTransactions : [])].slice(0, 50);
+        this.logActivity(`Wallet recharge request ₹${amt} submitted by ${u.nameEn || u.name} (UTR: ${cleanUtr})`);
+        this.save();
+        return { ok: true, recharge: rec, tx };
+      },
+      approveWalletRecharge(rechargeId) {
+        const rec = this.getWalletRecharges().find(r => r.id === rechargeId);
+        if (!rec || rec.status !== 'pending') return false;
+        rec.status = 'approved';
+        rec.approvedAt = new Date().toISOString();
+        const u = this.getUser(rec.userId);
+        if (u && Array.isArray(u.walletTransactions)) {
+          u.walletTransactions = u.walletTransactions.filter(t => t.rechargeId !== rec.id);
+        }
+        this.creditUserWallet(rec.userId, rec.amount, `Online Recharge Approved (${rec.gateway})`, { utr: rec.utr });
+        return true;
+      },
+      rejectWalletRecharge(rechargeId, reason = 'UTR not matched') {
+        const rec = this.getWalletRecharges().find(r => r.id === rechargeId);
+        if (!rec || rec.status !== 'pending') return false;
+        rec.status = 'rejected';
+        rec.rejectReason = reason;
+        const u = this.getUser(rec.userId);
+        if (u && Array.isArray(u.walletTransactions)) {
+          const tx = u.walletTransactions.find(t => t.rechargeId === rec.id);
+          if (tx) { tx.status = 'rejected'; tx.note = `Recharge Rejected (${reason})`; }
+        }
+        this.logActivity(`Wallet recharge rejected ₹${rec.amount} for ${rec.userName} (${reason})`);
+        this.save();
+        return true;
       },
       getPaymentConfig() {
         if (!this._data.paymentConfig) {
@@ -4783,8 +5056,65 @@
         } catch (e) {}
         this.render();
         this.startLiveRoomTicker();
+        this.setupBackButtonGuard();
         this.restoreSupabaseSession();
         if (typeof this.initInviteRealtimeListener === 'function') this.initInviteRealtimeListener();
+      },
+      _roomGuardPushed: false,
+      armRoomBackGuard() {
+        try {
+          if (this._roomGuardPushed) return;
+          if (window.history && typeof window.history.pushState === 'function') {
+            window.history.pushState({ mmRoomGuard: true }, '');
+            this._roomGuardPushed = true;
+          }
+        } catch (e) {}
+      },
+      setupBackButtonGuard() {
+        if (this._backGuardInitialized) return;
+        this._backGuardInitialized = true;
+        window.addEventListener('popstate', () => {
+          this._roomGuardPushed = false;
+          // 1. Close full-size photo viewer first (without exiting the room)
+          const photoViewer = document.getElementById('mm-full-photo-viewer');
+          if (photoViewer) {
+            if (typeof this.closeFullPhotoViewer === 'function') this.closeFullPhotoViewer();
+            else photoViewer.remove();
+            if (document.querySelector('[id^="pub-room-stage-"]') || document.querySelector('[id^="priv-room-stage-"]')) {
+              this.armRoomBackGuard();
+            }
+            return;
+          }
+          // 2. Close upgrade prompt overlay first
+          const upgOverlay = document.getElementById('mm-upgrade-prompt-overlay');
+          if (upgOverlay) {
+            upgOverlay.remove();
+            if (document.querySelector('[id^="pub-room-stage-"]') || document.querySelector('[id^="priv-room-stage-"]')) {
+              this.armRoomBackGuard();
+            }
+            return;
+          }
+          // 3. Public Voice Room open -> minimize instead of exiting (audio stays live!)
+          const pubStage = document.querySelector('[id^="pub-room-stage-"]');
+          if (pubStage && State.activePublicRoomId) {
+            if (typeof this.minimizePublicVoiceRoom === 'function') {
+              this.minimizePublicVoiceRoom(State.activePublicRoomId);
+            }
+            return;
+          }
+          // 4. Private Voice Room open -> keep user inside room (only Exit button leaves)
+          const privStage = document.querySelector('[id^="priv-room-stage-"]');
+          if (privStage && State.activePrivateRoomId) {
+            this.armRoomBackGuard();
+            toast(
+              isMr()
+                ? 'रूममधून बाहेर पडण्यासाठी "Exit" बटण वापरा.'
+                : 'Use the Exit button to leave the room.',
+              'info'
+            );
+            return;
+          }
+        });
       },
       _screenshotShieldTimer: null,
       _ensureScreenshotOverlay() {
@@ -8231,14 +8561,70 @@ Object.assign(App, {
       /* -------------------------------------------------------------------
        * SUBSCRIPTION PLANS UI (Public & User)
        * ------------------------------------------------------------------- */
+      purchasePlanWithWallet(planId) {
+        const mr = isMr();
+        if (State.role !== 'user' || !State.currentUserId) {
+          toast(mr ? 'वॉलेटने प्लॅन घेण्यासाठी आधी लॉगिन करा.' : 'Please log in first to pay from wallet.', 'warn');
+          this.navigate('login');
+          return;
+        }
+        const plan = DBService.getPlan(planId);
+        const me = DBService.getUser(State.currentUserId);
+        if (!plan || !me || plan.price <= 0) return;
+        const w = DBService.getUserWallet(me.id);
+        if (w.balance < plan.price) {
+          const short = Math.max(10, Math.round(plan.price - w.balance));
+          toast(mr ? `वॉलेट बॅलन्स अपुरा आहे! ₹${short} रिचार्ज करा.` : `Insufficient wallet balance! Please recharge ₹${short}.`, 'warn');
+          if (typeof this.openWalletRechargeModal === 'function') {
+            this.openWalletRechargeModal(short);
+          }
+          return;
+        }
+        const confirmMsg = mr
+          ? `तुमच्या वॉलेटमधून ₹${plan.price} वापरून "${plan.nameMr}" प्लॅन सक्रिय करायचा का?`
+          : `Deduct ₹${plan.price} from your wallet to activate "${plan.nameEn}" plan?`;
+        if (!confirm(confirmMsg)) return;
+
+        const deb = DBService.debitUserWallet(me.id, plan.price, `Plan Upgrade: ${plan.nameEn || plan.id}`, { ref: plan.id });
+        if (!deb.ok) {
+          toast(deb.error || (mr ? 'वॉलेट पेमेंट अयशस्वी.' : 'Wallet payment failed.'), 'error');
+          return;
+        }
+        const now = new Date();
+        const days = Number(plan.durationDays) || 30;
+        const exp = new Date(now.getTime() + days * 86400000);
+        DBService.updateUser(me.id, {
+          planId: plan.id,
+          planStart: now.toISOString(),
+          planExpiry: exp.toISOString()
+        });
+        if (typeof DBService.addPayment === 'function') {
+          DBService.addPayment({
+            id: 'pay_wal_' + Date.now(),
+            userId: me.id,
+            itemType: 'plan',
+            itemId: plan.id,
+            itemNameMr: `${plan.nameMr} (वॉलेट)`,
+            itemNameEn: `${plan.nameEn} (Wallet)`,
+            amount: plan.price,
+            method: 'Wallet',
+            status: 'paid',
+            createdAt: now.toISOString()
+          });
+        }
+        toast(mr ? `अभिनंदन! वॉलेटमधून ${plan.nameMr} प्लॅन सक्रिय झाला! 🎉` : `Success! ${plan.nameEn} plan activated via Wallet! 🎉`, 'success');
+        this.render();
+      },
       renderPlanCardsGrid() {
         const plans = DBService.getPlans();
         const currentUser = State.role === 'user' ? DBService.getUser(State.currentUserId) : null;
+        const walletBalance = (currentUser && typeof DBService.getUserWallet === 'function') ? DBService.getUserWallet(currentUser.id).balance : 0;
         return `
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             ${plans.map(p => {
               const isCurrent = currentUser && currentUser.planId === p.id;
               const isGold = p.featured;
+              const canPayWallet = !!(currentUser && p.price > 0 && walletBalance >= p.price);
               return `
                 <div class="relative flex flex-col bg-white rounded-2xl p-4 transition ${isGold ? 'gold-glow' : 'border border-gray-200 shadow-sm'}">
                   ${isGold ? `<div class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-saffron-500 text-brand-950 text-[11px] font-extrabold shadow whitespace-nowrap">${t('featured')}</div>` : ''}
@@ -8266,6 +8652,18 @@ Object.assign(App, {
                     }">
                     ${isCurrent ? t('renew') : p.price === 0 ? (isMr() ? 'मोफत सुरुवात' : 'Start Free') : t('selectPlan')}
                   </button>
+                  ${currentUser && p.price > 0 ? `
+                    <button type="button" onclick="App.purchasePlanWithWallet('${p.id}')"
+                      class="mt-2 w-full py-2 rounded-xl font-bold text-[11px] border transition flex items-center justify-center gap-1.5 ${
+                        canPayWallet
+                          ? 'bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-800'
+                          : 'bg-cream hover:bg-saffron-100 border-saffron-500/30 text-brand-900'
+                      }">
+                      <i class="fa-solid fa-wallet"></i>${canPayWallet
+                        ? (isMr() ? `वॉलेटने भरा (₹${walletBalance})` : `Pay from Wallet (₹${walletBalance})`)
+                        : (isMr() ? `वॉलेट रिचार्ज करा (₹${walletBalance})` : `Recharge Wallet (₹${walletBalance})`)}
+                    </button>
+                  ` : ''}
                 </div>
               `;
             }).join('')}
@@ -8694,122 +9092,238 @@ Object.assign(App, {
       viewUserDashboard() {
         const user = DBService.getUser(State.currentUserId);
         if (!user) return `<div class="max-w-md mx-auto bg-white rounded-2xl border p-6 text-center text-xs text-gray-600 mt-6">${isMr() ? 'कृपया आधी लॉगिन करा.' : 'Please sign in first.'}</div>`;
+        const mr = isMr();
         const usage = user.usage || { matchesUsed: 0, interestsUsed: 0, viewsUsed: 0, boostsLeft: 0 };
         const plan = DBService.getPlan(user.planId);
         const daysLeft = daysUntil(user.planExpiry);
         const statusKey = daysLeft <= 0 ? 'expired' : (daysLeft <= 15 && plan.price > 0) ? 'expiringSoon' : 'active';
-        const statusCls = statusKey === 'expired' ? 'bg-rose-100 text-rose-800' : statusKey === 'expiringSoon' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800';
+        const statusCls = statusKey === 'expired'
+          ? 'bg-rose-500/20 text-rose-100 border border-rose-300/40'
+          : statusKey === 'expiringSoon'
+            ? 'bg-amber-400/25 text-amber-100 border border-amber-300/40'
+            : 'bg-emerald-400/25 text-emerald-100 border border-emerald-300/40';
         const payments = DBService.getPayments().filter(p => p.userId === user.id);
+        const wallet = (typeof DBService.getUserWallet === 'function') ? DBService.getUserWallet(user.id) : { balance: 0, transactions: [], pendingCount: 0 };
+        const completion = (typeof calcProfileCompletion === 'function') ? calcProfileCompletion(user) : 60;
+        const photo = (typeof getUserPhoto === 'function') ? getUserPhoto(user) : '';
+        const planBadgeCls = plan.id === 'platinum'
+          ? 'platinum-badge-premium'
+          : (plan.id === 'gold'
+              ? 'bg-amber-400 text-amber-950 border border-amber-200'
+              : (plan.id === 'silver'
+                  ? 'bg-sky-200 text-sky-950 border border-sky-100'
+                  : 'bg-white/15 text-rose-100 border border-white/25'));
 
-        const meter = (label, used, max) => {
-          const pct = max === -1 ? Math.min(100, used * 3) : Math.min(100, Math.round((used / Math.max(1, max)) * 100));
+        const meter = (label, used, max, icon = 'fa-chart-simple', barGrad = 'from-brand-700 to-rose-500') => {
+          const pct = max === -1 ? Math.min(100, Math.max(12, used * 5)) : Math.min(100, Math.round((used / Math.max(1, max)) * 100));
           const remaining = max === -1 ? t('unlimited') : Math.max(0, max - used);
+          const nearLimit = max !== -1 && pct >= 85;
           return `
-            <div class="bg-gray-50 rounded-xl p-3 border border-gray-100">
-              <div class="flex justify-between text-xs mb-1">
-                <span class="font-semibold text-gray-700">${esc(label)}</span>
-                <span class="font-bold text-brand-800">${max === -1 ? t('unlimited') : `${remaining} ${isMr() ? 'शिल्लक' : 'left'}`}</span>
+            <div class="bg-white rounded-2xl p-3.5 border ${nearLimit ? 'border-rose-200 bg-rose-50/40' : 'border-gray-100'} shadow-xs hover:shadow-sm transition flex flex-col gap-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-7 h-7 rounded-xl ${nearLimit ? 'bg-rose-100 text-rose-700' : 'bg-cream text-brand-800'} flex items-center justify-center text-xs shrink-0">
+                    <i class="fa-solid ${icon}"></i>
+                  </span>
+                  <span class="text-xs font-bold text-gray-800 truncate">${esc(label)}</span>
+                </div>
+                <span class="text-[11px] font-extrabold shrink-0 ${nearLimit ? 'text-rose-700' : 'text-brand-800'}">${max === -1 ? t('unlimited') : `${remaining} ${mr ? 'बाकी' : 'left'}`}</span>
               </div>
-              <div class="h-2 rounded-full bg-gray-200 overflow-hidden">
-                <div class="h-full rounded-full ${pct > 85 ? 'bg-rose-600' : 'bg-brand-600'}" style="width:${pct}%"></div>
+              <div class="h-2 rounded-full bg-gray-100 overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300 bg-gradient-to-r ${nearLimit ? 'from-rose-500 to-rose-700' : barGrad}" style="width:${pct}%"></div>
               </div>
-              <div class="text-[11px] text-gray-500 mt-1">${used} / ${limitLabel(max)} ${isMr() ? 'वापरले' : 'used'}</div>
+              <div class="flex items-center justify-between text-[10px] text-gray-500 font-semibold">
+                <span>${used} / ${limitLabel(max)} ${mr ? 'वापरले' : 'used'}</span>
+                <span>${max === -1 ? '∞' : `${pct}%`}</span>
+              </div>
             </div>
           `;
         };
 
         return `
-          <div class="space-y-5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h1 class="text-2xl font-extrabold text-brand-900">${isMr() ? 'माझे सदस्यत्व डॅशबोर्ड' : 'My Subscription Dashboard'}</h1>
-                <p class="text-xs text-gray-600">${esc(user.name)} • ${esc(user.city)} • KYC: <b class="${user.kycStatus === 'approved' ? 'text-emerald-700' : 'text-amber-700'}">${esc((user.kycStatus || 'pending').toUpperCase())}</b></p>
-              </div>
-              <button onclick="App.navigate('plans')" class="px-4 py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-bold text-xs shadow">
-                <i class="fa-solid fa-crown mr-1"></i>${t('upgrade')}
-              </button>
-            </div>
-
-            <!-- Renewal Reminder Banner -->
-            ${statusKey !== 'active' ? `
-              <div class="rounded-2xl bg-amber-50 border-2 border-amber-300 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-start gap-3">
-                  <div class="w-10 h-10 rounded-xl bg-amber-200 text-amber-900 flex items-center justify-center shrink-0"><i class="fa-solid fa-bell text-lg"></i></div>
-                  <div>
-                    <div class="font-bold text-amber-950 text-sm">${isMr() ? 'नूतनीकरण स्मरणपत्र' : 'Renewal Reminder'}</div>
-                    <div class="text-xs text-amber-900">${isMr() ? `तुमचा ${plan.nameMr} प्लॅन ${daysLeft <= 0 ? 'संपला आहे' : `${daysLeft} दिवसांत संपणार आहे`}. खंड न पडण्यासाठी आत्ताच नूतनीकरण करा.` : `Your ${plan.nameEn} plan ${daysLeft <= 0 ? 'has expired' : `expires in ${daysLeft} days`}. Renew now to keep your benefits uninterrupted.`}</div>
+          <div class="space-y-4 sm:space-y-5 pb-4">
+            <!-- 1. Modern Royal Hero Profile & Membership Card -->
+            <section class="relative overflow-hidden rounded-3xl p-4 sm:p-6 text-white shadow-xl border border-saffron-400/35"
+                     style="background: radial-gradient(circle at 85% 15%, rgba(245,196,81,0.28) 0%, transparent 45%), linear-gradient(135deg, #420819 0%, #6e1026 52%, #9a3412 100%);">
+              <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5 min-w-0">
+                  <button type="button" data-photo="${esc(photo)}" data-name="${esc(mr ? user.name : (user.nameEn || user.name))}"
+                    onclick="if(typeof App.openFullPhotoViewer==='function') App.openFullPhotoViewer(this.dataset.photo, this.dataset.name, '', '', false);"
+                    class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-saffron-400 shadow-lg shrink-0 bg-brand-900 flex items-center justify-center text-xl font-extrabold cursor-zoom-in active:scale-95 transition">
+                    ${photo
+                      ? `<img src="${esc(photo)}" alt="${esc(user.name)}" class="w-full h-full object-cover object-top" onerror="this.style.display='none';" />`
+                      : esc(getAvatarInitials(user.name || user.nameEn))}
+                    <span class="absolute bottom-1 right-1 w-3 h-3 rounded-full bg-emerald-400 border-2 border-brand-900"></span>
+                  </button>
+                  <div class="min-w-0 space-y-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${planBadgeCls}">
+                        <i class="fa-solid fa-crown mr-1"></i>${esc(mr ? plan.nameMr : plan.nameEn)}
+                      </span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusCls}">${t(statusKey)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${user.kycStatus === 'approved' ? 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/30' : 'bg-amber-400/20 text-amber-100 border border-amber-300/30'}">
+                        <i class="fa-solid ${user.kycStatus === 'approved' ? 'fa-shield-check' : 'fa-clock'} mr-1"></i>KYC ${esc((user.kycStatus || 'pending').toUpperCase())}
+                      </span>
+                    </div>
+                    <h1 class="text-lg sm:text-2xl font-extrabold truncate leading-tight">${esc(mr ? user.name : (user.nameEn || user.name))}</h1>
+                    <p class="text-[11px] sm:text-xs text-rose-100/90 flex items-center gap-2 flex-wrap">
+                      <span><i class="fa-solid fa-location-dot mr-1 text-saffron-300"></i>${esc(mr ? (user.city || 'Maharashtra') : (user.cityEn || user.city || 'Maharashtra'))}</span>
+                      <span>•</span>
+                      <span>${mr ? 'वैधता:' : 'Expires:'} <b class="text-saffron-200">${plan.price === 0 ? t('forever') : formatDate(user.planExpiry)}</b></span>
+                    </p>
                   </div>
                 </div>
-                <button onclick="App.openCheckout('plan','${plan.id}')" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0">${t('renew')}</button>
+                <div class="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap">
+                  <button type="button" onclick="App.navigate('plans')"
+                    class="flex-1 sm:flex-none min-h-[42px] px-4 py-2.5 rounded-2xl bg-gradient-to-r from-saffron-400 to-amber-500 hover:from-saffron-300 hover:to-amber-400 text-brand-950 font-extrabold text-xs shadow-lg active:scale-95 transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-crown"></i>${mr ? 'प्लॅन अपग्रेड' : 'Upgrade Plan'}
+                  </button>
+                  <button type="button" onclick="App.activateBoost()"
+                    class="flex-1 sm:flex-none min-h-[42px] px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-rocket text-saffron-300"></i>${mr ? `बूस्ट (${usage.boostsLeft})` : `Boost (${usage.boostsLeft})`}
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- 2. Renewal Reminder Banner -->
+            ${statusKey !== 'active' ? `
+              <div class="rounded-2xl bg-amber-50 border border-amber-300 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                <div class="flex items-start gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-amber-200 text-amber-900 flex items-center justify-center shrink-0"><i class="fa-solid fa-bell text-base"></i></div>
+                  <div>
+                    <div class="font-extrabold text-amber-950 text-sm">${mr ? 'नूतनीकरण स्मरणपत्र' : 'Renewal Reminder'}</div>
+                    <div class="text-xs text-amber-900 mt-0.5">${mr ? `तुमचा ${plan.nameMr} प्लॅन ${daysLeft <= 0 ? 'संपला आहे' : `${daysLeft} दिवसांत संपणार आहे`}. खंड न पडण्यासाठी आत्ताच नूतनीकरण करा.` : `Your ${plan.nameEn} plan ${daysLeft <= 0 ? 'has expired' : `expires in ${daysLeft} days`}. Renew now to keep your benefits uninterrupted.`}</div>
+                  </div>
+                </div>
+                <button type="button" onclick="App.openCheckout('plan','${plan.id}')" class="min-h-[40px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shrink-0 shadow-xs">${t('renew')}</button>
               </div>
             ` : ''}
 
-            <!-- Current Plan Summary Card -->
-            <section class="bg-gradient-to-br from-brand-800 to-rose-700 text-white rounded-2xl p-5 shadow-lg grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
-              <div class="sm:col-span-2 space-y-1.5">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${statusCls}">${t(statusKey)}</span>
-                  <span class="text-xs text-rose-100">${isMr() ? 'वैधता:' : 'Expires:'} <b>${plan.price === 0 ? t('forever') : formatDate(user.planExpiry)}</b></span>
+            <!-- 3. Bento KPI Row (Wallet, Profile Strength, Boosts, Validity) -->
+            <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <!-- Wallet Card -->
+              <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-emerald-200/80 shadow-xs flex flex-col justify-between gap-2.5">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[11px] font-bold text-gray-500 uppercase tracking-wide">${mr ? 'माझे वॉलेट' : 'My Wallet'}</span>
+                  <span class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs"><i class="fa-solid fa-wallet"></i></span>
                 </div>
-                <h2 class="text-2xl font-extrabold">${esc(isMr() ? plan.nameMr : plan.nameEn)}</h2>
-                <p class="text-xs text-rose-100">
-                  <i class="fa-solid fa-shield-halved mr-1"></i>
-                  ${isMr() ? 'संपर्क नंबर फक्त परस्पर संमती किंवा अ‍ॅडमिन मंजुरीनेच उघड होतील.' : 'Contacts unlock strictly with mutual consent or Admin approval.'}
-                </p>
+                <div class="text-xl sm:text-2xl font-extrabold text-emerald-800 leading-none">₹${wallet.balance.toLocaleString('en-IN')}</div>
+                <div class="flex items-center justify-between gap-1">
+                  <button type="button" onclick="if(typeof App.openWalletRechargeModal==='function') App.openWalletRechargeModal(299);" class="text-[11px] font-extrabold text-emerald-700 hover:underline inline-flex items-center gap-1">
+                    <i class="fa-solid fa-plus-circle"></i>${mr ? 'रिचार्ज करा' : 'Recharge'}
+                  </button>
+                  <button type="button" onclick="if(typeof App.openUserWalletModal==='function') App.openUserWalletModal();" class="text-[10px] font-bold text-gray-500 hover:text-brand-800">${mr ? 'इतिहास' : 'History'}</button>
+                </div>
               </div>
-              <div class="flex sm:flex-col gap-2">
-                <button onclick="App.navigate('plans')" class="flex-1 px-4 py-2.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-bold text-xs shadow text-center">
-                  ${isMr() ? 'प्लॅन बदला / अपग्रेड' : 'Upgrade / Change'}
-                </button>
-                <button onclick="App.activateBoost()" class="flex-1 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-semibold text-xs text-center">
-                  <i class="fa-solid fa-rocket mr-1"></i>${isMr() ? `बूस्ट वापरा (${usage.boostsLeft})` : `Use Boost (${usage.boostsLeft})`}
-                </button>
-              </div>
-            </section>
 
-            <!-- Usage Limits -->
-            <section class="bg-white rounded-2xl border border-rose-100 p-4 shadow-sm space-y-3">
-              <h3 class="font-bold text-brand-900 text-sm"><i class="fa-solid fa-gauge-high mr-1.5"></i>${isMr() ? 'आजच्या मर्यादा आणि बूस्ट्स' : 'Remaining Daily Limits & Boosts'}</h3>
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                ${meter(isMr() ? 'दैनिक जुळण्या' : 'Daily Matches', usage.matchesUsed, plan.limits.dailyMatches)}
-                ${meter(isMr() ? 'पसंती विनंत्या / दिवस' : 'Interest Requests / Day', usage.interestsUsed, plan.limits.interestsPerDay)}
-                ${meter(isMr() ? 'प्रोफाइल व्ह्यू / दिवस' : 'Profile Views / Day', usage.viewsUsed, plan.limits.profileViewsPerDay)}
-                <div class="bg-amber-50 rounded-xl p-3 border border-amber-200 flex flex-col justify-between">
-                  <div class="text-xs font-semibold text-amber-900"><i class="fa-solid fa-rocket mr-1"></i>${isMr() ? 'शिल्लक प्रोफाइल बूस्ट्स' : 'Boosts Remaining'}</div>
-                  <div class="flex items-end justify-between mt-1">
-                    <span class="text-2xl font-extrabold text-amber-800">${usage.boostsLeft}</span>
-                    <button onclick="App.openCheckout('addon','boost_7d')" class="text-[11px] font-bold text-brand-700 underline">+ ${isMr() ? 'बूस्ट घ्या' : 'Buy Boost'}</button>
+              <!-- Profile Strength Card -->
+              <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-rose-100 shadow-xs flex flex-col justify-between gap-2.5">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[11px] font-bold text-gray-500 uppercase tracking-wide">${mr ? 'प्रोफाइल पूर्णता' : 'Profile Score'}</span>
+                  <span class="w-7 h-7 rounded-xl bg-rose-100 text-brand-800 flex items-center justify-center text-xs"><i class="fa-solid fa-user-check"></i></span>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="text-xl sm:text-2xl font-extrabold text-brand-900 leading-none">${completion}%</div>
+                  <div class="h-1.5 rounded-full bg-gray-100 overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-r from-brand-700 to-saffron-500" style="width:${completion}%"></div>
                   </div>
                 </div>
+                <button type="button" onclick="App.navigate('myprofile')" class="text-[11px] font-bold text-brand-700 hover:underline text-left">${mr ? 'प्रोफाइल अपडेट करा →' : 'Edit Profile →'}</button>
+              </div>
+
+              <!-- Boosts Card -->
+              <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-amber-200/80 shadow-xs flex flex-col justify-between gap-2.5">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[11px] font-bold text-gray-500 uppercase tracking-wide">${mr ? 'शिल्लक बूस्ट्स' : 'Boosts Left'}</span>
+                  <span class="w-7 h-7 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center text-xs"><i class="fa-solid fa-rocket"></i></span>
+                </div>
+                <div class="text-xl sm:text-2xl font-extrabold text-amber-800 leading-none">${usage.boostsLeft}</div>
+                <button type="button" onclick="App.openCheckout('addon','boost_7d')" class="text-[11px] font-extrabold text-amber-800 hover:underline text-left">+ ${mr ? 'बूस्ट खरेदी करा' : 'Buy More Boosts'}</button>
+              </div>
+
+              <!-- Validity Card -->
+              <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-sky-100 shadow-xs flex flex-col justify-between gap-2.5">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[11px] font-bold text-gray-500 uppercase tracking-wide">${mr ? 'शिल्लक दिवस' : 'Validity'}</span>
+                  <span class="w-7 h-7 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-xs"><i class="fa-solid fa-calendar-check"></i></span>
+                </div>
+                <div class="text-xl sm:text-2xl font-extrabold text-sky-900 leading-none">${plan.price === 0 ? '∞' : Math.max(0, daysLeft)} <span class="text-xs font-bold text-gray-500">${plan.price === 0 ? (mr ? 'मोफत' : 'Free') : (mr ? 'दिवस' : 'days')}</span></div>
+                <button type="button" onclick="App.navigate('plans')" class="text-[11px] font-bold text-sky-700 hover:underline text-left">${mr ? 'प्लॅन्स पहा →' : 'View Plans →'}</button>
               </div>
             </section>
 
-            <!-- Payment History & Invoices -->
-            <section class="bg-white rounded-2xl border border-rose-100 shadow-sm overflow-hidden">
-              <div class="px-4 py-3 bg-rose-50/60 border-b border-rose-100 font-bold text-brand-900 text-sm flex justify-between items-center">
-                <span><i class="fa-solid fa-receipt mr-1.5"></i>${t('paymentHistory')}</span>
-                <span class="text-xs font-medium text-gray-500">${payments.length} ${isMr() ? 'नोंदी' : 'records'}</span>
+            <!-- 4. Quick Action Shortcuts -->
+            <section class="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-0.5">
+              ${[
+                { icon: 'fa-heart', label: mr ? 'जुळण्या पहा' : 'Matches', onclick: "App.navigate('matches')" },
+                { icon: 'fa-microphone-lines', label: mr ? 'व्हॉइस रूम्स' : 'Voice Rooms', onclick: "App.navigate('voicerooms')" },
+                { icon: 'fa-wallet', label: mr ? 'वॉलेट रिचार्ज' : 'Recharge', onclick: "if(typeof App.openWalletRechargeModal==='function') App.openWalletRechargeModal(299);" },
+                { icon: 'fa-id-card', label: mr ? 'माझे प्रोफाइल' : 'My Profile', onclick: "App.navigate('myprofile')" },
+                { icon: 'fa-gear', label: mr ? 'सेटिंग्ज' : 'Settings', onclick: "App.navigate('settings')" }
+              ].map(a => `
+                <button type="button" onclick="${a.onclick}"
+                  class="shrink-0 min-h-[38px] px-3.5 py-2 rounded-full bg-white hover:bg-cream border border-gray-200 hover:border-saffron-400 text-brand-900 font-bold text-xs shadow-xs active:scale-95 transition inline-flex items-center gap-1.5">
+                  <i class="fa-solid ${a.icon} text-brand-700 text-[11px]"></i>${a.label}
+                </button>
+              `).join('')}
+            </section>
+
+            <!-- 5. Daily Usage & Limits -->
+            <section class="space-y-2.5">
+              <div class="flex items-center justify-between px-0.5">
+                <h3 class="font-extrabold text-brand-900 text-sm flex items-center gap-1.5">
+                  <i class="fa-solid fa-gauge-high text-saffron-600"></i>${mr ? 'आजचा वापर आणि मर्यादा' : 'Today’s Usage & Limits'}
+                </h3>
+                <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wide">${mr ? 'दररोज रिफ्रेश' : 'Resets Daily'}</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                ${meter(mr ? 'दैनिक जुळण्या' : 'Daily Matches', usage.matchesUsed, plan.limits.dailyMatches, 'fa-heart', 'from-rose-500 to-brand-700')}
+                ${meter(mr ? 'पसंती विनंत्या' : 'Interest Requests', usage.interestsUsed, plan.limits.interestsPerDay, 'fa-paper-plane', 'from-amber-400 to-saffron-600')}
+                ${meter(mr ? 'प्रोफाइल व्ह्यू' : 'Profile Views', usage.viewsUsed, plan.limits.profileViewsPerDay, 'fa-eye', 'from-sky-500 to-indigo-600')}
+              </div>
+            </section>
+
+            <!-- 6. Modern Payment History & Invoices -->
+            <section class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden">
+              <div class="px-4 sm:px-5 py-3.5 bg-gradient-to-r from-cream to-rose-50/70 border-b border-rose-100 flex justify-between items-center">
+                <span class="font-extrabold text-brand-900 text-sm flex items-center gap-2">
+                  <i class="fa-solid fa-receipt text-brand-700"></i>${t('paymentHistory')}
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full bg-white border border-rose-100 text-[11px] font-bold text-gray-600">${payments.length} ${mr ? 'नोंदी' : 'records'}</span>
               </div>
               ${payments.length === 0
-                ? `<div class="p-6 text-center text-sm text-gray-500">${isMr() ? 'अद्याप कोणताही पेमेंट व्यवहार नाही.' : 'No payment records yet.'}</div>`
+                ? `<div class="p-8 text-center space-y-2">
+                     <div class="w-12 h-12 mx-auto rounded-2xl bg-cream text-saffron-600 flex items-center justify-center text-lg"><i class="fa-solid fa-receipt"></i></div>
+                     <div class="text-sm font-bold text-brand-900">${mr ? 'अद्याप कोणताही पेमेंट व्यवहार नाही' : 'No payment records yet'}</div>
+                     <div class="text-xs text-gray-500">${mr ? 'प्लॅन अपग्रेड किंवा वॉलेट रिचार्ज केल्यावर सर्व पावत्या येथे दिसतील.' : 'Your invoices and payment records will appear here.'}</div>
+                   </div>`
                 : `<div class="divide-y divide-gray-100">
-                    ${payments.map(p => `
-                      <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-gray-50">
-                        <div>
-                          <div class="flex items-center gap-2 flex-wrap">
-                            <span class="font-bold text-sm text-gray-900">${esc(isMr() ? p.itemNameMr : p.itemNameEn)}</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.status === 'refunded' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${p.status === 'refunded' ? t('refunded') : 'PAID'}</span>
+                    ${payments.map(p => {
+                      const isWallet = String(p.method || '').toLowerCase().includes('wallet');
+                      const isRefund = p.status === 'refunded';
+                      return `
+                      <div class="p-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-cream/40 transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                          <span class="w-10 h-10 rounded-2xl flex items-center justify-center text-sm shrink-0 ${isRefund ? 'bg-rose-100 text-rose-700' : (isWallet ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800')}">
+                            <i class="fa-solid ${isRefund ? 'fa-rotate-left' : (isWallet ? 'fa-wallet' : 'fa-crown')}"></i>
+                          </span>
+                          <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                              <span class="font-extrabold text-sm text-gray-900 truncate">${esc(mr ? p.itemNameMr : p.itemNameEn)}</span>
+                              <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${isRefund ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${isRefund ? t('refunded') : 'PAID'}</span>
+                            </div>
+                            <div class="text-[11px] text-gray-500 mt-0.5 truncate">${esc(p.id)} • ${formatDate(p.createdAt)} • ${esc(p.method)}</div>
                           </div>
-                          <div class="text-xs text-gray-500 mt-0.5">${esc(p.id)} • ${formatDate(p.createdAt)} • ${esc(p.method)}</div>
                         </div>
-                        <div class="flex items-center gap-3">
-                          <span class="font-extrabold text-brand-800">${formatINR(p.amount)}</span>
-                          <button onclick="App.openInvoice('${p.id}')" class="px-3 py-1.5 rounded-lg border border-brand-200 text-brand-700 hover:bg-brand-50 text-xs font-semibold">
+                        <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0 pl-13 sm:pl-0">
+                          <span class="font-extrabold text-brand-900 text-sm">${formatINR(p.amount)}</span>
+                          <button type="button" onclick="App.openInvoice('${p.id}')" class="min-h-[34px] px-3 py-1.5 rounded-xl border border-brand-200 bg-white hover:bg-brand-50 text-brand-800 text-[11px] font-bold active:scale-95 transition">
                             <i class="fa-solid fa-file-invoice mr-1"></i>${t('downloadInvoice')}
                           </button>
                         </div>
-                      </div>
-                    `).join('')}
+                      </div>`;
+                    }).join('')}
                   </div>`
               }
             </section>
@@ -9200,7 +9714,37 @@ Object.assign(App, {
               `).join('')}
             </div>
 
-            <!-- 1b. User Trust Score Card (Positive & Negative Point Rules) -->
+            <!-- 1b. User Wallet Card (Online UPI Recharge) -->
+            ${(() => {
+              const w = DBService.getUserWallet(me.id);
+              return `
+              <section class="bg-gradient-to-r from-[#641029] via-[#7a1633] to-[#9a3412] rounded-2xl p-4 shadow-md text-white flex flex-wrap items-center justify-between gap-3 border border-saffron-400/35">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-11 h-11 rounded-2xl bg-saffron-400/20 border border-saffron-300/40 flex items-center justify-center text-saffron-300 text-lg shrink-0">
+                    <i class="fa-solid fa-wallet"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-[10px] uppercase tracking-wider text-rose-100/85 font-bold flex items-center gap-1.5">
+                      <span>${isMr() ? 'माझे वॉलेट' : 'My Wallet'}</span>
+                      ${w.pendingCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-400/25 text-amber-200 text-[9px] font-bold">${w.pendingCount} ${isMr() ? 'प्रलंबित' : 'Pending'}</span>` : ''}
+                    </div>
+                    <div class="text-xl font-extrabold text-saffron-300 leading-tight">₹${w.balance.toLocaleString('en-IN')}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" onclick="App.openWalletRechargeModal(299)"
+                    class="min-h-[38px] px-3.5 py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 active:scale-95 text-brand-950 font-extrabold text-xs shadow inline-flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-plus-circle"></i>${isMr() ? 'रिचार्ज करा' : 'Recharge'}
+                  </button>
+                  <button type="button" onclick="App.openUserWalletModal()"
+                    class="min-h-[38px] px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white font-bold text-xs border border-white/20 inline-flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-clock-rotate-left"></i><span class="hidden sm:inline">${isMr() ? 'इतिहास' : 'History'}</span>
+                  </button>
+                </div>
+              </section>`;
+            })()}
+
+            <!-- 1c. User Trust Score Card (Positive & Negative Point Rules) -->
             <section class="bg-white rounded-2xl border border-saffron-500/25 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="space-y-1.5 flex-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
@@ -9993,16 +10537,16 @@ Object.assign(App, {
               ${rooms.map(r => {
                 const handUp = !!(State.raisedHands && State.raisedHands[r.id]);
                 return `
-                <div class="bg-white rounded-2xl border ${r.active ? 'border-saffron-500/30' : 'border-gray-200 opacity-75'} p-5 shadow-sm flex flex-col justify-between gap-4">
+                <div class="bg-white rounded-2xl border ${r.active ? 'border-saffron-500/30' : 'border-gray-200 opacity-75'} p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3.5 sm:gap-4 transition hover:shadow-md">
                   <div class="space-y-2.5">
-                    <div class="flex items-center justify-between">
-                      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ${r.active ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'} text-[11px] font-bold">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${r.active ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'} text-[11px] font-bold">
                         <span class="w-2 h-2 rounded-full ${r.active ? 'bg-emerald-500 live-dot' : 'bg-gray-400'}"></span>${r.active ? 'LIVE' : (isMr() ? 'थांबवले' : 'PAUSED')}
                       </span>
-                      <button type="button" onclick="event.stopPropagation(); App.openRoomMembersModal('${r.id}')" class="text-xs font-bold text-brand-800 hover:underline decoration-dotted" title="${isMr() ? 'सदस्य यादी पहा' : 'View members'}"><i class="fa-solid fa-users mr-1 text-saffron-600"></i><span data-live-room="${r.id}">${r.listeners}</span> ${isMr() ? 'सहभागी' : 'live'}</button>
+                      <button type="button" onclick="event.stopPropagation(); App.openRoomMembersModal('${r.id}')" class="min-h-[32px] px-2 rounded-lg text-xs font-bold text-brand-800 hover:bg-cream active:scale-95 transition" title="${isMr() ? 'सदस्य यादी पहा' : 'View members'}"><i class="fa-solid fa-users mr-1 text-saffron-600"></i><span data-live-room="${r.id}">${r.listeners}</span> ${isMr() ? 'सहभागी' : 'live'}</button>
                     </div>
-                    <h3 class="font-extrabold text-base text-brand-900">${esc(isMr() ? r.titleMr : r.titleEn)}</h3>
-                    <div class="flex items-center gap-2 text-xs text-gray-700 bg-cream rounded-xl p-2 border border-saffron-500/15">
+                    <h3 class="font-extrabold text-base text-brand-900 leading-snug">${esc(isMr() ? r.titleMr : r.titleEn)}</h3>
+                    <div class="flex items-center gap-2 text-xs text-gray-700 bg-cream rounded-xl p-2.5 border border-saffron-500/15">
                       <span class="relative flex h-3 w-3 shrink-0">
                         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-saffron-400 opacity-75"></span>
                         <span class="relative inline-flex rounded-full h-3 w-3 bg-saffron-600"></span>
@@ -10013,15 +10557,15 @@ Object.assign(App, {
                   <div class="space-y-2">
                     <div class="flex gap-2">
                       <button onclick="App.joinVoiceRoom(${canSpeak}, '${r.id}')"
-                        class="flex-1 py-2.5 rounded-xl font-bold text-xs ${canSpeak ? 'bg-brand-800 hover:bg-brand-900 text-white' : 'bg-cream border border-saffron-500/30 text-brand-900'}">
-                        <i class="fa-solid ${canSpeak ? 'fa-microphone' : 'fa-ear-listen'} mr-1"></i>${canSpeak ? (isMr() ? 'बोला' : 'Speak') : (isMr() ? 'ऐका' : 'Listen')}
+                        class="flex-1 min-h-[44px] py-2.5 rounded-xl font-bold text-xs active:scale-[0.98] transition ${canSpeak ? 'bg-brand-800 hover:bg-brand-900 text-white shadow-sm' : 'bg-cream border border-saffron-500/30 text-brand-900'}">
+                        <i class="fa-solid ${canSpeak ? 'fa-microphone' : 'fa-ear-listen'} mr-1.5"></i>${canSpeak ? (isMr() ? 'रूममध्ये बोला' : 'Join & Speak') : (isMr() ? 'ऐकण्यासाठी जॉईन करा' : 'Listen Live')}
                       </button>
                       <button onclick="State.raisedHands['${r.id}']=!State.raisedHands['${r.id}']; toast(State.raisedHands['${r.id}'] ? '${isMr() ? 'हात वर केला! Host मंजुरी देतील.' : 'Hand raised! Host will invite you.'}' : '${isMr() ? 'हात खाली घेतला.' : 'Hand lowered.'}', 'info'); App.render();"
-                        class="px-3 py-2.5 rounded-xl text-xs font-bold border transition ${handUp ? 'bg-saffron-500 border-saffron-600 text-brand-950' : 'bg-white border-gray-200 text-gray-700 hover:bg-cream'}" title="Raise Hand">
+                        class="min-w-[44px] min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-bold border active:scale-95 transition ${handUp ? 'bg-saffron-500 border-saffron-600 text-brand-950' : 'bg-white border-gray-200 text-gray-700 hover:bg-cream'}" title="Raise Hand" aria-label="Raise Hand">
                         <i class="fa-solid fa-hand"></i>
                       </button>
                     </div>
-                    <button onclick="App.openReportModal('voice_room','${esc(isMr() ? r.titleMr : r.titleEn)}')" class="w-full py-1.5 text-[11px] font-semibold text-rose-700 hover:underline">
+                    <button onclick="App.openReportModal('voice_room','${esc(isMr() ? r.titleMr : r.titleEn)}')" class="w-full min-h-[34px] py-1.5 text-[11px] font-semibold text-rose-700 hover:underline">
                       <i class="fa-solid fa-flag mr-1"></i>${isMr() ? 'सदस्य / रूम रिपोर्ट किंवा ब्लॉक करा' : 'Report / Block Member or Room'}
                     </button>
                   </div>
@@ -10484,8 +11028,8 @@ Object.assign(App, {
       },
       async joinPrivateRoomByPassword(e) {
         e.preventDefault();
-        const code = (e.target.roomCode?.value || '').trim().replace(/^#/, '').toUpperCase();
-        const pwd = (e.target.roomPassword?.value || '').trim();
+        const code = (e.target.meeting_code?.value || e.target.roomCode?.value || '').trim().replace(/^#/, '').toUpperCase();
+        const pwd = (e.target.meeting_pin?.value || e.target.roomPassword?.value || '').trim();
         if (!code) {
           toast(isMr() ? 'कृपया रूम आयडी टाका.' : 'Please enter Room ID.', 'warn');
           return;
@@ -10610,6 +11154,7 @@ Object.assign(App, {
         this.openPrivateRoom(pr.id);
       },
       openPrivateRoom(roomId) {
+        if (typeof this.armRoomBackGuard === 'function') this.armRoomBackGuard();
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
         if (!pr) return;
         const me = DBService.getUser(State.currentUserId);
@@ -10780,12 +11325,16 @@ Object.assign(App, {
                   ['😂', isMr() ? 'मस्त' : 'Haha'],
                   ['🌹', isMr() ? 'गुलाब' : 'Rose'],
                   ['☕', isMr() ? 'चहा' : 'Chai']
-                ].map(([em, lbl]) => `
-                  <button type="button" onclick="App.sendPrivateRoomEmoji('${pr.id}','${em}')" class="reaction-pill-btn shrink-0 px-2.5 py-1 rounded-full bg-white/12 hover:bg-saffron-500/30 border border-white/15 text-xs text-white flex items-center gap-1" title="${lbl}">
-                    <span class="text-sm leading-none">${em}</span>
+                ].map(([em, lbl]) => {
+                  const rImg = this._realisticEmojiMap?.[em] || '';
+                  return `
+                  <button type="button" onclick="App.sendPrivateRoomEmoji('${pr.id}','${em}')" class="reaction-pill-btn shrink-0 px-2.5 py-1 rounded-full bg-white/12 hover:bg-saffron-500/30 border border-white/15 text-xs text-white flex items-center gap-1.5" title="${lbl}">
+                    ${rImg
+                      ? `<img src="${rImg}" alt="${lbl}" class="w-5 h-5 rounded-full object-cover shadow-sm ring-1 ring-saffron-300/50" />`
+                      : `<span class="text-sm leading-none">${em}</span>`}
                     <span class="text-[10px] font-semibold hidden sm:inline">${lbl}</span>
-                  </button>
-                `).join('')}
+                  </button>`;
+                }).join('')}
               </div>
               ${amSeated
                 ? `<button onclick="App.leavePrivateRoomSeat('${pr.id}', ${mySeatNo})"
@@ -11085,9 +11634,303 @@ Object.assign(App, {
         toast(isMr() ? 'कायमस्वरूपी रूम हटवली.' : 'Permanent room deleted.', 'info');
         this.render();
       },
-      async togglePublicRoomMic(roomId, canSpeak) {
+      openUserWalletModal() {
+        const mr = isMr();
+        const me = DBService.getUser(State.currentUserId);
+        if (!me) {
+          toast(mr ? 'कृपया आधी लॉगिन करा.' : 'Please log in first.', 'warn');
+          return;
+        }
+        const w = DBService.getUserWallet(me.id);
+        const presets = [99, 199, 299, 499, 999];
+        openModal(`
+          <div class="p-4 sm:p-5 space-y-4 max-h-[88dvh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b pb-3">
+              <h3 class="font-extrabold text-brand-900 text-base flex items-center gap-2">
+                <i class="fa-solid fa-wallet text-saffron-600"></i>${mr ? 'माझे वॉलेट' : 'My Wallet'}
+              </h3>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="rounded-2xl p-4 text-white shadow-md border border-saffron-400/40"
+                 style="background: linear-gradient(135deg, #641029 0%, #8f1d3d 65%, #b45309 100%);">
+              <div class="text-[11px] text-rose-100 font-semibold">${mr ? 'उपलब्ध बॅलन्स' : 'Available Balance'}</div>
+              <div class="text-3xl font-extrabold text-saffron-300 mt-0.5">₹${w.balance.toLocaleString('en-IN')}</div>
+              ${w.pendingCount > 0 ? `<div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[10px] font-bold"><i class="fa-solid fa-clock"></i>${w.pendingCount} ${mr ? 'रिचार्ज पडताळणी प्रलंबित आहे' : 'recharge verification pending'}</div>` : ''}
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="text-xs font-bold text-brand-900">${mr ? 'ऑनलाइन रिचार्ज रक्कम निवडा (UPI / QR):' : 'Select Online Recharge Amount (UPI / QR):'}</div>
+              <div class="grid grid-cols-5 gap-1.5">
+                ${presets.map(amt => `
+                  <button type="button" onclick="App.openWalletRechargeModal(${amt})"
+                    class="min-h-[40px] py-2 rounded-xl border border-saffron-500/40 bg-cream hover:bg-saffron-500 hover:text-brand-950 text-brand-900 font-extrabold text-xs active:scale-95 transition">
+                    ₹${amt}
+                  </button>
+                `).join('')}
+              </div>
+              <button type="button" onclick="App.openWalletRechargeModal(299)"
+                class="w-full min-h-[44px] py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow active:scale-[0.98] transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-qrcode"></i>${mr ? 'UPI / QR ने ऑनलाइन रिचार्ज करा' : 'Recharge Online via UPI / QR'}
+              </button>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-extrabold text-brand-900 flex items-center justify-between">
+                <span><i class="fa-solid fa-clock-rotate-left text-saffron-600 mr-1"></i>${mr ? 'ट्रान्झॅक्शन इतिहास' : 'Transaction History'}</span>
+                <span class="text-[10px] font-semibold text-gray-500">${w.transactions.length}</span>
+              </div>
+              ${w.transactions.length ? `
+                <div class="divide-y divide-gray-100 border border-gray-200 rounded-2xl overflow-hidden bg-white">
+                  ${w.transactions.slice(0, 15).map(tx => {
+                    const isCredit = tx.type === 'credit';
+                    const isPending = tx.status === 'pending';
+                    const isRejected = tx.status === 'rejected';
+                    const dt = tx.ts ? new Date(tx.ts).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+                    return `
+                    <div class="px-3 py-2.5 flex items-center justify-between gap-2 text-xs">
+                      <div class="min-w-0">
+                        <div class="font-bold text-gray-900 truncate">${esc(tx.note || (isCredit ? 'Credit' : 'Debit'))}</div>
+                        <div class="text-[10px] text-gray-500 flex items-center gap-1.5 flex-wrap">
+                          <span>${esc(dt)}</span>
+                          ${tx.utr ? `<span class="font-mono">UTR: ${esc(tx.utr)}</span>` : ''}
+                          ${isPending ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[9px]">${mr ? 'प्रलंबित' : 'PENDING'}</span>` : ''}
+                          ${isRejected ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[9px]">${mr ? 'नाकारले' : 'REJECTED'}</span>` : ''}
+                        </div>
+                      </div>
+                      <div class="font-extrabold shrink-0 ${isRejected ? 'text-gray-400 line-through' : (isPending ? 'text-amber-700' : (isCredit ? 'text-emerald-700' : 'text-rose-700'))}">
+                        ${isCredit ? '+' : '-'}₹${Number(tx.amount || 0).toLocaleString('en-IN')}
+                      </div>
+                    </div>`;
+                  }).join('')}
+                </div>
+              ` : `
+                <div class="text-center py-6 bg-gray-50 rounded-2xl border border-dashed border-gray-200 text-xs text-gray-500">
+                  ${mr ? 'अद्याप कोणतेही वॉलेट ट्रान्झॅक्शन नाही.' : 'No wallet transactions yet.'}
+                </div>
+              `}
+            </div>
+          </div>
+        `);
+      },
+      openWalletRechargeModal(presetAmount = 299) {
+        const mr = isMr();
+        const me = DBService.getUser(State.currentUserId);
+        if (!me) {
+          toast(mr ? 'कृपया आधी लॉगिन करा.' : 'Please log in first.', 'warn');
+          return;
+        }
+        const amt = Math.max(10, Math.round(Number(presetAmount) || 299));
+        const cfg = (typeof DBService.getPaymentConfig === 'function') ? DBService.getPaymentConfig() : { upiId: 'marathimilan@upi', gateway: 'UPI' };
+        const ap = (typeof DBService.getAdminProfile === 'function') ? DBService.getAdminProfile() : {};
+        const upiId = cfg.upiId || ap.upiId || 'marathimilan@upi';
+        const payee = ap.holderName || 'Marathi Milan Matrimony';
+        const upiLink = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payee)}&am=${amt}&cu=INR&tn=${encodeURIComponent('Wallet Recharge ' + me.id)}`;
+        const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiLink)}`;
+
+        openModal(`
+          <div class="p-4 sm:p-5 space-y-4 max-h-[88dvh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b pb-3">
+              <div>
+                <h3 class="font-extrabold text-brand-900 text-base flex items-center gap-2">
+                  <i class="fa-solid fa-qrcode text-emerald-600"></i>${mr ? 'ऑनलाइन वॉलेट रिचार्ज' : 'Online Wallet Recharge'}
+                </h3>
+                <p class="text-[11px] text-gray-500">${mr ? 'GPay, PhonePe, Paytm किंवा कोणत्याही UPI अ‍ॅपने भरा' : 'Pay via GPay, PhonePe, Paytm or any UPI app'}</p>
+              </div>
+              <button type="button" onclick="App.openUserWalletModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 justify-center">
+              ${[99, 199, 299, 499, 999].map(p => `
+                <button type="button" onclick="App.openWalletRechargeModal(${p})"
+                  class="px-3 py-1.5 rounded-full text-xs font-extrabold border transition ${p === amt ? 'bg-brand-800 border-brand-800 text-white shadow' : 'bg-white border-gray-300 text-gray-700 hover:bg-cream'}">
+                  ₹${p}
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="bg-cream rounded-2xl border border-saffron-400/40 p-4 flex flex-col items-center gap-2.5 text-center">
+              <div class="text-sm font-extrabold text-brand-900">${mr ? `देय रक्कम: ₹${amt}` : `Amount to Pay: ₹${amt}`}</div>
+              <div class="bg-white p-2 rounded-2xl border border-gray-200 shadow-sm">
+                <img src="${esc(qrSrc)}" alt="UPI QR Code" class="w-44 h-44 object-contain" />
+              </div>
+              <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-gray-200 text-xs">
+                <span class="font-mono font-bold text-brand-900 select-all">${esc(upiId)}</span>
+                <button type="button" onclick="navigator.clipboard?.writeText('${esc(upiId)}'); toast('${mr ? 'UPI ID कॉपी झाला!' : 'UPI ID copied!'}','success');"
+                  class="px-2 py-0.5 rounded-lg bg-saffron-100 hover:bg-saffron-200 text-brand-900 font-bold text-[10px]">
+                  <i class="fa-solid fa-copy"></i>
+                </button>
+              </div>
+              <a href="${esc(upiLink)}" class="w-full min-h-[42px] py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow inline-flex items-center justify-center gap-2 transition">
+                <i class="fa-solid fa-mobile-screen-button"></i>${mr ? 'UPI अ‍ॅपमध्ये उघडा (GPay / PhonePe / Paytm)' : 'Open in UPI App (GPay / PhonePe / Paytm)'}
+              </a>
+            </div>
+
+            <form onsubmit="App.submitWalletRecharge(event)" class="space-y-3 text-xs">
+              <div>
+                <label class="block font-bold text-gray-800 mb-1">${mr ? 'रिचार्ज रक्कम (₹)' : 'Recharge Amount (₹)'}</label>
+                <input name="amount" type="number" min="10" max="50000" step="1" required value="${amt}"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-700" />
+              </div>
+              <div>
+                <label class="block font-bold text-gray-800 mb-1">${mr ? 'UPI UTR / Reference Number (१२ अंकी)' : 'UPI UTR / Reference Number (12 digits)'}</label>
+                <input name="utr" type="text" required minlength="6" maxlength="32" autocomplete="off"
+                  placeholder="${mr ? 'उदा. 412345678901' : 'e.g. 412345678901'}"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white font-mono font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-700" />
+              </div>
+              <div class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                <i class="fa-solid fa-shield-halved mr-1"></i>${mr ? 'सुरक्षेसाठी: UTR पडताळणी झाल्यानंतर रक्कम तुमच्या वॉलेटमध्ये जमा होईल.' : 'For security, your balance is credited after UTR verification.'}
+              </div>
+              <div class="flex gap-2">
+                <button type="button" onclick="App.openUserWalletModal()" class="flex-1 min-h-[42px] py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold">
+                  ${mr ? 'मागे' : 'Back'}
+                </button>
+                <button type="submit" class="flex-1 min-h-[42px] py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold shadow">
+                  <i class="fa-solid fa-paper-plane mr-1"></i>${mr ? 'रिचार्ज विनंती पाठवा' : 'Submit Recharge'}
+                </button>
+              </div>
+            </form>
+          </div>
+        `);
+      },
+      submitWalletRecharge(e) {
+        e.preventDefault();
+        const mr = isMr();
+        const me = DBService.getUser(State.currentUserId);
+        if (!me) return;
+        const f = e.target;
+        const amount = Number(f.amount.value);
+        const utr = String(f.utr.value || '').trim();
+        const res = DBService.addWalletRecharge({ userId: me.id, amount, utr, gateway: 'UPI' });
+        if (!res.ok) {
+          toast(res.error || (mr ? 'अवैध तपशील.' : 'Invalid details.'), 'error');
+          return;
+        }
+        toast(
+          mr
+            ? `✔ ₹${amount} रिचार्ज विनंती पाठवली! UTR पडताळणीनंतर वॉलेटमध्ये रक्कम जमा होईल.`
+            : `✔ ₹${amount} recharge request submitted! Balance will be credited after verification.`,
+          'success'
+        );
+        this.openUserWalletModal();
+        this.render();
+      },
+      openUpgradePromptModal(reason = 'general') {
+        const mr = isMr();
+        const copyMap = {
+          speak: {
+            icon: 'fa-microphone-lines',
+            title: mr ? 'लाईव्ह व्हॉइस रूममध्ये बोला!' : 'Speak Live in Voice Rooms!',
+            sub: mr
+              ? 'माइक चालू करून आणि स्टेजवर सीट घेऊन थेट संवाद साधण्यासाठी Silver+ प्लॅन घ्या.'
+              : 'Upgrade to Silver+ to unmute your mic and take a speaker seat on stage.'
+          },
+          room_chat: {
+            icon: 'fa-comments',
+            title: mr ? 'आजची ३ मोफत रूम चॅट मर्यादा संपली!' : 'Daily 3 Free Room Messages Used!',
+            sub: mr
+              ? 'पब्लिक व्हॉइस रूममध्ये अमर्यादित चॅट करण्यासाठी Silver+ प्लॅनवर अपग्रेड करा.'
+              : 'Upgrade to Silver+ for unlimited public voice room chat every day.'
+          },
+          inbox: {
+            icon: 'fa-envelope-open-text',
+            title: mr ? 'अधिक खाजगी संदेश पाठवा!' : 'Unlock More Private Messages!',
+            sub: mr
+              ? 'मोफत प्लॅनची संदेश मर्यादा पूर्ण झाली आहे. तुमच्या योग्य जोडीदाराशी थेट बोलण्यासाठी अपग्रेड करा.'
+              : 'You reached your free message limit. Upgrade now to keep chatting with matches.'
+          },
+          photo: {
+            icon: 'fa-image',
+            title: mr ? 'सर्व प्रोफाइल फोटो स्पष्ट पहा!' : 'View All Profile Photos Clearly!',
+            sub: mr
+              ? 'फोटोवरील ब्लर काढण्यासाठी आणि फुल साईज फोटो पाहण्यासाठी Silver+ प्लॅन घ्या.'
+              : 'Upgrade to Silver+ to remove photo blur and view clear full-size photos.'
+          },
+          general: {
+            icon: 'fa-crown',
+            title: mr ? 'मराठी मिलन Premium अपग्रेड करा' : 'Upgrade to Marathi Milan Premium',
+            sub: mr
+              ? 'लवकर आणि योग्य जोडीदार शोधण्यासाठी सर्व प्रीमियम फीचर्स अनलॉक करा.'
+              : 'Unlock all premium features to connect with verified matches faster.'
+          }
+        };
+        const c = copyMap[reason] || copyMap.general;
+        const benefits = mr
+          ? [
+              { icon: 'fa-microphone', text: 'व्हॉइस रूममध्ये थेट बोलणे व स्पीकर सीट' },
+              { icon: 'fa-comments', text: 'पब्लिक रूममध्ये अमर्यादित चॅट & जास्त खाजगी संदेश' },
+              { icon: 'fa-image', text: 'सर्व सदस्यांचे स्पष्ट व फुल-साईज फोटो' },
+              { icon: 'fa-door-open', text: 'वैयक्तिक खाजगी (Private) व्हॉइस रूम सुविधा' }
+            ]
+          : [
+              { icon: 'fa-microphone', text: 'Speak live & take speaker seats in Voice Rooms' },
+              { icon: 'fa-comments', text: 'Unlimited room chat & higher daily inbox limits' },
+              { icon: 'fa-image', text: 'Clear, unblurred full-size member photos' },
+              { icon: 'fa-door-open', text: 'Create permanent Private Voice Rooms' }
+            ];
+        const prev = document.getElementById('mm-upgrade-prompt-overlay');
+        if (prev) prev.remove();
+        const ov = document.createElement('div');
+        ov.id = 'mm-upgrade-prompt-overlay';
+        ov.className = 'fixed inset-0 z-[130] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-slide-up';
+        ov.onclick = (ev) => { if (ev.target === ov) ov.remove(); };
+        ov.innerHTML = `
+          <div class="w-full sm:max-w-sm bg-white rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl border border-saffron-400/50"
+               style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom));">
+            <div class="px-5 pt-5 pb-4 text-center text-white relative"
+                 style="background: linear-gradient(135deg, #641029 0%, #8f1d3d 60%, #b45309 100%);">
+              <button type="button" onclick="document.getElementById('mm-upgrade-prompt-overlay')?.remove()"
+                class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center absolute top-3 right-3"
+                aria-label="Close"><i class="fa-solid fa-xmark text-xs"></i></button>
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-saffron-400 text-brand-950 flex items-center justify-center text-xl shadow-lg mb-2.5">
+                <i class="fa-solid ${c.icon}"></i>
+              </div>
+              <h3 class="font-extrabold text-base leading-snug">${esc(c.title)}</h3>
+              <p class="text-[11px] text-rose-100 mt-1 leading-relaxed">${esc(c.sub)}</p>
+            </div>
+            <div class="p-4 sm:p-5 space-y-3">
+              <div class="space-y-2">
+                ${benefits.map(b => `
+                  <div class="flex items-center gap-2.5 text-xs font-semibold text-gray-800 bg-cream/80 border border-saffron-500/20 rounded-xl px-3 py-2">
+                    <span class="w-6 h-6 rounded-lg bg-brand-800 text-saffron-400 flex items-center justify-center text-[10px] shrink-0"><i class="fa-solid ${b.icon}"></i></span>
+                    <span>${esc(b.text)}</span>
+                  </div>
+                `).join('')}
+              </div>
+              <div class="text-center text-[10px] text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 rounded-xl py-1.5">
+                <i class="fa-solid fa-shield-check mr-1"></i>${mr ? 'Silver, Gold & Platinum • सुरक्षित UPI पेमेंट' : 'Silver, Gold & Platinum • Secure UPI Payment'}
+              </div>
+              <button type="button"
+                onclick="document.getElementById('mm-upgrade-prompt-overlay')?.remove(); if(typeof App.minimizePublicVoiceRoom==='function' && State.activePublicRoomId) { App.minimizePublicVoiceRoom(State.activePublicRoomId, false); } else { closeModal(); } App.navigate('plans');"
+                class="w-full min-h-[46px] py-3 rounded-2xl bg-gradient-to-r from-saffron-500 to-amber-500 hover:from-saffron-400 hover:to-amber-400 text-brand-950 font-extrabold text-sm shadow-lg active:scale-[0.98] transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-crown"></i>${mr ? 'आताच प्लॅन अपग्रेड करा' : 'Upgrade Plan Now'}
+              </button>
+              <button type="button" onclick="document.getElementById('mm-upgrade-prompt-overlay')?.remove()"
+                class="w-full py-2 text-xs font-bold text-gray-500 hover:text-gray-800">
+                ${mr ? 'नंतर पाहू' : 'Maybe Later'}
+              </button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(ov);
+      },
+      _canCurrentUserSpeakInRoom(room = null) {
+        if (State.role === 'admin' || State.role === 'agent') return true;
+        if (State.role !== 'user') return false;
+        const me = DBService.getUser(State.currentUserId);
+        if (!me) return false;
+        if (room && typeof this.canManagePublicRoom === 'function' && this.canManagePublicRoom(room)) return true;
+        const plan = DBService.getPlan(me.planId || 'free');
+        return !!(plan && plan.features && plan.features.voiceRooms === 'speak');
+      },
+      async togglePublicRoomMic(roomId, _canSpeakIgnored) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        const canSpeak = this._canCurrentUserSpeakInRoom(r);
         if (!canSpeak) {
-          toast(isMr() ? 'बोलण्यासाठी Silver+ प्लॅन आवश्यक.' : 'Upgrade to Silver+ to speak.', 'warn');
+          State.pubRoomMuted = State.pubRoomMuted || {};
+          State.pubRoomMuted[roomId] = true;
+          if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.setMuted(true);
+          this.openUpgradePromptModal('speak');
           return;
         }
         const me = DBService.getUser(State.currentUserId);
@@ -11131,9 +11974,10 @@ Object.assign(App, {
         closeModal();
         this.render();
       },
-      minimizePublicVoiceRoom(roomId, canSpeak = true) {
+      minimizePublicVoiceRoom(roomId, _canSpeakIgnored = false) {
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
         if (!r) return;
+        const canSpeak = this._canCurrentUserSpeakInRoom(r);
         State.minimizedVoiceRoom = { roomId, canSpeak: !!canSpeak };
         closeModal();
         this.renderVoiceMiniBar();
@@ -11142,15 +11986,24 @@ Object.assign(App, {
       restorePublicVoiceRoom() {
         const min = State.minimizedVoiceRoom;
         if (!min || !min.roomId) return;
+        const r = DBService.getVoiceRooms().find(x => x.id === min.roomId);
+        const canSpeak = this._canCurrentUserSpeakInRoom(r);
         State.minimizedVoiceRoom = null;
         this.renderVoiceMiniBar();
-        this.openPublicVoiceRoom(min.roomId, min.canSpeak);
+        this.openPublicVoiceRoom(min.roomId, canSpeak);
       },
       toggleMiniBarMute() {
         const min = State.minimizedVoiceRoom;
         if (!min || !min.roomId) return;
-        if (!min.canSpeak) {
-          toast(isMr() ? 'बोलण्यासाठी Silver+ प्लॅन आवश्यक.' : 'Upgrade to Silver+ to speak.', 'warn');
+        const r = DBService.getVoiceRooms().find(x => x.id === min.roomId);
+        const canSpeak = this._canCurrentUserSpeakInRoom(r);
+        min.canSpeak = canSpeak;
+        if (!canSpeak) {
+          State.pubRoomMuted = State.pubRoomMuted || {};
+          State.pubRoomMuted[min.roomId] = true;
+          if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.setMuted(true);
+          this.renderVoiceMiniBar();
+          this.openUpgradePromptModal('speak');
           return;
         }
         State.pubRoomMuted = State.pubRoomMuted || {};
@@ -11200,17 +12053,17 @@ Object.assign(App, {
             </button>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="App.toggleMiniBarMute()"
-                class="w-8 h-8 rounded-full flex items-center justify-center shadow transition ${isMuted || !min.canSpeak ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-emerald-500 hover:bg-emerald-400 text-white'}"
+                class="w-9 h-9 rounded-full flex items-center justify-center shadow active:scale-95 transition ${isMuted || !min.canSpeak ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-emerald-500 hover:bg-emerald-400 text-white'}"
                 title="${isMuted ? (isMr() ? 'अनम्यूट करा' : 'Unmute') : (isMr() ? 'म्यूट करा' : 'Mute')}">
                 <i class="fa-solid ${isMuted || !min.canSpeak ? 'fa-microphone-slash' : 'fa-microphone'} text-xs"></i>
               </button>
               <button type="button" onclick="App.restorePublicVoiceRoom()"
-                class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition"
+                class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center active:scale-95 transition"
                 title="${isMr() ? 'रूम मोठा करा' : 'Expand Room'}">
                 <i class="fa-solid fa-up-right-and-down-left-from-center text-[11px]"></i>
               </button>
               <button type="button" onclick="App.exitPublicVoiceRoom('${r.id}')"
-                class="w-8 h-8 rounded-full bg-white/10 hover:bg-rose-700 text-white flex items-center justify-center transition"
+                class="w-9 h-9 rounded-full bg-white/10 hover:bg-rose-700 text-white flex items-center justify-center active:scale-95 transition"
                 title="${isMr() ? 'रूममधून बाहेर पडा' : 'Leave Room'}">
                 <i class="fa-solid fa-xmark text-xs"></i>
               </button>
@@ -11218,6 +12071,15 @@ Object.assign(App, {
           </div>
         `;
         bar.classList.remove('hidden');
+      },
+      _realisticEmojiMap: {
+        '🙏': 'assets/emojis/namaste.jpg',
+        '😊': 'assets/emojis/smile.jpg',
+        '❤️': 'assets/emojis/heart.jpg',
+        '👏': 'assets/emojis/clap.jpg',
+        '😂': 'assets/emojis/laugh.jpg',
+        '🌹': 'assets/emojis/rose.jpg',
+        '☕': 'assets/emojis/chai.jpg'
       },
       showPrivateSeatDpEmoji(roomId, emoji, userId = '') {
         const stage = document.getElementById('priv-room-stage-' + roomId);
@@ -11227,13 +12089,35 @@ Object.assign(App, {
         if (!dpEl) return;
         const prev = dpEl.querySelector('.seat-dp-emoji-overlay');
         if (prev) prev.remove();
+        const prevRing = dpEl.querySelector('.dp-emoji-ring');
+        if (prevRing) prevRing.remove();
+
+        const ring = document.createElement('span');
+        ring.className = 'dp-emoji-ring';
+        dpEl.appendChild(ring);
+        setTimeout(() => { if (ring.parentNode) ring.remove(); }, 1200);
+
         const overlay = document.createElement('div');
-        overlay.className = 'seat-dp-emoji-overlay absolute inset-0 rounded-full bg-black/70 backdrop-blur-[2px] flex items-center justify-center text-6xl leading-none z-20 pointer-events-none select-none animate-bounce';
-        overlay.textContent = emoji;
+        overlay.className = 'seat-dp-emoji-overlay seat-dp-emoji-realistic absolute inset-0 rounded-full overflow-hidden flex items-center justify-center z-20 pointer-events-none select-none';
+        const glyph = document.createElement('span');
+        const imgSrc = this._realisticEmojiMap?.[emoji] || '';
+        if (imgSrc) {
+          glyph.className = 'seat-dp-emoji-glyph';
+          const img = document.createElement('img');
+          img.src = imgSrc;
+          img.alt = emoji;
+          img.className = 'seat-dp-emoji-img';
+          img.onerror = () => { glyph.textContent = emoji; glyph.className = 'seat-dp-emoji-glyph text-5xl sm:text-6xl leading-none'; };
+          glyph.appendChild(img);
+        } else {
+          glyph.className = 'seat-dp-emoji-glyph text-5xl sm:text-6xl leading-none';
+          glyph.textContent = emoji;
+        }
+        overlay.appendChild(glyph);
         dpEl.appendChild(overlay);
         setTimeout(() => {
           if (overlay && overlay.parentNode) overlay.remove();
-        }, 2500);
+        }, 2550);
       },
       _ensurePrivateRoomRealtime(roomId) {
         if (!roomId) return null;
@@ -11380,45 +12264,142 @@ Object.assign(App, {
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
         if (!pr) return;
         const senderInfo = this._getActiveVoiceRoomSender();
-        const sender = senderInfo.name;
-        if (!State.tempPrivateRoomMsgs || typeof State.tempPrivateRoomMsgs !== 'object') {
-          State.tempPrivateRoomMsgs = {};
-        }
-        const messages = Array.isArray(State.tempPrivateRoomMsgs[roomId]) ? [...State.tempPrivateRoomMsgs[roomId]] : [];
-        const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-        const newMsg = { from: senderInfo.id, sender, text: emoji, time: timeStr };
-        messages.push(newMsg);
-        State.tempPrivateRoomMsgs[roomId] = messages.slice(-25);
+        // Only show floating reaction + DP emoji animation — do NOT add emojis/icebreakers into the chat box
         try {
           const ch = this._ensurePrivateRoomRealtime(roomId);
           if (ch) {
-            ch.send({ type: 'broadcast', event: 'priv_msg', payload: { roomId, msg: newMsg } });
             ch.send({ type: 'broadcast', event: 'priv_emoji', payload: { roomId, emoji, from: senderInfo.id } });
           }
         } catch (err) {}
         this.showPrivateSeatDpEmoji(roomId, emoji, senderInfo.id);
         const stage = document.getElementById('priv-room-stage-' + roomId);
         if (stage) {
-          this.spawnReactionBurstOnStage(stage, emoji, 3);
+          this.spawnReactionBurstOnStage(stage, emoji, 5);
         }
-        const feed = document.getElementById('priv-room-feed-' + roomId);
-        if (feed) {
-          const wrap = document.createElement('div');
-          wrap.innerHTML = this._buildPrivateChatBubbleHtml(newMsg, State.currentUserId);
-          while (wrap.firstChild) feed.appendChild(wrap.firstChild);
-          while (feed.children.length > 25) feed.removeChild(feed.firstChild);
-          feed.scrollTop = feed.scrollHeight;
-          return;
-        }
-        this.openPrivateRoom(roomId);
       },
-      async joinVoiceRoom(canSpeak, roomId) {
+      async joinVoiceRoom(_canSpeakIgnored, roomId) {
+        const targetRoomId = roomId || DBService.getVoiceRooms()[0]?.id;
+        const r = DBService.getVoiceRooms().find(x => x.id === targetRoomId);
+        const canSpeak = this._canCurrentUserSpeakInRoom(r);
         if (canSpeak) {
           await MicManager.ensureOnce();
         } else {
-          toast(isMr() ? 'तुम्ही श्रोता म्हणून जोडले गेलात.' : 'Joined as Listener (Free Plan).', 'info');
+          toast(isMr() ? 'तुम्ही श्रोता म्हणून जोडले गेलात (Free Plan).' : 'Joined as Listener (Free Plan).', 'info');
         }
-        this.openPublicVoiceRoom(roomId || DBService.getVoiceRooms()[0]?.id, canSpeak);
+        this.openPublicVoiceRoom(targetRoomId, canSpeak);
+      },
+      _parseRoomVideoUrl(rawUrl) {
+        const url = String(rawUrl || '').trim();
+        if (!url) return null;
+        // YouTube URLs: watch?v=, youtu.be/, shorts/, embed/, live/
+        const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?.*?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+        if (ytMatch && ytMatch[1]) {
+          return {
+            type: 'youtube',
+            id: ytMatch[1],
+            url: `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0&modestbranding=1`,
+            originalUrl: url
+          };
+        }
+        // Direct MP4 / WebM / OGG video URL
+        if (/^https?:\/\/.+\.(mp4|webm|ogg)(\?.*)?$/i.test(url)) {
+          return { type: 'mp4', url, originalUrl: url };
+        }
+        return null;
+      },
+      toggleRoomVideoCollapse(roomId) {
+        State.pubRoomVideoCollapsed = State.pubRoomVideoCollapsed || {};
+        State.pubRoomVideoCollapsed[roomId] = !State.pubRoomVideoCollapsed[roomId];
+        const body = document.getElementById('pub-video-body-' + roomId);
+        const btn = document.getElementById('pub-video-toggle-lbl-' + roomId);
+        const collapsed = !!State.pubRoomVideoCollapsed[roomId];
+        if (body) body.classList.toggle('hidden', collapsed);
+        if (btn) btn.textContent = collapsed ? (isMr() ? 'दाखवा' : 'Show') : (isMr() ? 'लपवा' : 'Hide');
+      },
+      openRoomVideoModal(roomId) {
+        const mr = isMr();
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) {
+          toast(mr ? 'फक्त Host / Co-Host / Admin व्हिडिओ लावू शकतात.' : 'Only Host / Co-Host / Admin can control the video player.', 'warn');
+          return;
+        }
+        const cur = r.activeVideo || null;
+        openModal(`
+          <div class="p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+              <h3 class="font-extrabold text-brand-900 text-base flex items-center gap-2">
+                <i class="fa-solid fa-video text-rose-600"></i>${mr ? 'रूम व्हिडिओ प्लेअर (Watch Party)' : 'Room Video Player (Watch Party)'}
+              </h3>
+              <button type="button" onclick="App.openPublicVoiceRoom('${esc(roomId)}')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="App.setRoomVideo(event, '${esc(roomId)}')" class="space-y-3 text-xs">
+              <div>
+                <label class="block font-bold text-gray-800 mb-1">${mr ? 'YouTube लिंक किंवा MP4 व्हिडिओ URL' : 'YouTube Link or Direct MP4 Video URL'}</label>
+                <input name="videoUrl" type="url" required value="${esc(cur?.originalUrl || '')}"
+                  placeholder="https://www.youtube.com/watch?v=... किंवा https://.../video.mp4"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 font-semibold focus:outline-none focus:ring-2 focus:ring-brand-700" />
+              </div>
+              <div>
+                <label class="block font-bold text-gray-800 mb-1">${mr ? 'व्हिडिओ शीर्षक (ऐच्छिक)' : 'Video Title (Optional)'}</label>
+                <input name="title" type="text" maxlength="60" value="${esc(cur?.title || '')}"
+                  placeholder="${mr ? 'उदा. लग्न मार्गदर्शन व्हिडिओ' : 'e.g. Marathi Matrimony Intro'}"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 font-semibold focus:outline-none focus:ring-2 focus:ring-brand-700" />
+              </div>
+              <div class="text-[11px] text-gray-600 bg-cream border border-saffron-500/25 rounded-xl px-3 py-2">
+                <i class="fa-solid fa-circle-info text-brand-700 mr-1"></i>
+                ${mr ? 'तुम्ही सुरू केलेला व्हिडिओ रूममधील सर्व सदस्यांना वरती प्लेअरमध्ये दिसेल. व्हॉइस चॅट चालूच राहील.' : 'The video will appear for everyone in this room while voice chat stays active.'}
+              </div>
+              <div class="flex gap-2">
+                <button type="submit" class="flex-1 min-h-[42px] py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold shadow">
+                  <i class="fa-solid fa-play mr-1"></i>${mr ? 'रूममध्ये व्हिडिओ सुरू करा' : 'Play Video in Room'}
+                </button>
+                ${cur ? `
+                  <button type="button" onclick="App.stopRoomVideo('${esc(roomId)}')" class="min-h-[42px] px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold shadow">
+                    <i class="fa-solid fa-stop mr-1"></i>${mr ? 'बंद करा' : 'Stop'}
+                  </button>
+                ` : ''}
+              </div>
+            </form>
+            <button type="button" onclick="App.openPublicVoiceRoom('${esc(roomId)}')" class="w-full py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold">
+              ${mr ? 'रूमवर परत जा' : 'Back to Room'}
+            </button>
+          </div>
+        `);
+      },
+      setRoomVideo(e, roomId) {
+        e.preventDefault();
+        const mr = isMr();
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) return;
+        const rawUrl = (e.target.videoUrl.value || '').trim();
+        const title = (e.target.title.value || '').trim() || (mr ? 'रूम व्हिडिओ' : 'Room Video');
+        const parsed = this._parseRoomVideoUrl(rawUrl);
+        if (!parsed) {
+          toast(mr ? 'कृपया वैध YouTube किंवा .mp4 व्हिडिओ लिंक टाका.' : 'Please enter a valid YouTube or .mp4 video URL.', 'error');
+          return;
+        }
+        const activeVideo = { ...parsed, title, startedAt: Date.now() };
+        DBService.updateVoiceRoom(roomId, { activeVideo });
+        State.pubRoomVideoCollapsed = State.pubRoomVideoCollapsed || {};
+        State.pubRoomVideoCollapsed[roomId] = false;
+        try {
+          const ch = this._ensurePublicRoomRealtime(roomId);
+          if (ch) ch.send({ type: 'broadcast', event: 'room_video', payload: { roomId, activeVideo } });
+        } catch (err) {}
+        toast(mr ? '✔ व्हिडिओ रूममध्ये सुरू झाला!' : '✔ Video started in room!', 'success');
+        this.openPublicVoiceRoom(roomId);
+      },
+      stopRoomVideo(roomId) {
+        const mr = isMr();
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !this.canManagePublicRoom(r)) return;
+        DBService.updateVoiceRoom(roomId, { activeVideo: null });
+        try {
+          const ch = this._ensurePublicRoomRealtime(roomId);
+          if (ch) ch.send({ type: 'broadcast', event: 'room_video', payload: { roomId, activeVideo: null } });
+        } catch (err) {}
+        toast(mr ? 'व्हिडिओ बंद केला.' : 'Video stopped.', 'info');
+        this.openPublicVoiceRoom(roomId);
       },
       _ensurePublicRoomRealtime(roomId) {
         if (!roomId) return null;
@@ -11477,6 +12458,13 @@ Object.assign(App, {
                 }
               }
             })
+            .on('broadcast', { event: 'room_video' }, ({ payload }) => {
+              if (!payload || payload.roomId !== roomId) return;
+              DBService.updateVoiceRoom(roomId, { activeVideo: payload.activeVideo || null });
+              if (document.getElementById('pub-room-stage-' + roomId)) {
+                this.openPublicVoiceRoom(roomId);
+              }
+            })
             .subscribe();
           this._pubRoomChannels.set(roomId, ch);
           return ch;
@@ -11501,9 +12489,32 @@ Object.assign(App, {
           });
         } catch (e) {}
       },
-      openPublicVoiceRoom(roomId, canSpeak = true) {
+      setPublicRoomMobileMode(roomId, mode = 'both') {
+        const safeMode = ['both', 'stage', 'chat'].includes(mode) ? mode : 'both';
+        State.pubRoomMobileMode = safeMode;
+        const root = document.getElementById('pub-room-root-' + roomId);
+        if (root) {
+          root.setAttribute('data-pub-mode', safeMode);
+          root.querySelectorAll('[data-pub-tab]').forEach(btn => {
+            const active = btn.getAttribute('data-pub-tab') === safeMode;
+            btn.className = active
+              ? 'flex-1 min-h-[32px] py-1 rounded-full text-[11px] font-extrabold bg-saffron-500 text-brand-950 shadow transition'
+              : 'flex-1 min-h-[32px] py-1 rounded-full text-[11px] font-bold text-rose-100/85 hover:bg-white/10 transition';
+          });
+          if (safeMode !== 'stage') {
+            setTimeout(() => {
+              const feed = document.getElementById('pub-room-feed-' + roomId);
+              if (feed) feed.scrollTop = feed.scrollHeight;
+            }, 25);
+          }
+        }
+      },
+      openPublicVoiceRoom(roomId, _canSpeakIgnored = false) {
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
         if (!r) return;
+        if (typeof this.armRoomBackGuard === 'function') this.armRoomBackGuard();
+        // Always enforce speaking rights strictly from current user's real plan/role (never trust caller arg)
+        const canSpeak = this._canCurrentUserSpeakInRoom(r);
         const meCheck = DBService.getUser(State.currentUserId);
         if (meCheck && Array.isArray(r.bannedIds) && r.bannedIds.includes(meCheck.id) && !this.canManagePublicRoom(r)) {
           toast(isMr() ? 'तुम्हाला या रूममधून कायमचे ब्लॉक करण्यात आले आहे.' : 'You have been permanently banned from this room.', 'error');
@@ -11561,6 +12572,14 @@ Object.assign(App, {
           seatFor(7),
           seatFor(8)
         ];
+        // Host appears online/live ONLY when actually seated in this room AND online
+        const hostIsLive = seats.some(s => !s.open && (
+          String(s.role || '').toUpperCase() === 'HOST' ||
+          (s.name && (
+            String(r.hostMr || '').trim().toLowerCase().startsWith(s.name.trim().toLowerCase()) ||
+            String(r.hostEn || '').trim().toLowerCase().startsWith(s.name.trim().toLowerCase())
+          ))
+        ));
         if (!State.tempPublicRoomMsgs || typeof State.tempPublicRoomMsgs !== 'object') {
           State.tempPublicRoomMsgs = {};
         }
@@ -11580,44 +12599,88 @@ Object.assign(App, {
         };
         const msgs = [pubWelcomeMsg, ...tempPubMsgs];
 
+        const pubMode = ['both', 'stage', 'chat'].includes(State.pubRoomMobileMode) ? State.pubRoomMobileMode : 'both';
         openModal(`
-          <div class="voice-room-fullscreen pub-room-adaptive relative overflow-hidden text-white rounded-none sm:rounded-2xl flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90vh] w-full"
+          <div id="pub-room-root-${r.id}" data-pub-mode="${pubMode}" class="voice-room-fullscreen pub-room-adaptive relative overflow-hidden text-white rounded-none sm:rounded-2xl flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90vh] w-full"
                style="background: radial-gradient(circle at 20% 0%, #8f1d3d 0%, #3b0a22 48%, #18091c 100%);">
-            <!-- Top Private-Room-Style Header -->
-            <div class="px-4 py-3 flex items-center justify-between gap-2 bg-black/25 border-b border-white/10">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-saffron-400 to-brand-600 flex items-center justify-center shadow shrink-0">
-                  <i class="fa-solid fa-microphone-lines text-brand-950 text-sm"></i>
+            <!-- Top Mobile-Friendly Header -->
+            <div class="pub-room-header px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 bg-black/30 border-b border-white/10 shrink-0">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-saffron-400 to-brand-600 flex items-center justify-center shadow shrink-0">
+                  <i class="fa-solid fa-microphone-lines text-brand-950 text-xs sm:text-sm"></i>
                 </div>
-                <div class="min-w-0">
-                  <div class="font-extrabold text-sm truncate">${esc(isMr() ? r.titleMr : r.titleEn)}</div>
-                  <div class="text-[10px] text-saffron-400 flex items-center gap-2 flex-wrap">
-                    <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold"><i class="fa-solid fa-crown mr-0.5 text-saffron-300"></i>${esc(String((isMr() ? r.hostMr : r.hostEn) || '').trim().split(/\s+/)[0] || (isMr() ? 'होस्ट' : 'Host'))}</span>
-                    <button type="button" onclick="App.openRoomMembersModal('${r.id}')" class="inline-flex items-center gap-1 text-emerald-400 font-bold hover:text-white transition" title="${isMr() ? 'सदस्य यादी पहा' : 'View members'}">
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span><b data-live-room="${r.id}">${r.listeners}</b> ${isMr() ? 'लाइव्ह' : 'LIVE'}
+                <div class="min-w-0 flex-1">
+                  <div class="font-extrabold text-[13px] sm:text-sm truncate leading-tight">${esc(isMr() ? r.titleMr : r.titleEn)}</div>
+                  <div class="text-[10px] text-saffron-300 flex items-center gap-1.5 mt-0.5 truncate">
+                    <span class="px-1.5 py-0.5 rounded font-bold truncate max-w-[96px] ${hostIsLive ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-rose-100/70'}" title="${hostIsLive ? (isMr() ? 'होस्ट रूममध्ये ऑनलाइन आहेत' : 'Host is live in room') : (isMr() ? 'होस्ट सध्या रूममध्ये नाहीत' : 'Host is not in room')}"><i class="fa-solid fa-crown mr-0.5 ${hostIsLive ? 'text-saffron-300' : 'text-white/45'}"></i>${esc(String((isMr() ? r.hostMr : r.hostEn) || '').trim().split(/\s+/)[0] || (isMr() ? 'होस्ट' : 'Host'))}${hostIsLive ? '' : (isMr() ? ' • ऑफ' : ' • Off')}</span>
+                    <button type="button" onclick="App.openRoomMembersModal('${r.id}')" class="inline-flex items-center gap-1 text-emerald-400 font-bold hover:text-white transition shrink-0" title="${isMr() ? 'सदस्य यादी पहा' : 'View members'}">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span><b data-live-room="${r.id}">${r.listeners}</b>
                     </button>
-                    <span class="text-saffron-200/90 font-semibold">${seats.filter(s => !s.open).length}/${seats.length} ON MIC</span>
+                    <span class="text-saffron-200/85 font-semibold shrink-0 hidden sm:inline">${seats.filter(s => !s.open).length}/${seats.length} MIC</span>
                   </div>
                 </div>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-8 h-8 rounded-full flex items-center justify-center ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद करा' : 'Mute Room')}"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
+              <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-9 h-9 rounded-full flex items-center justify-center active:scale-95 transition ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद करा' : 'Mute Room')}" aria-label="Toggle Room Audio"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
                 ${this.canManagePublicRoom(r) ? `
-                  <button type="button" onclick="App.openHostManageRoomModal('${r.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 flex items-center justify-center" title="${isMr() ? 'होस्ट कंट्रोल्स' : 'Host Controls'}">
+                  <button type="button" onclick="App.openRoomVideoModal('${r.id}')" class="w-9 h-9 rounded-full ${r.activeVideo ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-rose-200'} flex items-center justify-center active:scale-95 transition" title="${isMr() ? 'व्हिडिओ प्लेअर (YouTube / MP4)' : 'Video Player (YouTube / MP4)'}" aria-label="Room Video Player">
+                    <i class="fa-solid fa-video text-xs"></i>
+                  </button>
+                  <button type="button" onclick="App.openHostManageRoomModal('${r.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 flex items-center justify-center active:scale-95 transition" title="${isMr() ? 'होस्ट कंट्रोल्स' : 'Host Controls'}" aria-label="Host Controls">
                     <i class="fa-solid fa-sliders text-xs"></i>
                   </button>
                 ` : ''}
-                <button type="button" onclick="App.minimizePublicVoiceRoom('${r.id}', ${canSpeak})" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center" title="${isMr() ? 'लहान करा' : 'Minimize Room'}"><i class="fa-solid fa-minus text-xs"></i></button>
-                <button type="button" onclick="App.exitPublicVoiceRoom('${r.id}')" class="px-2.5 h-8 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold flex items-center gap-1 shadow shrink-0" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}">
-                  <i class="fa-solid fa-right-from-bracket text-[10px]"></i><span>${isMr() ? 'बाहेर' : 'Exit'}</span>
+                <button type="button" onclick="App.openReportModal('voice_room','${esc(isMr() ? r.titleMr : r.titleEn)}')" class="sm:hidden w-9 h-9 rounded-full bg-white/12 hover:bg-rose-700 text-white flex items-center justify-center active:scale-95 transition" title="${isMr() ? 'तक्रार' : 'Report'}" aria-label="Report Room"><i class="fa-solid fa-flag text-[11px]"></i></button>
+                <button type="button" onclick="App.minimizePublicVoiceRoom('${r.id}', ${canSpeak})" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center active:scale-95 transition" title="${isMr() ? 'लहान करा' : 'Minimize Room'}" aria-label="Minimize Room"><i class="fa-solid fa-minus text-xs"></i></button>
+                <button type="button" onclick="App.exitPublicVoiceRoom('${r.id}')" class="px-2.5 h-9 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold flex items-center gap-1 shadow active:scale-95 transition shrink-0" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}">
+                  <i class="fa-solid fa-right-from-bracket text-[10px]"></i><span class="hidden sm:inline">${isMr() ? 'बाहेर' : 'Exit'}</span>
                 </button>
               </div>
             </div>
 
+            <!-- Mobile View Mode Switcher (Both / Stage / Chat) -->
+            <div class="pub-room-mobile-tabs px-3 py-1.5 bg-black/25 border-b border-white/10 items-center gap-1 shrink-0">
+              ${[
+                { id: 'both', icon: 'fa-table-columns', lbl: isMr() ? 'दोन्ही' : 'Both' },
+                { id: 'stage', icon: 'fa-microphone-lines', lbl: isMr() ? 'स्टेज' : 'Stage' },
+                { id: 'chat', icon: 'fa-comments', lbl: isMr() ? 'चॅट' : 'Chat' }
+              ].map(tab => `
+                <button type="button" data-pub-tab="${tab.id}" onclick="App.setPublicRoomMobileMode('${r.id}', '${tab.id}')"
+                  class="${pubMode === tab.id ? 'flex-1 min-h-[32px] py-1 rounded-full text-[11px] font-extrabold bg-saffron-500 text-brand-950 shadow transition' : 'flex-1 min-h-[32px] py-1 rounded-full text-[11px] font-bold text-rose-100/85 hover:bg-white/10 transition'}">
+                  <i class="fa-solid ${tab.icon} mr-1 text-[10px]"></i>${tab.lbl}
+                </button>
+              `).join('')}
+            </div>
+
             <div class="pub-room-body flex flex-col flex-1 min-h-0">
               <div class="pub-room-stage-pane flex flex-col shrink-0">
+            ${r.activeVideo ? (() => {
+              const av = r.activeVideo;
+              const collapsed = !!(State.pubRoomVideoCollapsed && State.pubRoomVideoCollapsed[r.id]);
+              return `
+                <div class="mx-2.5 sm:mx-4 mt-2 rounded-xl overflow-hidden border border-saffron-400/35 bg-black/60 shadow-lg shrink-0">
+                  <div class="px-2.5 py-1.5 bg-black/75 flex items-center justify-between gap-2 text-[10px]">
+                    <span class="font-bold text-saffron-300 truncate flex items-center gap-1.5">
+                      <span class="w-1.5 h-1.5 rounded-full bg-rose-500 live-dot shrink-0"></span>
+                      <i class="fa-solid fa-play text-[9px]"></i>
+                      <span class="truncate">${esc(av.title || (isMr() ? 'रूम व्हिडिओ' : 'Room Video'))}</span>
+                    </span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" onclick="App.toggleRoomVideoCollapse('${r.id}')" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white font-bold">
+                        <span id="pub-video-toggle-lbl-${r.id}">${collapsed ? (isMr() ? 'दाखवा' : 'Show') : (isMr() ? 'लपवा' : 'Hide')}</span>
+                      </button>
+                      ${this.canManagePublicRoom(r) ? `<button type="button" onclick="App.stopRoomVideo('${r.id}')" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold" title="${isMr() ? 'व्हिडिओ बंद करा' : 'Stop Video'}"><i class="fa-solid fa-xmark"></i></button>` : ''}
+                    </div>
+                  </div>
+                  <div id="pub-video-body-${r.id}" class="${collapsed ? 'hidden' : ''} bg-black">
+                    ${av.type === 'youtube'
+                      ? `<iframe src="${esc(av.url)}" class="w-full aspect-video max-h-44 sm:max-h-52 border-0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`
+                      : `<video src="${esc(av.url)}" class="w-full max-h-44 sm:max-h-52 bg-black" controls autoplay playsinline></video>`}
+                  </div>
+                </div>`;
+            })() : ''}
             <!-- Yo-Style Room Notice Banner & Quick Room Switcher -->
-            <div class="px-4 py-1.5 bg-gradient-to-r from-saffron-500/20 via-rose-500/15 to-saffron-500/20 border-b border-white/10 flex items-center justify-between gap-2 text-[10px]">
+            <div class="pub-room-meta-strip px-3 sm:px-4 py-1 bg-gradient-to-r from-saffron-500/20 via-rose-500/15 to-saffron-500/20 border-b border-white/10 flex items-center justify-between gap-2 text-[10px]">
               <div class="truncate text-saffron-200 font-semibold">
                 <i class="fa-solid fa-bullhorn mr-1 text-saffron-400"></i>${esc(r.notice || (isMr() ? 'सूचना: आदराने संवाद साधा • वैयक्तिक फोन नंबर शेअर करू नका.' : 'Notice: Be respectful • Never share private phone numbers.'))}
               </div>
@@ -11628,11 +12691,11 @@ Object.assign(App, {
             ${(() => {
               const allRooms = DBService.getVoiceRooms().filter(rm => rm.id !== r.id && rm.active !== false).slice(0, 3);
               if (!allRooms.length) return '';
-              return `<div class="px-4 py-1.5 bg-black/15 border-b border-white/5 flex items-center gap-1.5 overflow-x-auto hide-scrollbar text-[10px]">
+              return `<div class="pub-room-meta-strip px-3 sm:px-4 py-1 bg-black/15 border-b border-white/5 flex items-center gap-1.5 overflow-x-auto hide-scrollbar text-[10px]">
                 <span class="text-rose-200/70 shrink-0">${isMr() ? 'इतर रूम:' : 'Hop:'}</span>
                 ${allRooms.map(rm => `
                   <button type="button" onclick="if(typeof WebRTCAudio!=='undefined') WebRTCAudio.leaveRoom(); App.openPublicVoiceRoom('${rm.id}', ${canSpeak});"
-                    class="shrink-0 px-2 py-0.5 rounded-full bg-white/10 hover:bg-saffron-500 hover:text-brand-950 text-white font-semibold transition">
+                    class="shrink-0 px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-saffron-500 hover:text-brand-950 text-white font-semibold transition">
                     🎙️ ${esc((isMr() ? rm.titleMr : rm.titleEn).slice(0, 18))}
                   </button>
                 `).join('')}
@@ -11648,11 +12711,11 @@ Object.assign(App, {
                     ? (isMr() ? `WebRTC Live (${rtc.peersCount} कनेक्ट)` : `WebRTC Live (${rtc.peersCount} peers)`)
                     : (isMr() ? 'WebRTC माइक सुरू' : 'WebRTC Mic Active (Local)'))
                 : (isMr() ? 'ऑडिओ जोडण्यासाठी सीटवर बसा' : 'Take a seat to enable live WebRTC audio');
-              return `<div class="px-4 py-1.5 bg-black/20 border-b border-white/10 flex items-center justify-between gap-2 text-[10px]">
-                <span id="rtc-status-text" class="flex items-center gap-1.5 ${rtc.joined ? 'text-emerald-300 font-bold' : 'text-rose-200'}">
-                  <span class="w-1.5 h-1.5 rounded-full ${rtc.joined ? 'bg-emerald-400 live-dot' : 'bg-gray-400'}"></span>${esc(liveText)}
+              return `<div class="pub-room-meta-strip px-3 sm:px-4 py-1 bg-black/20 border-b border-white/10 flex items-center justify-between gap-2 text-[10px]">
+                <span id="rtc-status-text" class="flex items-center gap-1.5 truncate ${rtc.joined ? 'text-emerald-300 font-bold' : 'text-rose-200'}">
+                  <span class="w-1.5 h-1.5 rounded-full shrink-0 ${rtc.joined ? 'bg-emerald-400 live-dot' : 'bg-gray-400'}"></span><span class="truncate">${esc(liveText)}</span>
                 </span>
-                <div class="w-24 h-1.5 rounded-full bg-white/15 overflow-hidden">
+                <div class="w-20 sm:w-24 h-1.5 rounded-full bg-white/15 overflow-hidden shrink-0">
                   <div id="rtc-mic-level" class="h-full bg-gradient-to-r from-emerald-400 to-saffron-400 transition-all duration-100" style="width:${rtc.level || 0}%"></div>
                 </div>
               </div>`;
@@ -11739,7 +12802,11 @@ Object.assign(App, {
                 const hostSeat = seats.find(s => !s.open && String(s.role || '').toUpperCase() === 'HOST') || seats[0];
                 const coHostSeats = seats.filter(s => s !== hostSeat && !s.open && (String(s.role || '').toUpperCase() === 'CO-HOST' || this.isUserRoomCoHost(r, s.userId, s.name))).slice(0, 3);
                 const topSeatNos = new Set([hostSeat?.no, ...coHostSeats.map(c => c.no)].filter(Boolean));
-                const extraCoHosts = this.getRoomCoHosts(r).filter(ch => !coHostSeats.some(cs => (ch.id && cs.userId === ch.id) || (cs.name && cs.name.trim().toLowerCase() === String(ch.name || '').trim().toLowerCase())));
+                const extraCoHosts = this.getRoomCoHosts(r).filter(ch => {
+                  if (coHostSeats.some(cs => (ch.id && cs.userId === ch.id) || (cs.name && cs.name.trim().toLowerCase() === String(ch.name || '').trim().toLowerCase()))) return false;
+                  const cu = ch.id ? users.find(u => u.id === ch.id) : null;
+                  return !!(cu && typeof isUserOnline === 'function' && isUserOnline(cu));
+                });
                 const audienceChairs = seats.filter(s => !topSeatNos.has(s.no));
 
                 return `
@@ -11807,7 +12874,7 @@ Object.assign(App, {
               const otherListeners = listenerUsers.filter(u => !((typeof isUserOnline === 'function' ? isUserOnline(u) : false) || !!u.online));
               const orderedListeners = [...onlineListeners, ...otherListeners];
               return `
-                <div class="glass-card mx-3 sm:mx-4 mb-2 px-3 py-2 space-y-1.5 text-[10px]">
+                <div class="pub-room-meta-strip glass-card mx-2.5 sm:mx-4 mb-1.5 sm:mb-2 px-3 py-1.5 sm:py-2 space-y-1.5 text-[10px]">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-rose-200 font-bold flex items-center gap-1.5">
                       <i class="fa-solid fa-headphones text-emerald-300"></i>
@@ -11815,7 +12882,7 @@ Object.assign(App, {
                     </span>
                     <button type="button" onclick="App.openRoomMembersModal('${r.id}')" class="shrink-0 text-saffron-300 hover:text-white font-bold underline">${isMr() ? 'सर्व पहा' : 'View All'}</button>
                   </div>
-                  <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-0.5">
+                  <div class="flex items-center gap-2.5 overflow-x-auto hide-scrollbar pb-0.5">
                     ${orderedListeners.length ? orderedListeners.slice(0, 20).map(u => {
                       const isOn = (typeof isUserOnline === 'function' ? isUserOnline(u) : false) || !!u.online;
                       const nm = isMr() ? (u.name || u.nameEn) : (u.nameEn || u.name);
@@ -11825,12 +12892,12 @@ Object.assign(App, {
                           data-room="${esc(r.id)}" data-uid="${esc(u.id)}" data-name="${esc(nm)}" data-speak="${canSpeak ? '1' : '0'}"
                           onclick="App.openRoomUserQuickActionModal(this.dataset.room, this.dataset.uid, 0, this.dataset.name, this.dataset.speak==='1')"
                           title="${esc(nm)}${isOn ? ' (Online)' : ''}"
-                          class="flex flex-col items-center gap-0.5 shrink-0 group">
-                          <div class="relative w-7 h-7 rounded-full overflow-hidden border border-white/40 group-hover:border-saffron-400 bg-gradient-to-br from-brand-700 to-saffron-600 flex items-center justify-center text-[9px] font-bold text-white transition">
+                          class="flex flex-col items-center gap-0.5 shrink-0 group active:scale-95 transition">
+                          <div class="relative w-8 h-8 rounded-full overflow-hidden border border-white/40 group-hover:border-saffron-400 bg-gradient-to-br from-brand-700 to-saffron-600 flex items-center justify-center text-[10px] font-bold text-white transition">
                             ${ph ? `<img src="${esc(ph)}" alt="${esc(nm)}" class="w-full h-full object-cover object-top" onerror="this.style.display='none';" />` : esc(getAvatarInitials(nm))}
                             <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full border border-[#2a091b] ${isOn ? 'bg-emerald-400' : 'bg-gray-400'}"></span>
                           </div>
-                          <span class="text-[8px] text-white/80 truncate max-w-[34px] leading-none">${esc(String(nm || '').trim().split(/\s+/)[0])}</span>
+                          <span class="text-[9px] text-white/85 truncate max-w-[38px] leading-none">${esc(String(nm || '').trim().split(/\s+/)[0])}</span>
                         </button>`;
                     }).join('') : `<span class="text-white/50 text-[10px]">${isMr() ? 'अद्याप कोणतेही श्रोते नाहीत' : 'No listeners yet'}</span>`}
                   </div>
@@ -11840,23 +12907,30 @@ Object.assign(App, {
 
               </div>
               <div class="pub-room-chat-pane flex flex-col flex-1 min-h-0">
-            <!-- Live In-Room Chat Feed (WhatsApp Style — matches Private Room) -->
-            <div id="pub-room-feed-${r.id}" class="glass-card mx-3 sm:mx-4 mb-2 p-2.5 sm:p-3 space-y-2 flex-1 min-h-[120px] max-h-48 sm:max-h-44 overflow-y-auto hide-scrollbar text-xs">
+            <!-- Live In-Room Chat Feed (WhatsApp Style — fills available height on mobile) -->
+            <div id="pub-room-feed-${r.id}" class="glass-card mx-2.5 sm:mx-4 mb-1.5 sm:mb-2 p-2.5 sm:p-3 space-y-2 flex-1 min-h-[96px] overflow-y-auto hide-scrollbar text-xs">
               ${msgs.map(m => this._buildPrivateChatBubbleHtml(m, State.currentUserId)).join('')}
             </div>
 
-            ${!canSpeak ? `
-              <div class="mx-4 mb-2 px-3 py-2 rounded-xl bg-saffron-500/20 border border-saffron-400/40 flex items-center justify-between gap-2 text-[11px]">
-                <span class="text-saffron-200"><i class="fa-solid fa-microphone-slash mr-1"></i>${isMr() ? 'Listen-Only मोड • बोलण्यासाठी Silver+ प्लॅन घ्या' : 'Listen-Only • Upgrade to Silver+ to speak'}</span>
+            ${!canSpeak ? (() => {
+              const mePub = State.role === 'user' ? DBService.getUser(State.currentUserId) : null;
+              const todayIsoPub = new Date().toISOString().slice(0, 10);
+              const pubUsed = (mePub && mePub.pubRoomMsgDate === todayIsoPub) ? (Number(mePub.pubRoomMsgCount) || 0) : 0;
+              return `
+              <div class="mx-2.5 sm:mx-4 mb-1.5 px-3 py-1.5 rounded-xl bg-saffron-500/20 border border-saffron-400/40 flex items-center justify-between gap-2 text-[11px] shrink-0">
+                <span class="text-saffron-200 truncate">
+                  <i class="fa-solid fa-microphone-slash mr-1"></i>${isMr() ? 'Listen-Only' : 'Listen-Only'} •
+                  <b id="pub-room-free-counter-${r.id}" class="${pubUsed >= 3 ? 'text-rose-300' : 'text-saffron-100'}">${isMr() ? `चॅट: ${pubUsed}/3` : `Chat: ${pubUsed}/3`}</b>
+                </span>
                 <button type="button" onclick="closeModal(); App.navigate('plans');" class="px-2.5 py-1 rounded-lg bg-saffron-500 text-brand-950 font-extrabold shrink-0">${t('upgrade')}</button>
-              </div>
-            ` : ''}
+              </div>`;
+            })() : ''}
 
-            <!-- Quick Animated Icebreaker Reactions Bar (matches Private Room) -->
-            <div class="px-4 pb-2 flex items-center justify-between gap-2">
-              <div class="flex gap-1.5 overflow-x-auto hide-scrollbar py-0.5">
+            <!-- Quick Animated Icebreaker Reactions Bar -->
+            <div class="px-2.5 sm:px-4 pb-1.5 sm:pb-2 flex items-center justify-between gap-2 shrink-0 min-w-0">
+              <div class="flex gap-1.5 overflow-x-auto hide-scrollbar py-0.5 min-w-0 flex-1">
                 <button type="button" onclick="App.toggleYoEmojiTray('${r.id}')"
-                  class="reaction-pill-btn shrink-0 px-2.5 py-1 rounded-full bg-saffron-500/25 hover:bg-saffron-500/45 border border-saffron-400/50 text-xs text-saffron-200 flex items-center gap-1"
+                  class="reaction-pill-btn shrink-0 px-2.5 py-1.5 rounded-full bg-saffron-500/25 hover:bg-saffron-500/45 border border-saffron-400/50 text-xs text-saffron-200 flex items-center gap-1"
                   title="${isMr() ? 'सर्व इमोशन व स्मायली' : 'All Emotions & Smileys'}">
                   <span class="text-sm leading-none">😊</span>
                   <span class="text-[10px] font-semibold hidden sm:inline">${isMr() ? 'इमोजी' : 'More'}</span>
@@ -11871,15 +12945,15 @@ Object.assign(App, {
                   { em: '👑', labelMr: 'शुभेच्छा', labelEn: 'Crown' }
                 ].map(g => `
                   <button type="button" onclick="App.sendYoGift('${r.id}','${g.em}','${isMr() ? g.labelMr : g.labelEn}',${canSpeak})"
-                    class="reaction-pill-btn shrink-0 px-2.5 py-1 rounded-full bg-white/12 hover:bg-saffron-500/30 border border-white/15 text-xs text-white flex items-center gap-1" title="${isMr() ? g.labelMr : g.labelEn}">
+                    class="reaction-pill-btn shrink-0 px-2.5 py-1.5 rounded-full bg-white/12 hover:bg-saffron-500/30 border border-white/15 text-xs text-white flex items-center gap-1" title="${isMr() ? g.labelMr : g.labelEn}">
                     <span class="text-sm leading-none">${g.em}</span>
                     <span class="text-[10px] font-semibold hidden sm:inline">${isMr() ? g.labelMr : g.labelEn}</span>
                   </button>
                 `).join('')}
               </div>
-              <button onclick="State.raisedHands['${r.id}']=!State.raisedHands['${r.id}']; toast(State.raisedHands['${r.id}'] ? '${isMr() ? 'हात वर केला! Host मंजुरी देतील.' : 'Hand raised! Host notified.'}' : '${isMr() ? 'हात खाली घेतला.' : 'Hand lowered.'}','info'); App.openPublicVoiceRoom('${r.id}',${canSpeak});"
-                class="shrink-0 px-3 py-1.5 rounded-full text-[10px] font-bold ${handUp ? 'bg-saffron-500 text-brand-950' : 'bg-white/15 hover:bg-white/25 text-white'}">
-                <i class="fa-solid fa-hand mr-1"></i>${handUp ? (isMr() ? 'हात वर आहे' : 'Hand Up') : (isMr() ? 'Raise Hand' : 'Raise Hand')}
+              <button type="button" onclick="State.raisedHands['${r.id}']=!State.raisedHands['${r.id}']; toast(State.raisedHands['${r.id}'] ? '${isMr() ? 'हात वर केला! Host मंजुरी देतील.' : 'Hand raised! Host notified.'}' : '${isMr() ? 'हात खाली घेतला.' : 'Hand lowered.'}','info'); App.openPublicVoiceRoom('${r.id}',${canSpeak});"
+                class="shrink-0 min-h-[34px] px-3 py-1.5 rounded-full text-[11px] font-bold active:scale-95 transition ${handUp ? 'bg-saffron-500 text-brand-950 shadow' : 'bg-white/15 hover:bg-white/25 text-white'}">
+                <i class="fa-solid fa-hand mr-1"></i><span>${handUp ? (isMr() ? 'हात वर' : 'Hand Up') : (isMr() ? 'हात वर करा' : 'Raise')}</span>
               </button>
             </div>
 
@@ -11932,26 +13006,27 @@ Object.assign(App, {
               `).join('')}
             </div>
 
-            <!-- Bottom Floating Chat + Voice Controls Bar (matches Private Room) -->
-            <div class="px-3 sm:px-4 py-2.5 sm:py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-black/35 border-t border-white/10 flex items-center gap-1.5 sm:gap-2">
-              <form onsubmit="event.preventDefault(); App.sendPublicRoomMsg('${r.id}', this.msg.value, ${canSpeak}); this.reset();" autocomplete="off" class="flex-1 flex gap-1.5">
-                <input id="pub-room-input-${r.id}" name="msg" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required placeholder="${isMr() ? 'रूममध्ये संदेश लिहा...' : 'Say something...'}" class="flex-1 px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-xs text-white placeholder-rose-200 focus:outline-none focus:ring-1 focus:ring-saffron-400" />
-                <button type="button" onclick="startVoiceInput('pub-room-input-${r.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 shrink-0" title="${t('voiceTyping')}"><i class="fa-solid fa-microphone-lines text-xs"></i></button>
-                <button type="submit" class="w-9 h-9 rounded-full bg-saffron-500 text-brand-950 font-bold shrink-0"><i class="fa-solid fa-paper-plane text-xs"></i></button>
+            <!-- Bottom Floating Chat + Voice Controls Bar (overflow-safe on mobile) -->
+            <div class="pub-room-footer-bar px-2.5 sm:px-4 py-2 sm:py-3 bg-black/40 border-t border-white/10 flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
+              <form onsubmit="event.preventDefault(); App.sendPublicRoomMsg('${r.id}', this.msg.value, ${canSpeak}); this.reset();" autocomplete="off" class="flex-1 min-w-0 flex items-center gap-1.5">
+                <input id="pub-room-input-${r.id}" name="msg" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required placeholder="${isMr() ? 'रूममध्ये संदेश लिहा...' : 'Say something...'}" class="flex-1 min-w-0 w-full px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-base sm:text-xs text-white placeholder-rose-200 focus:outline-none focus:ring-1 focus:ring-saffron-400" />
+                <button type="button" onclick="startVoiceInput('pub-room-input-${r.id}')" class="w-9 h-9 sm:w-9 sm:h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 shrink-0 flex items-center justify-center active:scale-95 transition" title="${t('voiceTyping')}" aria-label="Voice typing"><i class="fa-solid fa-microphone-lines text-xs"></i></button>
+                <button type="submit" class="w-9 h-9 sm:w-9 sm:h-9 rounded-full bg-saffron-500 text-brand-950 font-bold shrink-0 flex items-center justify-center active:scale-95 transition" aria-label="Send message"><i class="fa-solid fa-paper-plane text-xs"></i></button>
               </form>
-              <button onclick="App.togglePublicRoomMic('${r.id}', ${canSpeak})"
+              <button type="button" onclick="App.togglePublicRoomMic('${r.id}', ${canSpeak})"
                 title="${isMuted || !canSpeak ? (isMr() ? 'माइक चालू करा' : 'Unmute Mic') : (isMr() ? 'माइक बंद करा' : 'Mute Mic')}"
-                class="w-10 h-10 rounded-full shrink-0 flex items-center justify-center shadow ${isMuted || !canSpeak ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-white'}">
-                <i class="fa-solid ${isMuted || !canSpeak ? 'fa-microphone-slash' : 'fa-microphone'}"></i>
+                aria-label="Toggle microphone"
+                class="w-10 h-10 rounded-full shrink-0 flex items-center justify-center shadow active:scale-95 transition ${isMuted || !canSpeak ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-white'}">
+                <i class="fa-solid ${isMuted || !canSpeak ? 'fa-microphone-slash' : 'fa-microphone'} text-sm"></i>
               </button>
-              <button onclick="App.openReportModal('voice_room','${esc(isMr() ? r.titleMr : r.titleEn)}')"
+              <button type="button" onclick="App.openReportModal('voice_room','${esc(isMr() ? r.titleMr : r.titleEn)}')"
                 title="${isMr() ? 'तक्रार' : 'Report'}"
-                class="w-9 h-9 rounded-full bg-white/15 hover:bg-rose-700 text-white shrink-0 flex items-center justify-center">
+                class="hidden sm:flex w-9 h-9 rounded-full bg-white/15 hover:bg-rose-700 text-white shrink-0 items-center justify-center transition">
                 <i class="fa-solid fa-flag text-xs"></i>
               </button>
-              <button onclick="App.exitPublicVoiceRoom('${r.id}')"
+              <button type="button" onclick="App.exitPublicVoiceRoom('${r.id}')"
                 title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}"
-                class="w-10 h-10 rounded-full bg-rose-700 hover:bg-rose-800 text-white shrink-0 flex items-center justify-center shadow">
+                class="hidden sm:flex w-10 h-10 rounded-full bg-rose-700 hover:bg-rose-800 text-white shrink-0 items-center justify-center shadow transition">
                 <i class="fa-solid fa-right-from-bracket text-xs"></i>
               </button>
             </div>
@@ -11977,19 +13052,30 @@ Object.assign(App, {
         if (!stage || !emoji) return;
         const n = Math.max(1, Math.min(5, Number(count) || 3));
         const baseLeft = 20 + Math.random() * 56;
+        const imgSrc = this._realisticEmojiMap?.[emoji] || '';
+        const isPrivate = String(stage.id || '').startsWith('priv-room-stage-');
         for (let i = 0; i < n; i++) {
           setTimeout(() => {
             if (!stage.isConnected) return;
             const el = document.createElement('span');
             el.className = 'float-reaction';
-            el.textContent = emoji;
+            if (isPrivate && imgSrc) {
+              const img = document.createElement('img');
+              img.src = imgSrc;
+              img.alt = emoji;
+              img.className = 'float-reaction-img';
+              img.onerror = () => { el.textContent = emoji; };
+              el.appendChild(img);
+            } else {
+              el.textContent = emoji;
+              el.style.fontSize = (1.4 + Math.random() * 0.65).toFixed(2) + 'rem';
+            }
             const jitter = (i - (n - 1) / 2) * (6 + Math.random() * 5);
             el.style.left = Math.max(8, Math.min(88, baseLeft + jitter)) + '%';
             el.style.setProperty('--rx-drift', `${(Math.random() > 0.5 ? 1 : -1) * (10 + Math.round(Math.random() * 14))}px`);
-            el.style.fontSize = (1.4 + Math.random() * 0.65).toFixed(2) + 'rem';
             stage.appendChild(el);
-            setTimeout(() => el.remove(), 1700);
-          }, i * 110);
+            setTimeout(() => el.remove(), 1950);
+          }, i * 120);
         }
       },
       spawnFloatingReaction(roomId, emoji, burstCount = 3) {
@@ -12078,12 +13164,13 @@ Object.assign(App, {
           setTimeout(() => card.remove(), 2500);
         }
       },
-      async applyForPublicSeat(roomId, canSpeak, seatNo = 6) {
+      async applyForPublicSeat(roomId, _canSpeakIgnored, seatNo = 6) {
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
         const me = DBService.getUser(State.currentUserId);
         if (!r) return;
+        const canSpeak = this._canCurrentUserSpeakInRoom(r);
         if (!canSpeak && !this.canManagePublicRoom(r)) {
-          toast(isMr() ? 'सीटसाठी अर्ज करण्यासाठी Silver+ प्लॅन आवश्यक आहे.' : 'Upgrade to Silver+ to apply for a speaker seat.', 'warn');
+          this.openUpgradePromptModal('speak');
           return;
         }
         // Host / Co-host / Admin can sit directly without approval
@@ -12199,15 +13286,16 @@ Object.assign(App, {
         this.render();
         this.openHostManageRoomModal(roomId);
       },
-      async togglePublicSeat(roomId, canSpeak, seatNo = 6) {
+      async togglePublicSeat(roomId, _canSpeakIgnored, seatNo = 6) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        const canSpeak = this._canCurrentUserSpeakInRoom(r);
         if (!canSpeak) {
-          toast(isMr() ? 'सीट घेऊन बोलण्यासाठी Silver+ प्लॅन आवश्यक आहे.' : 'Upgrade to Silver+ to take a speaker seat.', 'warn');
+          this.openUpgradePromptModal('speak');
           return;
         }
         State.pubRoomSeated = State.pubRoomSeated || {};
         State.pubRoomSeatNo = State.pubRoomSeatNo || {};
         const wasSameSeat = State.pubRoomSeated[roomId] && (State.pubRoomSeatNo[roomId] || 6) === seatNo;
-        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
         const me = this._getActiveVoiceRoomActor();
         if (wasSameSeat) {
           if (r && me) {
@@ -12349,11 +13437,36 @@ Object.assign(App, {
           }
         }, 80);
       },
-      sendPublicRoomMsg(roomId, rawText, canSpeak) {
+      sendPublicRoomMsg(roomId, rawText, _canSpeakIgnored) {
         const text = (rawText || '').trim();
         if (!text) return;
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
         if (!r) return;
+        const canSpeak = this._canCurrentUserSpeakInRoom(r);
+        // Enforce 3 messages/day limit for Free users in Public Voice Rooms
+        if (!canSpeak && State.role === 'user') {
+          const meFree = DBService.getUser(State.currentUserId);
+          const todayIso = new Date().toISOString().slice(0, 10);
+          const usedToday = (meFree && meFree.pubRoomMsgDate === todayIso) ? (Number(meFree.pubRoomMsgCount) || 0) : 0;
+          if (usedToday >= 3) {
+            const counterEl = document.getElementById('pub-room-free-counter-' + roomId);
+            if (counterEl) {
+              counterEl.textContent = isMr() ? `चॅट: 3/3` : `Chat: 3/3`;
+              counterEl.className = 'text-rose-300';
+            }
+            this.openUpgradePromptModal('room_chat');
+            return;
+          }
+          if (meFree) {
+            const nextUsed = usedToday + 1;
+            DBService.updateUser(meFree.id, { pubRoomMsgDate: todayIso, pubRoomMsgCount: nextUsed });
+            const counterEl = document.getElementById('pub-room-free-counter-' + roomId);
+            if (counterEl) {
+              counterEl.textContent = isMr() ? `चॅट: ${nextUsed}/3` : `Chat: ${nextUsed}/3`;
+              counterEl.className = nextUsed >= 3 ? 'text-rose-300' : 'text-saffron-100';
+            }
+          }
+        }
         const senderInfo = this._getActiveVoiceRoomSender();
         const sender = senderInfo.name;
         if (!State.tempPublicRoomMsgs || typeof State.tempPublicRoomMsgs !== 'object') {
@@ -13030,6 +14143,99 @@ Object.assign(App, {
         State.chatWithId = targetUserId;
         this.navigate('chat');
       },
+      openFullPhotoViewer(photoUrl, displayName = '', userId = '', roomId = '', canSpeak = true) {
+        const mr = isMr();
+        const u = userId ? DBService.getUser(userId) : null;
+        const me = State.role === 'user' ? DBService.getUser(State.currentUserId) : null;
+        const resolvedName = displayName || (u ? (mr ? (u.name || u.nameEn) : (u.nameEn || u.name)) : '') || (mr ? 'सदस्य' : 'Member');
+        const resolvedPhoto = photoUrl || (u ? getUserPhoto(u) : '');
+        const shouldBlur = !!(me && u && typeof shouldBlurMatchPhoto === 'function' && shouldBlurMatchPhoto(me, u));
+
+        this.closeFullPhotoViewer();
+        const overlay = document.createElement('div');
+        overlay.id = 'mm-full-photo-viewer';
+        overlay.className = 'fixed inset-0 z-[120] bg-black/95 backdrop-blur-sm flex flex-col justify-between text-white no-screenshot animate-slide-up';
+        overlay.style.paddingTop = 'max(0.75rem, env(safe-area-inset-top))';
+        overlay.style.paddingBottom = 'max(0.75rem, env(safe-area-inset-bottom))';
+        overlay.onclick = (ev) => { if (ev.target === overlay || ev.target.dataset.closeBackdrop === '1') this.closeFullPhotoViewer(); };
+
+        const wmText = `Marathi Milan • ${(me && (me.refCode || me.id)) || 'PRIVATE'}`;
+        overlay.innerHTML = `
+          <div class="px-4 py-2 flex items-center justify-between gap-3 shrink-0" data-close-backdrop="1">
+            <div class="min-w-0">
+              <div class="font-extrabold text-sm sm:text-base truncate">${esc(resolvedName)}</div>
+              <div class="text-[11px] text-white/60">${mr ? 'प्रोफाइल फोटो (फुल साईज)' : 'Profile Photo (Full Size)'}</div>
+            </div>
+            <button type="button" onclick="App.closeFullPhotoViewer()"
+              class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center shrink-0 transition"
+              aria-label="${mr ? 'बंद करा' : 'Close'}">
+              <i class="fa-solid fa-xmark text-base"></i>
+            </button>
+          </div>
+          <div class="flex-1 min-h-0 flex items-center justify-center px-3 py-2 relative" data-close-backdrop="1">
+            ${resolvedPhoto ? `
+              <div class="relative inline-flex items-center justify-center max-w-full max-h-full overflow-hidden rounded-2xl shadow-2xl border border-white/15 bg-black/40">
+                <img src="${esc(resolvedPhoto)}" alt="${esc(resolvedName)}" draggable="false"
+                  class="max-w-[94vw] max-h-[76dvh] w-auto h-auto object-contain select-none ${shouldBlur ? 'blur-xl scale-105 pointer-events-none' : ''}" />
+                ${shouldBlur
+                  ? `<div class="absolute inset-0 flex flex-col items-center justify-center bg-black/45 p-4 text-center gap-2">
+                       <span class="w-12 h-12 rounded-full bg-brand-950/90 text-saffron-400 border border-saffron-400/50 flex items-center justify-center text-lg shadow"><i class="fa-solid fa-lock"></i></span>
+                       <p class="text-xs font-bold text-saffron-200 max-w-[220px]">${mr ? 'फुल फोटो पाहण्यासाठी प्लॅन अपग्रेड करा' : 'Upgrade plan to view full photo'}</p>
+                       <button type="button" onclick="App.closeFullPhotoViewer(); closeModal(); App.navigate('plans');" class="px-4 py-2 rounded-xl bg-saffron-500 text-brand-950 text-xs font-extrabold">${mr ? 'अपग्रेड करा' : 'Upgrade'}</button>
+                     </div>`
+                  : `<div class="mm-watermark"><span>${esc(wmText)}</span></div>`}
+              </div>
+            ` : `
+              <div class="w-56 h-56 sm:w-64 sm:h-64 rounded-full bg-gradient-to-br from-brand-700 to-saffron-600 text-white font-extrabold text-6xl flex items-center justify-center shadow-2xl border-2 border-white/20">
+                ${esc(getAvatarInitials(resolvedName))}
+              </div>
+            `}
+          </div>
+          <div class="px-4 py-2 flex items-center justify-center gap-2 shrink-0" data-close-backdrop="1">
+            ${u ? `
+              <button type="button" onclick="App.closeFullPhotoViewer(); App.openProfileFromRoom('${esc(u.id)}', '${esc(roomId)}', ${canSpeak ? 'true' : 'false'});"
+                class="min-h-[42px] px-5 py-2.5 rounded-full bg-saffron-500 hover:bg-saffron-400 active:scale-95 text-brand-950 font-extrabold text-xs shadow-lg inline-flex items-center gap-2 transition">
+                <i class="fa-solid fa-user"></i>${mr ? 'पूर्ण प्रोफाइल पहा' : 'View Full Profile'}
+              </button>
+            ` : ''}
+            <button type="button" onclick="App.closeFullPhotoViewer()"
+              class="min-h-[42px] px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white font-bold text-xs inline-flex items-center gap-1.5 transition">
+              ${mr ? 'बंद करा' : 'Close'}
+            </button>
+          </div>
+        `;
+        document.body.appendChild(overlay);
+        if (!this._fullPhotoEscHandler) {
+          this._fullPhotoEscHandler = (ev) => { if (ev.key === 'Escape') this.closeFullPhotoViewer(); };
+        }
+        document.addEventListener('keydown', this._fullPhotoEscHandler);
+      },
+      closeFullPhotoViewer() {
+        const el = document.getElementById('mm-full-photo-viewer');
+        if (el) el.remove();
+        if (this._fullPhotoEscHandler) {
+          document.removeEventListener('keydown', this._fullPhotoEscHandler);
+        }
+      },
+      openProfileFromRoom(userId, roomId = '', canSpeak = true) {
+        const mr = isMr();
+        if (!userId) {
+          toast(mr ? 'या सदस्याचे प्रोफाइल उपलब्ध नाही.' : 'Profile is unavailable for this member.', 'warn');
+          return;
+        }
+        const u = DBService.getUser(userId);
+        if (!u) {
+          toast(mr ? 'या सदस्याचे प्रोफाइल उपलब्ध नाही.' : 'Profile is unavailable for this member.', 'warn');
+          return;
+        }
+        if (roomId && typeof this.minimizePublicVoiceRoom === 'function') {
+          this.minimizePublicVoiceRoom(roomId, canSpeak);
+        } else {
+          closeModal();
+        }
+        State.selectedProfileId = u.id;
+        this.navigate('profile');
+      },
       openRoomUserQuickActionModal(roomId, userId, seatNo, fallbackName = '', canSpeak = true) {
         const mr = isMr();
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
@@ -13049,16 +14255,27 @@ Object.assign(App, {
           <div class="p-5 space-y-4">
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-3 min-w-0">
-                <div class="relative w-14 h-14 rounded-full overflow-hidden bg-gradient-to-br from-brand-800 to-saffron-600 flex items-center justify-center text-white font-extrabold text-lg shrink-0 border-2 border-saffron-400/60">
-                  ${photo ? `<img src="${esc(photo)}" alt="${esc(displayName)}" class="w-full h-full object-cover object-top" onerror="this.style.display='none';" />` : esc(getAvatarInitials(displayName))}
-                  <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-white ${online ? 'bg-emerald-500' : 'bg-gray-300'}"></span>
-                </div>
+                ${(photo || u) ? `
+                  <button type="button" data-photo="${esc(photo)}" data-name="${esc(displayName)}" data-uid="${esc(u ? u.id : '')}" data-room="${esc(roomId)}" data-speak="${canSpeak ? '1' : '0'}"
+                    onclick="App.openFullPhotoViewer(this.dataset.photo, this.dataset.name, this.dataset.uid, this.dataset.room, this.dataset.speak==='1')"
+                    class="relative w-14 h-14 rounded-full overflow-hidden bg-gradient-to-br from-brand-800 to-saffron-600 flex items-center justify-center text-white font-extrabold text-lg shrink-0 border-2 border-saffron-400/70 hover:ring-2 hover:ring-saffron-400 active:scale-95 transition cursor-zoom-in"
+                    title="${mr ? 'फुल साईज फोटो पहा' : 'View full size photo'}" aria-label="${mr ? 'फुल साईज फोटो पहा' : 'View full size photo'}">
+                    ${photo ? `<img src="${esc(photo)}" alt="${esc(displayName)}" class="w-full h-full object-cover object-top" onerror="this.style.display='none';" />` : esc(getAvatarInitials(displayName))}
+                    <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-white ${online ? 'bg-emerald-500' : 'bg-gray-300'}"></span>
+                  </button>
+                ` : `
+                  <div class="relative w-14 h-14 rounded-full overflow-hidden bg-gradient-to-br from-brand-800 to-saffron-600 flex items-center justify-center text-white font-extrabold text-lg shrink-0 border-2 border-saffron-400/60">
+                    ${photo ? `<img src="${esc(photo)}" alt="${esc(displayName)}" class="w-full h-full object-cover object-top" onerror="this.style.display='none';" />` : esc(getAvatarInitials(displayName))}
+                    <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-white ${online ? 'bg-emerald-500' : 'bg-gray-300'}"></span>
+                  </div>
+                `}
                 <div class="min-w-0">
                   <div class="font-extrabold text-brand-900 text-base truncate flex items-center gap-1.5 flex-wrap">
-                    <span>${esc(displayName)}</span>
+                    ${u ? `<button type="button" onclick="App.openProfileFromRoom('${esc(u.id)}', '${esc(roomId)}', ${canSpeak})" class="hover:underline text-left truncate">${esc(displayName)}</button>` : `<span>${esc(displayName)}</span>`}
                     ${isCo ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-bold">CO-HOST</span>` : ''}
                   </div>
                   <div class="text-xs text-gray-500 truncate">${[age, city, seatNo ? (mr ? `सीट ${seatNo}` : `Seat ${seatNo}`) : ''].filter(Boolean).join(' • ')}</div>
+                  ${photo ? `<div class="text-[10px] font-semibold text-brand-700 mt-0.5 inline-flex items-center gap-1"><i class="fa-solid fa-magnifying-glass-plus text-[9px]"></i>${mr ? 'DP वर टच करून फुल फोटो पहा' : 'Tap DP for full size photo'}</div>` : ''}
                 </div>
               </div>
               <button type="button" onclick="App.openPublicVoiceRoom('${esc(roomId)}', ${canSpeak})" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 shrink-0" title="${mr ? 'रूमवर परत जा' : 'Back to room'}"><i class="fa-solid fa-xmark"></i></button>
@@ -13101,18 +14318,24 @@ Object.assign(App, {
         const users = DBService.getUsers();
         const activeSeats = (r.activeSeats && typeof r.activeSeats === 'object') ? r.activeSeats : {};
         const seatedIds = new Set();
+        const meActor = this._getActiveVoiceRoomActor();
         const seatedMembers = Object.keys(activeSeats).sort((a, b) => Number(a) - Number(b)).map(seatKey => {
           const occ = activeSeats[seatKey];
           if (!occ || !occ.userId) return null;
-          seatedIds.add(occ.userId);
           const u = users.find(x => x.id === occ.userId);
+          const isMeOcc = !!(meActor && occ.userId === meActor.id);
+          const occOnline = isMeOcc || (u ? (typeof isUserOnline === 'function' ? isUserOnline(u) : !!u.online) : false);
+          // Do not show offline Host/members as present/online in the room
+          if (!occOnline) return null;
+          seatedIds.add(occ.userId);
+          const isHostSeat = String(seatKey) === '1' || String(occ.role || '').toUpperCase() === 'HOST';
           return {
             id: occ.userId,
             name: occ.name || (u ? (isMr() ? u.name : u.nameEn) : 'Member'),
             city: u ? (isMr() ? u.city : u.cityEn) : '',
             age: u ? u.age : '',
-            role: occ.role || `SEAT ${seatKey}`,
-            roleCls: 'bg-brand-800 text-white',
+            role: isHostSeat ? 'HOST' : (occ.role || `SEAT ${seatKey}`),
+            roleCls: isHostSeat ? 'bg-saffron-500 text-brand-950' : 'bg-brand-800 text-white',
             photo: occ.photo || (u ? getUserPhoto(u) : '')
           };
         }).filter(Boolean);
@@ -13143,24 +14366,30 @@ Object.assign(App, {
         const listedIds = new Set([...seatedIds, ...otherUsers.map(u => u.id)]);
         const extraCoHostRows = currentCoHosts
           .filter(c => !(c.id && listedIds.has(c.id)))
-          .map(c => ({
-            id: c.id || null,
-            name: c.name,
-            city: 'Maharashtra',
-            age: '',
-            online: true,
-            isCoHost: true,
-            role: 'CO-HOST',
-            roleCls: 'bg-emerald-500 text-white',
-            photo: c.id ? getUserPhoto(users.find(u => u.id === c.id)) : ''
-          }));
+          .map(c => {
+            const cu = c.id ? users.find(u => u.id === c.id) : null;
+            const cOn = !!(cu && typeof isUserOnline === 'function' && isUserOnline(cu));
+            if (!cOn) return null;
+            return {
+              id: c.id || null,
+              name: c.name,
+              city: 'Maharashtra',
+              age: '',
+              online: true,
+              isCoHost: true,
+              role: 'CO-HOST',
+              roleCls: 'bg-emerald-500 text-white',
+              photo: cu ? getUserPhoto(cu) : ''
+            };
+          }).filter(Boolean);
+        // Host is NOT shown online by default — only appears when actually seated in the room & online
         const members = [
-          { id: null, name: (isMr() ? r.hostMr : r.hostEn), city: 'Maharashtra', age: '', online: true, isCoHost: false, role: 'HOST', roleCls: 'bg-saffron-500 text-brand-950', photo: getUserPhoto(users[3]) },
-          ...extraCoHostRows,
           ...seatedMembers.map(m => {
-            const isCo = this.isUserRoomCoHost(r, m.id, m.name);
-            return { ...m, online: true, isCoHost: isCo, role: isCo ? 'CO-HOST' : m.role, roleCls: isCo ? 'bg-emerald-500 text-white' : m.roleCls };
+            const isHostRole = String(m.role || '').toUpperCase() === 'HOST';
+            const isCo = !isHostRole && this.isUserRoomCoHost(r, m.id, m.name);
+            return { ...m, online: true, isCoHost: isCo, role: isHostRole ? 'HOST' : (isCo ? 'CO-HOST' : m.role), roleCls: isHostRole ? 'bg-saffron-500 text-brand-950' : (isCo ? 'bg-emerald-500 text-white' : m.roleCls) };
           }),
+          ...extraCoHostRows,
           ...onlineUsers.map(u => mapUserItem(u, true)),
           ...offlineUsers.map(u => mapUserItem(u, false))
         ];
@@ -13189,15 +14418,18 @@ Object.assign(App, {
             <div id="room-members-scroll-list" class="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y divide-y divide-gray-100 pr-2" style="-webkit-overflow-scrolling:touch; max-height: min(55dvh, 400px);">
               ${shown.map(m => `
                 <div data-member-row="1" data-search="${esc((m.name + ' ' + m.city + ' ' + m.role).toLowerCase())}" class="py-2.5 flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="relative shrink-0">
+                  <div class="flex items-center gap-2.5 min-w-0 ${m.id ? 'cursor-pointer group' : ''}" ${m.id ? `onclick="App.openProfileFromRoom('${esc(m.id)}', '${esc(r.id)}', true)" title="${isMr() ? 'प्रोफाइल पहा' : 'View profile'}"` : ''}>
+                    <button type="button" data-photo="${esc(m.photo || '')}" data-name="${esc(m.name)}" data-uid="${esc(m.id || '')}" data-room="${esc(r.id)}"
+                      onclick="event.stopPropagation(); App.openFullPhotoViewer(this.dataset.photo, this.dataset.name, this.dataset.uid, this.dataset.room, true)"
+                      class="relative shrink-0 rounded-full cursor-zoom-in active:scale-95 transition"
+                      title="${isMr() ? 'फुल साईज फोटो पहा' : 'View full size photo'}" aria-label="${isMr() ? 'फुल साईज फोटो पहा' : 'View full size photo'}">
                       ${m.photo
-                        ? `<img src="${esc(m.photo)}" alt="" class="w-10 h-10 rounded-full object-cover object-top border border-saffron-400/50" />`
-                        : `<div class="w-10 h-10 rounded-full bg-brand-100 text-brand-800 font-bold text-xs flex items-center justify-center">${esc(getAvatarInitials(m.name))}</div>`}
+                        ? `<img src="${esc(m.photo)}" alt="${esc(m.name)}" class="w-10 h-10 rounded-full object-cover object-top border border-saffron-400/50 hover:ring-2 hover:ring-saffron-400 transition" />`
+                        : `<div class="w-10 h-10 rounded-full bg-brand-100 text-brand-800 font-bold text-xs flex items-center justify-center hover:ring-2 hover:ring-saffron-400 transition">${esc(getAvatarInitials(m.name))}</div>`}
                       <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white ${m.online ? 'bg-emerald-500' : 'bg-gray-300'}"></span>
-                    </div>
+                    </button>
                     <div class="min-w-0">
-                      <div class="font-bold text-xs text-brand-900 truncate flex items-center gap-1.5">
+                      <div class="font-bold text-xs text-brand-900 truncate flex items-center gap-1.5 ${m.id ? 'group-hover:underline' : ''}">
                         <span class="truncate">${esc(m.name)}</span>
                         <span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold shrink-0 ${m.roleCls}">${m.role}</span>
                       </div>
@@ -15056,7 +16288,8 @@ Object.assign(App, {
             <div class="bg-white rounded-2xl border border-rose-100 p-5 shadow-sm space-y-4 no-screenshot no-screenshot-target">
               <div class="flex items-start justify-between gap-3 flex-wrap">
                 <div class="flex items-center gap-4 min-w-0">
-                  <div class="relative w-24 h-24 rounded-2xl overflow-hidden border-2 border-saffron-400 shadow shrink-0 no-screenshot">
+                  <div class="relative w-24 h-24 rounded-2xl overflow-hidden border-2 border-saffron-400 shadow shrink-0 no-screenshot${blurProfilePhoto ? '' : ' cursor-zoom-in active:scale-95 transition'}"
+                    ${blurProfilePhoto ? '' : `data-photo="${esc(getUserPhoto(u))}" data-name="${esc(isMr() ? u.name : u.nameEn)}" data-uid="${esc(u.id)}" onclick="if(typeof App.openFullPhotoViewer==='function') App.openFullPhotoViewer(this.dataset.photo, this.dataset.name, '', '', false);" title="${isMr() ? 'फुल साईज फोटो पहा' : 'Tap to view full size photo'}"`}>
                     <img src="${esc(getUserPhoto(u))}" alt="${esc(isMr() ? u.name : u.nameEn)}" class="w-full h-full object-cover object-top${blurProfilePhoto ? ' blur-md scale-110 select-none pointer-events-none' : ''}"
                       draggable="false" onerror="this.style.display='none';" />
                     ${blurProfilePhoto
@@ -15360,7 +16593,9 @@ Object.assign(App, {
                 ${(() => {
                   const meChat = DBService.getUser(State.currentUserId);
                   const todayIso = new Date().toISOString().slice(0, 10);
-                  const usedToday = (meChat?.freeMsgDate === todayIso) ? (Number(meChat.freeMsgCount) || 0) : 0;
+                  const chatLimits = this._getPlanMsgLimits(meChat?.planId || 'free');
+                  const usedToday = (meChat?.privateMsgDate === todayIso) ? (Number(meChat.privateMsgCount) || 0) : 0;
+                  const maxToday = chatLimits.dailyLimit;
                   const isFree = (meChat?.planId || 'free') === 'free';
                   const icebreakers = [
                     isMr() ? 'नमस्कार! तुमची प्रोफाइल आवडली.' : 'Namaskar! Liked your profile.',
@@ -15371,7 +16606,7 @@ Object.assign(App, {
                     <div class="px-3 py-2 bg-cream border-t border-saffron-500/20 space-y-1.5">
                       <div class="flex flex-wrap items-center justify-between gap-1 text-[10px]">
                         <span class="font-bold text-brand-900">💡 ${isMr() ? 'रेडीमेड मराठी संदेश:' : 'Quick Icebreakers:'}</span>
-                        ${isFree ? `<span class="font-bold ${usedToday >= 2 ? 'text-rose-700' : 'text-amber-800'}">${isMr() ? `मोफत संदेश: ${usedToday}/2 आज` : `Free messages: ${usedToday}/2 today`}</span>` : ''}
+                        ${isFree && maxToday > 0 ? `<span class="font-bold ${usedToday >= maxToday ? 'text-rose-700' : 'text-amber-800'}">${isMr() ? `मोफत संदेश: ${usedToday}/${maxToday} आज` : `Free messages: ${usedToday}/${maxToday} today`}</span>` : ''}
                       </div>
                       <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5 items-center">
                         ${['🙏', '😊', '❤️', '👍', '🌸'].map(em => `
@@ -15426,10 +16661,14 @@ Object.assign(App, {
         if (!isMutualTarget) {
           const alreadySent = this._getNonMutualSentCount(State.currentUserId, toId);
           if (alreadySent >= msgLimits.nonMutualLimit) {
-            toast(isMr()
-              ? `${msgLimits.labelMr} प्लॅनवर म्युच्युअल नसलेल्या प्रोफाइलला जास्तीत जास्त ${msgLimits.nonMutualLimit} संदेश पाठवता येतात! अधिक संदेशांसाठी प्लॅन अपग्रेड करा.`
-              : `${msgLimits.labelEn} plan allows up to ${msgLimits.nonMutualLimit} starter message(s) to non-mutual profiles! Upgrade for more.`, 'warn');
-            this.navigate('plans');
+            if (typeof this.openUpgradePromptModal === 'function') {
+              this.openUpgradePromptModal('inbox');
+            } else {
+              toast(isMr()
+                ? `${msgLimits.labelMr} प्लॅनवर म्युच्युअल नसलेल्या प्रोफाइलला जास्तीत जास्त ${msgLimits.nonMutualLimit} संदेश पाठवता येतात! अधिक संदेशांसाठी प्लॅन अपग्रेड करा.`
+                : `${msgLimits.labelEn} plan allows up to ${msgLimits.nonMutualLimit} starter message(s) to non-mutual profiles! Upgrade for more.`, 'warn');
+              this.navigate('plans');
+            }
             return;
           }
         }
@@ -15442,10 +16681,14 @@ Object.assign(App, {
               DBService.updateUser(meSender.id, { msgCredits: credits - 1 });
               toast(isMr() ? `१ बोनस संदेश क्रेडिट वापरले (शिल्लक: ${credits - 1})` : `Used 1 bonus message credit (${credits - 1} left)`, 'info');
             } else {
-              toast(isMr()
-                ? `आजची ${msgLimits.dailyLimit} खाजगी संदेशांची मर्यादा संपली! अधिक संदेशांसाठी प्लॅन अपग्रेड करा.`
-                : `Daily limit of ${msgLimits.dailyLimit} private messages reached! Upgrade your plan.`, 'warn');
-              this.navigate('plans');
+              if (typeof this.openUpgradePromptModal === 'function') {
+                this.openUpgradePromptModal('inbox');
+              } else {
+                toast(isMr()
+                  ? `आजची ${msgLimits.dailyLimit} खाजगी संदेशांची मर्यादा संपली! अधिक संदेशांसाठी प्लॅन अपग्रेड करा.`
+                  : `Daily limit of ${msgLimits.dailyLimit} private messages reached! Upgrade your plan.`, 'warn');
+                this.navigate('plans');
+              }
               return;
             }
           } else {
@@ -15912,9 +17155,9 @@ Object.assign(App, {
                   </div>
                   <span class="text-[10px] text-rose-100">${isMr() ? 'अ‍ॅडमिनने दिलेल्या ID / पासवर्डने थेट जॉईन करा' : 'Enter the ID & password shared by Admin'}</span>
                 </div>
-                <form onsubmit="App.joinPrivateRoomByPassword(event)" autocomplete="off" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                  <input name="roomCode" type="text" value="" required readonly onfocus="this.removeAttribute('readonly');" onpointerdown="this.removeAttribute('readonly');" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" placeholder="${isMr() ? 'रूम कोड / ID (उदा. R1234)' : 'Room Code / ID (e.g. R1234)'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono uppercase" />
-                  <input name="roomPassword" type="password" value="" required readonly onfocus="this.removeAttribute('readonly');" onpointerdown="this.removeAttribute('readonly');" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" placeholder="${isMr() ? 'रूम पासवर्ड टाका' : 'Enter room password'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono" />
+                <form onsubmit="App.joinPrivateRoomByPassword(event)" autocomplete="off" data-form-type="other" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                  <input name="meeting_code" type="text" value="" required readonly onfocus="this.removeAttribute('readonly');" onpointerdown="this.removeAttribute('readonly');" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="${isMr() ? 'रूम कोड / ID (उदा. R1234)' : 'Room Code / ID (e.g. R1234)'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono uppercase" />
+                  <input name="meeting_pin" type="text" value="" required readonly onfocus="this.removeAttribute('readonly');" onpointerdown="this.removeAttribute('readonly');" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" style="-webkit-text-security: disc;" placeholder="${isMr() ? 'रूम पासवर्ड टाका' : 'Enter room password'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono" />
                   <button type="submit" class="px-4 py-2.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold shadow">
                     <i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'रूममध्ये प्रवेश करा' : 'Enter Room'}
                   </button>
@@ -22219,12 +23462,69 @@ Object.assign(App, {
         toast(isMr() ? `पेमेंट ${p.id} नाकारले.` : `Payment ${p.id} rejected.`, 'warn');
         this.render();
       },
+      approveUserWalletRecharge(rechargeId) {
+        const mr = isMr();
+        const ok = DBService.approveWalletRecharge(rechargeId);
+        if (ok) {
+          toast(mr ? '✔ वॉलेट रिचार्ज मंजूर केले आणि बॅलन्स जमा झाला!' : '✔ Wallet recharge approved and credited!', 'success');
+        } else {
+          toast(mr ? 'रिचार्ज विनंती सापडली नाही किंवा आधीच प्रक्रिया झाली आहे.' : 'Recharge request not found or already processed.', 'warn');
+        }
+        this.render();
+      },
+      rejectUserWalletRecharge(rechargeId) {
+        const mr = isMr();
+        const reason = prompt(mr ? 'नाकारण्याचे कारण लिहा:' : 'Enter rejection reason:', mr ? 'UTR जुळला नाही' : 'UTR not matched');
+        if (reason === null) return;
+        const ok = DBService.rejectWalletRecharge(rechargeId, reason.trim() || 'UTR not matched');
+        if (ok) {
+          toast(mr ? 'वॉलेट रिचार्ज विनंती नाकारली.' : 'Wallet recharge request rejected.', 'info');
+        }
+        this.render();
+      },
       _adminPaymentsRefunds() {
         const payments = DBService.getPayments();
         const pending = payments.filter(p => p.status === 'pending');
         const processed = payments.filter(p => p.status !== 'pending');
+        const walletRecharges = (typeof DBService.getWalletRecharges === 'function') ? DBService.getWalletRecharges() : [];
+        const pendingRecharges = walletRecharges.filter(r => r.status === 'pending');
         return `
           <div class="space-y-4">
+            <!-- Pending User Wallet Recharge Queue -->
+            <div class="bg-white rounded-2xl border border-emerald-300 shadow-sm overflow-hidden">
+              <div class="px-4 py-3 bg-emerald-50 border-b border-emerald-200 flex items-center justify-between gap-2">
+                <div class="font-extrabold text-sm text-emerald-950">
+                  <i class="fa-solid fa-wallet text-emerald-600 mr-1.5"></i>${isMr() ? 'युझर वॉलेट रिचार्ज मंजुरी यादी (UPI / UTR)' : 'Pending User Wallet Recharges (UPI / UTR)'}
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-950 text-xs font-extrabold">${pendingRecharges.length}</span>
+              </div>
+              <div class="divide-y divide-gray-100">
+                ${pendingRecharges.length === 0 ? `<div class="p-4 text-xs text-gray-500">${isMr() ? 'सध्या कोणतीही प्रलंबित वॉलेट रिचार्ज विनंती नाही.' : 'No pending wallet recharge requests.'}</div>` : pendingRecharges.map(rc => `
+                  <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-emerald-50/30">
+                    <div>
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-mono font-bold text-xs text-brand-900">${esc(rc.id)}</span>
+                        <span class="font-bold text-sm">${esc(rc.userName || rc.userId)}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200 text-amber-950">PENDING</span>
+                      </div>
+                      <div class="text-xs text-gray-600 mt-0.5">
+                        UTR: <b class="font-mono text-brand-900 select-all">${esc(rc.utr)}</b> • ${esc(rc.gateway || 'UPI')} • ${formatDate(rc.createdAt)}
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-extrabold text-emerald-800 text-sm">${formatINR(rc.amount)}</span>
+                      <button type="button" onclick="App.approveUserWalletRecharge('${esc(rc.id)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                        <i class="fa-solid fa-check mr-1"></i>${isMr() ? 'मंजूर & जमा करा' : 'Approve & Credit'}
+                      </button>
+                      <button type="button" onclick="App.rejectUserWalletRecharge('${esc(rc.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">
+                        <i class="fa-solid fa-xmark mr-1"></i>${isMr() ? 'नाकारा' : 'Reject'}
+                      </button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
             <!-- Pending UPI / UTR Approval Queue -->
             <div class="bg-white rounded-2xl border border-amber-300 shadow-sm overflow-hidden">
               <div class="px-4 py-3 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-2">
