@@ -11121,9 +11121,10 @@ Object.assign(App, {
               State.tempPublicRoomMsgs[roomId] = list.slice(-30);
               const feed = document.getElementById('pub-room-feed-' + roomId);
               if (feed) {
-                const row = document.createElement('div');
-                row.innerHTML = `<span class="font-bold text-saffron-400">${esc(m.sender || '')}:</span> <span class="text-white/95">${this._formatRoomMsgHtml(m.text || '')}</span>`;
-                feed.appendChild(row);
+                const wrap = document.createElement('div');
+                wrap.innerHTML = this._buildPrivateChatBubbleHtml(m, State.currentUserId);
+                const node = wrap.firstElementChild || wrap;
+                feed.appendChild(node);
                 while (feed.children.length > 30) feed.removeChild(feed.firstChild);
                 feed.scrollTop = feed.scrollHeight;
               }
@@ -11241,9 +11242,9 @@ Object.assign(App, {
         const msgs = [pubWelcomeMsg, ...tempPubMsgs];
 
         openModal(`
-          <div class="voice-room-fullscreen relative overflow-hidden text-white rounded-none sm:rounded-2xl flex flex-col h-[100dvh] sm:h-auto sm:max-h-[92vh] w-full"
-               style="background: radial-gradient(circle at 80% 0%, #8f1d3d 0%, #3b0a22 45%, #16091b 100%);">
-            <!-- Top Yo-Style Header -->
+          <div class="voice-room-fullscreen relative overflow-hidden text-white rounded-none sm:rounded-2xl flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90vh] w-full"
+               style="background: radial-gradient(circle at 20% 0%, #8f1d3d 0%, #3b0a22 48%, #18091c 100%);">
+            <!-- Top Private-Room-Style Header -->
             <div class="px-4 py-3 flex items-center justify-between gap-2 bg-black/25 border-b border-white/10">
               <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-saffron-400 to-brand-600 flex items-center justify-center shadow shrink-0">
@@ -11252,29 +11253,25 @@ Object.assign(App, {
                 <div class="min-w-0">
                   <div class="font-extrabold text-sm truncate">${esc(isMr() ? r.titleMr : r.titleEn)}</div>
                   <div class="text-[10px] text-saffron-400 flex items-center gap-2 flex-wrap">
-                    <span class="inline-flex items-center gap-1 text-emerald-400 font-bold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>LIVE</span>
-                    <span>${esc(r.category || 'Marathi Mingle')}</span>
-                    <button type="button" onclick="App.openRoomMembersModal('${r.id}')" class="hover:text-white underline decoration-dotted" title="${isMr() ? 'सदस्य यादी पहा' : 'View members'}"><i class="fa-solid fa-users mr-0.5"></i><b data-live-room="${r.id}">${r.listeners}</b></button>
+                    <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold"><i class="fa-solid fa-crown mr-0.5 text-saffron-300"></i>${esc(String((isMr() ? r.hostMr : r.hostEn) || '').trim().split(/\s+/)[0] || (isMr() ? 'होस्ट' : 'Host'))}</span>
+                    <button type="button" onclick="App.openRoomMembersModal('${r.id}')" class="inline-flex items-center gap-1 text-emerald-400 font-bold hover:text-white transition" title="${isMr() ? 'सदस्य यादी पहा' : 'View members'}">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span><b data-live-room="${r.id}">${r.listeners}</b> ${isMr() ? 'लाइव्ह' : 'LIVE'}
+                    </button>
+                    <span class="text-saffron-200/90 font-semibold">${seats.filter(s => !s.open).length}/${seats.length} ON MIC</span>
                   </div>
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-8 h-8 rounded-full flex items-center justify-center ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद करा' : 'Mute Room')}"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
                 ${this.canManagePublicRoom(r) ? `
-                  <button type="button" onclick="App.openHostManageRoomModal('${r.id}')" class="w-8 h-8 rounded-full bg-saffron-500/90 hover:bg-saffron-400 text-brand-950 flex items-center justify-center shadow" title="${isMr() ? 'होस्ट कंट्रोल्स' : 'Host Controls'}">
+                  <button type="button" onclick="App.openHostManageRoomModal('${r.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 flex items-center justify-center" title="${isMr() ? 'होस्ट कंट्रोल्स' : 'Host Controls'}">
                     <i class="fa-solid fa-sliders text-xs"></i>
                   </button>
                 ` : ''}
-                <button type="button" onclick="navigator.clipboard?.writeText(App.getRoomInviteLink ? App.getRoomInviteLink('${r.id}') : location.href); toast('${isMr() ? 'रूम लिंक कॉपी केली!' : 'Room link copied!'}','success');"
-                  class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center" title="${isMr() ? 'लिंक कॉपी' : 'Copy Room Link'}">
-                  <i class="fa-solid fa-link text-xs"></i>
-                </button>
-                <a href="${App.getRoomWhatsAppUrl ? esc(App.getRoomWhatsAppUrl(r)) : '#'}" target="_blank" rel="noopener noreferrer"
-                  class="w-8 h-8 rounded-full bg-[#25D366]/90 hover:bg-[#25D366] text-white flex items-center justify-center shadow" title="${isMr() ? 'WhatsApp आमंत्रण' : 'Invite on WhatsApp'}">
-                  <i class="fa-brands fa-whatsapp text-sm"></i>
-                </a>
                 <button type="button" onclick="App.minimizePublicVoiceRoom('${r.id}', ${canSpeak})" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center" title="${isMr() ? 'लहान करा' : 'Minimize Room'}"><i class="fa-solid fa-minus text-xs"></i></button>
-                <button onclick="App.exitPublicVoiceRoom('${r.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-rose-700" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}"><i class="fa-solid fa-xmark text-xs"></i></button>
+                <button type="button" onclick="App.exitPublicVoiceRoom('${r.id}')" class="px-2.5 h-8 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold flex items-center gap-1 shadow shrink-0" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}">
+                  <i class="fa-solid fa-right-from-bracket text-[10px]"></i><span>${isMr() ? 'बाहेर' : 'Exit'}</span>
+                </button>
               </div>
             </div>
 
@@ -11353,12 +11350,15 @@ Object.assign(App, {
                     return `
                       <button type="button" onclick="${emptyClick}" class="flex flex-col items-center gap-1.5 group relative"
                         title="${seatLocked ? (isMr() ? 'सीट लॉक आहे' : 'Seat Locked') : (myReq ? (isMr() ? 'अर्ज रद्द करा' : 'Cancel Seat Request') : (canManage ? (isMr() ? 'सीट मॅनेज / लॉक / बसा' : 'Manage / Sit') : (isMr() ? 'सीटसाठी अर्ज करा' : 'Apply for Seat')))}">
-                        <div class="relative w-14 h-14 rounded-full border-2 ${seatLocked ? 'border-amber-400/80 bg-amber-500/20 text-amber-300' : (myReq ? 'border-saffron-400 bg-saffron-500/20 text-saffron-300' : 'border-dashed border-white/30 bg-white/5 group-hover:border-saffron-400 text-white/60 group-hover:text-saffron-400')} flex items-center justify-center transition">
-                          <i class="fa-solid ${seatLocked ? 'fa-lock' : (myReq ? 'fa-clock' : 'fa-chair')} text-lg"></i>
+                        <div class="relative w-16 h-16 rounded-full p-1 border-2 ${seatLocked ? 'border-amber-400/80 bg-amber-500/20 text-amber-300' : (myReq ? 'border-saffron-400 bg-saffron-500/20 text-saffron-300' : 'border-dashed border-saffron-300/60 bg-white/5 group-hover:border-saffron-400 group-hover:bg-saffron-500/15 text-saffron-300')} flex flex-col items-center justify-center transition">
+                          <div class="w-full h-full rounded-full bg-black/25 flex flex-col items-center justify-center">
+                            <i class="fa-solid ${seatLocked ? 'fa-lock' : (myReq ? 'fa-clock' : 'fa-chair')} text-base"></i>
+                            <span class="text-[8px] font-extrabold mt-0.5 leading-none">${seatLocked ? (isMr() ? 'लॉक' : 'LOCK') : (myReq ? (isMr() ? 'अर्ज' : 'WAIT') : (isMr() ? 'बसा' : 'SIT'))}</span>
+                          </div>
                           ${canManage && seatReqCount > 0 ? `<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-saffron-500 text-brand-950 text-[9px] font-extrabold flex items-center justify-center shadow">${seatReqCount}</span>` : ''}
                         </div>
-                        <span class="text-[10px] ${seatLocked ? 'text-amber-300' : (myReq ? 'text-saffron-300' : 'text-rose-200/80')} font-semibold leading-tight text-center">
-                          ${seatLocked ? (isMr() ? `लॉक (${s.no})` : `Locked (${s.no})`) : (myReq ? (isMr() ? `अर्ज केला (${s.no})` : `Applied (${s.no})`) : (isMr() ? `सीट ${s.no}` : `Seat ${s.no}`))}
+                        <span class="text-[10px] px-2 py-0.5 rounded-full ${seatLocked ? 'bg-amber-500/20 text-amber-200 border border-amber-400/30' : (myReq ? 'bg-saffron-500/20 text-saffron-200 border border-saffron-400/40' : 'bg-white/10 text-saffron-200/90 border border-white/10')} font-semibold leading-none">
+                          ${isMr() ? `सीट ${s.no}` : `Seat ${s.no}`}
                         </span>
                       </button>
                     `;
@@ -11366,21 +11366,23 @@ Object.assign(App, {
                   return `
                     <div class="flex flex-col items-center gap-1.5 ${canManage ? 'cursor-pointer' : ''}" ${canManage ? `onclick="App.openSeatModerationModal('${r.id}', ${s.no})"` : ''}>
                       <div class="relative">
-                        <div data-voice-vibe-ring="${esc(s.userId || '')}" style="opacity:0;transform:scale(1);transition:transform 90ms ease-out,opacity 120ms ease-out;" class="absolute -inset-1 rounded-full border-2 border-emerald-400 pointer-events-none"></div>
-                        <div id="pub-seat-dp-${r.id}-${s.no}" data-seat-user-id="${esc(s.userId || '')}" data-seat-no="${s.no}" data-is-me="${s.isMe ? '1' : '0'}" class="relative w-14 h-14 rounded-full p-0.5 ${!s.muted ? 'bg-gradient-to-tr from-emerald-400/60 to-saffron-400/60' : 'bg-white/25'} overflow-hidden">
+                        <div data-voice-vibe-ring="${esc(s.userId || '')}" style="opacity:0;transform:scale(1);transition:transform 90ms ease-out,opacity 120ms ease-out;" class="absolute -inset-1.5 rounded-full border-2 border-emerald-400 pointer-events-none"></div>
+                        <div id="pub-seat-dp-${r.id}-${s.no}" data-seat-user-id="${esc(s.userId || '')}" data-seat-no="${s.no}" data-is-me="${s.isMe ? '1' : '0'}" class="relative w-16 h-16 rounded-full p-0.5 transition ${!s.muted ? 'bg-gradient-to-tr from-emerald-400/75 to-saffron-400/75' : 'bg-white/20'} overflow-hidden shadow">
                           ${s.photo
                             ? `<img src="${esc(s.photo)}" alt="" class="w-full h-full rounded-full object-cover object-top" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none" class="w-full h-full rounded-full bg-gradient-to-br from-brand-700 to-saffron-600 text-white font-extrabold text-sm items-center justify-center">${esc(getAvatarInitials(s.name))}</div>`
                             : `<div class="w-full h-full rounded-full bg-gradient-to-br from-brand-700 to-saffron-600 text-white font-extrabold text-sm flex items-center justify-center">${esc(getAvatarInitials(s.name))}</div>`}
                         </div>
-                        ${s.badgeCls ? `<span class="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full text-[8px] font-extrabold shadow whitespace-nowrap ${s.badgeCls}">${s.role}</span>` : ''}
+                        <span class="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full text-[8px] font-extrabold shadow whitespace-nowrap ${s.badgeCls || 'bg-emerald-500 text-white'}">${s.role || `SEAT • ${s.no}`}</span>
                         ${s.isMe && handUp ? `<span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-saffron-400 text-brand-950 text-[10px] flex items-center justify-center shadow"><i class="fa-solid fa-hand"></i></span>` : ''}
-                        ${s.muted ? `<span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[9px] flex items-center justify-center shadow"><i class="fa-solid fa-microphone-slash"></i></span>` : `<span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-emerald-500 text-white text-[9px] flex items-center justify-center shadow"><i class="fa-solid fa-microphone"></i></span>`}
+                        <span class="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full ${s.muted ? 'bg-rose-600' : 'bg-emerald-500'} border-2 border-[#2a091b] text-white text-[9px] flex items-center justify-center shadow">
+                          <i class="fa-solid ${s.muted ? 'fa-microphone-slash' : 'fa-microphone'}"></i>
+                        </span>
                       </div>
                       <span class="text-[10px] font-bold truncate max-w-[78px] text-white inline-flex items-center gap-1">
                         <span class="truncate">${esc(s.name)}${s.isMe ? ` (${isMr() ? 'मी' : 'You'})` : ''}</span>
                         <span data-voice-bars="${esc(s.userId || '')}" class="inline-flex items-end gap-[2px] h-3 shrink-0" aria-hidden="true"><span class="w-[2px] bg-emerald-400 rounded-full transition-all duration-100" style="height:3px;opacity:0.35"></span><span class="w-[2px] bg-emerald-400 rounded-full transition-all duration-100" style="height:3px;opacity:0.35"></span><span class="w-[2px] bg-emerald-400 rounded-full transition-all duration-100" style="height:3px;opacity:0.35"></span></span>
                       </span>
-                      ${s.isMe ? `<button type="button" onclick="event.stopPropagation(); App.togglePublicSeat('${r.id}', ${canSpeak}, ${s.no})" class="text-[9px] text-rose-200 hover:text-white underline leading-none">${isMr() ? 'सीट सोडा' : 'Leave'}</button>` : ''}
+                      ${s.isMe ? `<button type="button" onclick="event.stopPropagation(); App.togglePublicSeat('${r.id}', ${canSpeak}, ${s.no})" class="text-[9px] px-2 py-0.5 rounded-full bg-white/15 hover:bg-rose-600 text-white font-semibold leading-none transition">${isMr() ? 'सीट सोडा' : 'Leave'}</button>` : ''}
                     </div>
                   `;
                 }).join('');
@@ -11405,12 +11407,9 @@ Object.assign(App, {
               `;
             })()}
 
-            <!-- Live In-Room Chat Feed -->
-            <div id="pub-room-feed-${r.id}" class="glass-card mx-3 sm:mx-4 mb-2 p-2.5 sm:p-3 space-y-1.5 flex-1 min-h-[110px] max-h-40 sm:max-h-36 overflow-y-auto hide-scrollbar text-xs">
-              ${msgs.map(m => m.from === 'system'
-                ? `<div data-pub-welcome-banner="true" class="text-[10px] text-saffron-300 bg-saffron-500/10 rounded-lg px-2 py-1 transition-opacity duration-300"><i class="fa-solid fa-shield-halved mr-1"></i>${esc(m.text)}</div>`
-                : `<div><span class="font-bold text-saffron-400">${esc(this._resolveRoomSenderName(m))}:</span> <span class="text-white/95">${esc(m.text).replace(/(@[\p{L}\p{N}_.-]+(?:\s+[\p{L}\p{N}_.-]+)?)/gu, '<span class="px-1 rounded bg-saffron-500/30 text-saffron-200 font-bold">$1</span>')}</span></div>`
-              ).join('')}
+            <!-- Live In-Room Chat Feed (WhatsApp Style — matches Private Room) -->
+            <div id="pub-room-feed-${r.id}" class="glass-card mx-3 sm:mx-4 mb-2 p-2.5 sm:p-3 space-y-2 flex-1 min-h-[120px] max-h-48 sm:max-h-44 overflow-y-auto hide-scrollbar text-xs">
+              ${msgs.map(m => this._buildPrivateChatBubbleHtml(m, State.currentUserId)).join('')}
             </div>
 
             ${!canSpeak ? `
@@ -11420,27 +11419,33 @@ Object.assign(App, {
               </div>
             ` : ''}
 
-            <!-- Quick Yo-Style Appreciation Gifts & Raise Hand -->
+            <!-- Quick Animated Icebreaker Reactions Bar (matches Private Room) -->
             <div class="px-4 pb-2 flex items-center justify-between gap-2">
-              <div class="flex gap-1.5 overflow-x-auto hide-scrollbar">
+              <div class="flex gap-1.5 overflow-x-auto hide-scrollbar py-0.5">
                 <button type="button" onclick="App.toggleYoEmojiTray('${r.id}')"
-                  class="shrink-0 px-2.5 py-1 rounded-full bg-saffron-500/25 hover:bg-saffron-500/45 border border-saffron-400/50 text-[11px] font-bold text-saffron-200 flex items-center gap-1 transition active:scale-90"
+                  class="reaction-pill-btn shrink-0 px-2.5 py-1 rounded-full bg-saffron-500/25 hover:bg-saffron-500/45 border border-saffron-400/50 text-xs text-saffron-200 flex items-center gap-1"
                   title="${isMr() ? 'सर्व इमोशन व स्मायली' : 'All Emotions & Smileys'}">
-                  <span>😊</span><span class="text-[9px]">${isMr() ? 'इमोजी' : 'Emotions'}</span>
+                  <span class="text-sm leading-none">😊</span>
+                  <span class="text-[10px] font-semibold hidden sm:inline">${isMr() ? 'इमोजी' : 'More'}</span>
                 </button>
                 ${[
-                  { em: '🙏', labelMr: 'नमस्कार', labelEn: 'Namaskar' },
+                  { em: '🙏', labelMr: 'नमस्कार', labelEn: 'Hi' },
+                  { em: '😊', labelMr: 'हसू', labelEn: 'Smile' },
+                  { em: '❤️', labelMr: 'आवडले', labelEn: 'Like' },
                   { em: '👏', labelMr: 'टाळ्या', labelEn: 'Clap' },
+                  { em: '😂', labelMr: 'मस्त', labelEn: 'Haha' },
+                  { em: '🌹', labelMr: 'गुलाब', labelEn: 'Rose' },
                   { em: '👑', labelMr: 'शुभेच्छा', labelEn: 'Crown' }
                 ].map(g => `
-                  <button onclick="App.sendYoGift('${r.id}','${g.em}','${isMr() ? g.labelMr : g.labelEn}',${canSpeak})"
-                    class="shrink-0 px-2 py-1 rounded-full bg-white/10 hover:bg-saffron-500/30 border border-white/15 text-[11px] flex items-center gap-1 transition active:scale-90">
-                    <span>${g.em}</span><span class="hidden sm:inline text-[9px] text-rose-100">${isMr() ? g.labelMr : g.labelEn}</span>
+                  <button type="button" onclick="App.sendYoGift('${r.id}','${g.em}','${isMr() ? g.labelMr : g.labelEn}',${canSpeak})"
+                    class="reaction-pill-btn shrink-0 px-2.5 py-1 rounded-full bg-white/12 hover:bg-saffron-500/30 border border-white/15 text-xs text-white flex items-center gap-1" title="${isMr() ? g.labelMr : g.labelEn}">
+                    <span class="text-sm leading-none">${g.em}</span>
+                    <span class="text-[10px] font-semibold hidden sm:inline">${isMr() ? g.labelMr : g.labelEn}</span>
                   </button>
                 `).join('')}
               </div>
               <button onclick="State.raisedHands['${r.id}']=!State.raisedHands['${r.id}']; toast(State.raisedHands['${r.id}'] ? '${isMr() ? 'हात वर केला! Host मंजुरी देतील.' : 'Hand raised! Host notified.'}' : '${isMr() ? 'हात खाली घेतला.' : 'Hand lowered.'}','info'); App.openPublicVoiceRoom('${r.id}',${canSpeak});"
-                class="shrink-0 px-3 py-1.5 rounded-full text-[10px] font-bold ${handUp ? 'bg-saffron-500 text-brand-950' : 'bg-white/15 text-white border border-white/20'}">
+                class="shrink-0 px-3 py-1.5 rounded-full text-[10px] font-bold ${handUp ? 'bg-saffron-500 text-brand-950' : 'bg-white/15 hover:bg-white/25 text-white'}">
                 <i class="fa-solid fa-hand mr-1"></i>${handUp ? (isMr() ? 'हात वर आहे' : 'Hand Up') : (isMr() ? 'Raise Hand' : 'Raise Hand')}
               </button>
             </div>
@@ -11494,20 +11499,27 @@ Object.assign(App, {
               `).join('')}
             </div>
 
-            <!-- Bottom Floating Yo Toolbar -->
+            <!-- Bottom Floating Chat + Voice Controls Bar (matches Private Room) -->
             <div class="px-3 sm:px-4 py-2.5 sm:py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-black/35 border-t border-white/10 flex items-center gap-1.5 sm:gap-2">
               <form onsubmit="event.preventDefault(); App.sendPublicRoomMsg('${r.id}', this.msg.value, ${canSpeak}); this.reset();" autocomplete="off" class="flex-1 flex gap-1.5">
-                <input id="pub-room-input-${r.id}" name="msg" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required placeholder="${isMr() ? 'कमेंट लिहा...' : 'Write a message...'}" class="flex-1 px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-xs text-white placeholder-rose-200 focus:outline-none focus:ring-1 focus:ring-saffron-400" />
-                <button type="button" onclick="App.toggleYoEmojiTray('${r.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 shrink-0 text-sm" title="${isMr() ? 'इमोजी / स्मायली' : 'Emotions / Smileys'}">😊</button>
+                <input id="pub-room-input-${r.id}" name="msg" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required placeholder="${isMr() ? 'रूममध्ये संदेश लिहा...' : 'Say something...'}" class="flex-1 px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-xs text-white placeholder-rose-200 focus:outline-none focus:ring-1 focus:ring-saffron-400" />
                 <button type="button" onclick="startVoiceInput('pub-room-input-${r.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 shrink-0" title="${t('voiceTyping')}"><i class="fa-solid fa-microphone-lines text-xs"></i></button>
                 <button type="submit" class="w-9 h-9 rounded-full bg-saffron-500 text-brand-950 font-bold shrink-0"><i class="fa-solid fa-paper-plane text-xs"></i></button>
               </form>
               <button onclick="App.togglePublicRoomMic('${r.id}', ${canSpeak})"
-                class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center shadow ${isMuted || !canSpeak ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-white'}" title="Mic">
-                <i class="fa-solid ${isMuted || !canSpeak ? 'fa-microphone-slash' : 'fa-microphone'} text-xs"></i>
+                title="${isMuted || !canSpeak ? (isMr() ? 'माइक चालू करा' : 'Unmute Mic') : (isMr() ? 'माइक बंद करा' : 'Mute Mic')}"
+                class="w-10 h-10 rounded-full shrink-0 flex items-center justify-center shadow ${isMuted || !canSpeak ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-white'}">
+                <i class="fa-solid ${isMuted || !canSpeak ? 'fa-microphone-slash' : 'fa-microphone'}"></i>
               </button>
-              <button onclick="App.openReportModal('voice_room','${esc(isMr() ? r.titleMr : r.titleEn)}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-rose-700 text-white shrink-0 flex items-center justify-center" title="Report">
+              <button onclick="App.openReportModal('voice_room','${esc(isMr() ? r.titleMr : r.titleEn)}')"
+                title="${isMr() ? 'तक्रार' : 'Report'}"
+                class="w-9 h-9 rounded-full bg-white/15 hover:bg-rose-700 text-white shrink-0 flex items-center justify-center">
                 <i class="fa-solid fa-flag text-xs"></i>
+              </button>
+              <button onclick="App.exitPublicVoiceRoom('${r.id}')"
+                title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}"
+                class="w-10 h-10 rounded-full bg-rose-700 hover:bg-rose-800 text-white shrink-0 flex items-center justify-center shadow">
+                <i class="fa-solid fa-right-from-bracket text-xs"></i>
               </button>
             </div>
           </div>
@@ -11924,9 +11936,10 @@ Object.assign(App, {
         // Update chat feed in-place so the room modal NEVER blinks or interrupts animations/WebRTC
         const feed = document.getElementById('pub-room-feed-' + roomId);
         if (feed) {
-          const row = document.createElement('div');
-          row.innerHTML = `<span class="font-bold text-saffron-400">${esc(sender)}:</span> <span class="text-white/95">${this._formatRoomMsgHtml(text)}</span>`;
-          feed.appendChild(row);
+          const wrap = document.createElement('div');
+          wrap.innerHTML = this._buildPrivateChatBubbleHtml(newPubMsg, State.currentUserId);
+          const node = wrap.firstElementChild || wrap;
+          feed.appendChild(node);
           while (feed.children.length > 30) feed.removeChild(feed.firstChild);
           feed.scrollTop = feed.scrollHeight;
           return;
