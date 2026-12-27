@@ -4370,10 +4370,17 @@
               try {
                 const savedRows = await sb.fetchMySavedProfiles(currentProfile.id);
                 if (Array.isArray(savedRows)) {
-                  const savedIds = savedRows.map(r => r.target_user_id).filter(Boolean);
+                  const remoteIds = savedRows.map(r => {
+                    const uid = r.target_user_id;
+                    if (!uid) return '';
+                    const localMatch = DBService.getUser(uid);
+                    return localMatch ? localMatch.id : uid;
+                  }).filter(Boolean);
                   const meLocal = DBService.getUser(currentProfile.id);
                   if (meLocal) {
-                    DBService.updateUser(meLocal.id, { savedIds });
+                    const existing = Array.isArray(meLocal.savedIds) ? meLocal.savedIds : [];
+                    const merged = [...new Set([...existing, ...remoteIds])];
+                    DBService.updateUser(meLocal.id, { savedIds: merged });
                   }
                 }
               } catch (savErr) {
