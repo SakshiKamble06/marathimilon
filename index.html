@@ -13147,6 +13147,12 @@ Object.assign(App, {
                         </div>
                         <span class="text-[10px] text-gray-400 shrink-0">${formatDate(n.createdAt)}</span>
                       </div>
+                      ${tab === 'received' && n.type === 'voice_room_invite' ? `
+                        <div class="flex flex-wrap gap-1.5 pt-1.5">
+                          ${n.roomId ? `<button type="button" onclick="closeModal(); App.openPrivateRoomEntryGate('${esc(n.roomId)}')" class="px-3 py-1.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 text-[11px] font-extrabold shadow-xs"><i class="fa-solid fa-key mr-1"></i>${isMr() ? 'पासवर्डने प्रवेश' : 'Enter with Password'}</button>` : ''}
+                          ${n.fromUserId ? `<button type="button" onclick="App.askPrivateRoomPassword('${esc(n.fromUserId)}', '${esc(n.roomId || '')}')" class="px-3 py-1.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-[11px] font-bold shadow-xs"><i class="fa-solid fa-comment-dots mr-1"></i>${isMr() ? 'पासवर्ड विचारा (Inbox)' : 'Ask Password (Inbox)'}</button>` : ''}
+                        </div>
+                      ` : ''}
                       <div class="flex flex-wrap gap-1.5 pt-1 text-[10px] font-bold">
                         <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800"><i class="fa-solid fa-bell mr-1"></i>In-App ✓</span>
                         <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800"><i class="fa-solid fa-envelope mr-1"></i>Email: ${esc(n.channels?.email || 'sent')}</span>
@@ -13166,6 +13172,34 @@ Object.assign(App, {
         `);
       },
 
+      askPrivateRoomPassword(hostId, roomId) {
+        const me = DBService.getUser(State.currentUserId);
+        const host = DBService.getUser(hostId);
+        if (!me || !host || host.id === me.id) return;
+        const pr = roomId ? DBService.getPrivateRooms().find(x => x.id === roomId) : null;
+        const roomLabel = pr ? ` "${pr.title}"` : '';
+        const text = isMr()
+          ? `नमस्कार! कृपया तुमच्या खाजगी व्हॉइस रूम${roomLabel} चा पासवर्ड पाठवा. 🔑`
+          : `Hello! Please share the password for your private voice room${roomLabel}. 🔑`;
+        const msgObj = {
+          id: 'm_pwdreq_' + Date.now(),
+          fromId: me.id,
+          toId: host.id,
+          text,
+          status: 'sent',
+          createdAt: new Date().toISOString(),
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+        DBService.addChatMessage(msgObj);
+        if (typeof this.broadcastDirectChatMessage === 'function') {
+          this.broadcastDirectChatMessage(msgObj, host);
+        }
+        this.dispatchProfileNotification(host.id, 'message', text);
+        closeModal();
+        toast(isMr() ? 'पासवर्ड मागण्याचा संदेश इनबॉक्समध्ये पाठवला!' : 'Password request sent to inbox!', 'success');
+        State.chatWithId = host.id;
+        this.navigate('chat');
+      },
       toggleSave(targetId) {
         const me = DBService.getUser(State.currentUserId);
         if (!me) return;
