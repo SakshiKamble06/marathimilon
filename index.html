@@ -30,6 +30,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css" />
   <script>
 // --- js/tailwind-config.js ---
     tailwind.config = {
@@ -392,6 +393,33 @@
     }
 
 
+    /* PUBLIC ROOM MINI THEATER MODE (Plyr.io + HLS.js) */
+    .pub-room-theater-panel {
+      --plyr-color-main: #d99a1e;
+      --plyr-video-background: #000000;
+      --plyr-menu-background: rgba(24, 9, 28, 0.96);
+      --plyr-menu-color: #ffffff;
+      background: linear-gradient(180deg, #090308 0%, #160711 100%);
+      border-bottom: 1px solid rgba(245, 196, 81, 0.3);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+    }
+    .pub-room-theater-panel .plyr {
+      width: 100%;
+      max-height: 52vw;
+    }
+    .pub-room-adaptive[data-pub-theater="1"] .pub-room-meta-strip {
+      display: none !important;
+    }
+    .pub-room-adaptive[data-pub-theater="1"] .pub-room-theater-video,
+    .pub-room-adaptive[data-pub-theater="1"] .pub-room-theater-panel .plyr {
+      max-height: 36dvh !important;
+    }
+    @media (min-width: 1024px) {
+      .pub-room-adaptive[data-pub-theater="1"] .pub-room-theater-video,
+      .pub-room-adaptive[data-pub-theater="1"] .pub-room-theater-panel .plyr {
+        max-height: 340px !important;
+      }
+    }
     /* PUBLIC ROOM AUTO-SWITCH: WEB DESKTOP vs MOBILE */
     .pub-room-adaptive {
       overscroll-behavior: contain;
@@ -9401,6 +9429,8 @@ Object.assign(App, {
 });
 
   </script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js" defer></script>
+  <script src="https://cdn.plyr.io/3.7.8/plyr.polyfilled.js" defer></script>
   <script>
 // --- js/views/user-home.js ---
 Object.assign(App, {
@@ -11551,6 +11581,7 @@ Object.assign(App, {
         if (State.tempPrivateRoomMsgs) delete State.tempPrivateRoomMsgs[roomId];
         if (State.activePrivateRoomId === roomId) State.activePrivateRoomId = null;
         if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.leaveRoom();
+        if (typeof this.destroyRoomTheaterPlayer === 'function') this.destroyRoomTheaterPlayer();
         closeModal();
         this.render();
       },
@@ -11971,6 +12002,7 @@ Object.assign(App, {
         State.minimizedVoiceRoom = null;
         this.renderVoiceMiniBar();
         if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.leaveRoom();
+        if (typeof this.destroyRoomTheaterPlayer === 'function') this.destroyRoomTheaterPlayer();
         closeModal();
         this.render();
       },
@@ -12301,11 +12333,116 @@ Object.assign(App, {
             originalUrl: url
           };
         }
-        // Direct MP4 / WebM / OGG video URL
-        if (/^https?:\/\/.+\.(mp4|webm|ogg)(\?.*)?$/i.test(url)) {
+        // Vimeo URLs
+        const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+        if (vimeoMatch && vimeoMatch[1]) {
+          return {
+            type: 'vimeo',
+            id: vimeoMatch[1],
+            url: `https://player.vimeo.com/video/${vimeoMatch[1]}`,
+            originalUrl: url
+          };
+        }
+        // HLS stream (.m3u8)
+        if (/^https?:\/\/.+\.m3u8(\?.*)?$/i.test(url)) {
+          return { type: 'hls', url, originalUrl: url };
+        }
+        // Direct MP4 / WebM / MKV / OGG / MOV video URL
+        if (/^https?:\/\/.+\.(mp4|webm|mkv|ogg|mov)(\?.*)?$/i.test(url)) {
           return { type: 'mp4', url, originalUrl: url };
         }
+        // Any http/https stream link (offer VLC launch fallback)
+        if (/^https?:\/\/.+/i.test(url)) {
+          return { type: 'stream', url, originalUrl: url };
+        }
         return null;
+      },
+      destroyRoomTheaterPlayer() {
+        try {
+          if (this._roomPlyrInstance && typeof this._roomPlyrInstance.destroy === 'function') {
+            this._roomPlyrInstance.destroy();
+          }
+        } catch (e) {}
+        this._roomPlyrInstance = null;
+        try {
+          if (this._roomHlsInstance && typeof this._roomHlsInstance.destroy === 'function') {
+            this._roomHlsInstance.destroy();
+          }
+        } catch (e) {}
+        this._roomHlsInstance = null;
+      },
+      initRoomTheaterPlayer(roomId, av) {
+        this.destroyRoomTheaterPlayer();
+        if (!av || av.type === 'stream') return;
+        const el = document.getElementById('pub-theater-player-' + roomId);
+        if (!el) return;
+        try {
+          if (av.type === 'hls') {
+            if (window.Hls && Hls.isSupported()) {
+              const hls = new Hls();
+              hls.loadSource(av.url);
+              hls.attachMedia(el);
+              this._roomHlsInstance = hls;
+            } else if (el.canPlayType && el.canPlayType('application/vnd.apple.mpegurl')) {
+              el.src = av.url;
+            }
+          }
+          if (typeof window.Plyr === 'function') {
+            this._roomPlyrInstance = new window.Plyr(el, {
+              controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'pip', 'fullscreen'],
+              settings: ['quality', 'speed'],
+              youtube: { noCookie: true, rel: 0, modestbranding: 1, playsinline: 1 },
+              ratio: '16:9'
+            });
+          }
+        } catch (err) {
+          console.warn('Plyr theater init fallback:', err?.message || err);
+        }
+      },
+      togglePublicRoomTheater(roomId) {
+        State.pubRoomTheater = State.pubRoomTheater || {};
+        State.pubRoomTheater[roomId] = !State.pubRoomTheater[roomId];
+        if (State.pubRoomTheater[roomId]) {
+          State.pubRoomVideoCollapsed = State.pubRoomVideoCollapsed || {};
+          State.pubRoomVideoCollapsed[roomId] = false;
+        }
+        this.openPublicVoiceRoom(roomId);
+      },
+      openLocalVideoInTheater(roomId, inputEl) {
+        const file = inputEl && inputEl.files && inputEl.files[0];
+        if (!file) return;
+        try {
+          if (State._localTheaterBlobUrl) URL.revokeObjectURL(State._localTheaterBlobUrl);
+        } catch (e) {}
+        const blobUrl = URL.createObjectURL(file);
+        State._localTheaterBlobUrl = blobUrl;
+        State.pubRoomLocalVideo = State.pubRoomLocalVideo || {};
+        State.pubRoomLocalVideo[roomId] = {
+          type: 'mp4',
+          url: blobUrl,
+          originalUrl: '',
+          title: file.name || (isMr() ? 'लोकल व्हिडिओ' : 'Local Video'),
+          isLocal: true
+        };
+        State.pubRoomTheater = State.pubRoomTheater || {};
+        State.pubRoomTheater[roomId] = true;
+        toast(isMr() ? `▶ "${file.name}" मिनी थिएटरमध्ये सुरू झाले!` : `▶ Playing "${file.name}" in Mini Theater!`, 'success');
+        this.openPublicVoiceRoom(roomId);
+      },
+      openUrlInVlc(rawUrl) {
+        const url = String(rawUrl || '').trim();
+        if (!url) {
+          toast(isMr() ? 'VLC मध्ये उघडण्यासाठी आधी व्हिडिओ / स्ट्रीम URL टाका.' : 'Enter a video / stream URL first to open in VLC.', 'warn');
+          return;
+        }
+        const vlcUri = /^vlc:\/\//i.test(url) ? url : `vlc://${url}`;
+        try {
+          window.open(vlcUri, '_blank');
+          toast(isMr() ? 'VLC Player मध्ये लिंक उघडत आहे...' : 'Opening stream in VLC Player...', 'info');
+        } catch (e) {
+          navigator.clipboard?.writeText(url);
+          toast(isMr() ? 'लिंक कॉपी झाली — VLC > Open Network Stream मध्ये पेस्ट करा.' : 'URL copied — paste into VLC > Open Network Stream.', 'info');
+        }
       },
       toggleRoomVideoCollapse(roomId) {
         State.pubRoomVideoCollapsed = State.pubRoomVideoCollapsed || {};
@@ -12319,47 +12456,62 @@ Object.assign(App, {
       openRoomVideoModal(roomId) {
         const mr = isMr();
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
-        if (!r || !this.canManagePublicRoom(r)) {
-          toast(mr ? 'फक्त Host / Co-Host / Admin व्हिडिओ लावू शकतात.' : 'Only Host / Co-Host / Admin can control the video player.', 'warn');
-          return;
-        }
+        if (!r) return;
+        const canManage = this.canManagePublicRoom(r);
         const cur = r.activeVideo || null;
         openModal(`
           <div class="p-4 sm:p-5 space-y-4">
             <div class="flex items-center justify-between border-b pb-3">
               <h3 class="font-extrabold text-brand-900 text-base flex items-center gap-2">
-                <i class="fa-solid fa-video text-rose-600"></i>${mr ? 'रूम व्हिडिओ प्लेअर (Watch Party)' : 'Room Video Player (Watch Party)'}
+                <i class="fa-solid fa-clapperboard text-rose-600"></i>${mr ? 'मिनी थिएटर व व्हिडिओ प्लेअर' : 'Mini Theater & Video Player'}
               </h3>
               <button type="button" onclick="App.openPublicVoiceRoom('${esc(roomId)}')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <form onsubmit="App.setRoomVideo(event, '${esc(roomId)}')" class="space-y-3 text-xs">
               <div>
-                <label class="block font-bold text-gray-800 mb-1">${mr ? 'YouTube लिंक किंवा MP4 व्हिडिओ URL' : 'YouTube Link or Direct MP4 Video URL'}</label>
-                <input name="videoUrl" type="url" required value="${esc(cur?.originalUrl || '')}"
-                  placeholder="https://www.youtube.com/watch?v=... किंवा https://.../video.mp4"
+                <label class="block font-bold text-gray-800 mb-1">${mr ? 'YouTube / MP4 / MKV / M3U8 स्ट्रीम URL' : 'YouTube / MP4 / MKV / M3U8 Stream URL'}</label>
+                <input id="room-vlc-url-${esc(roomId)}" name="videoUrl" type="url" required value="${esc(cur?.originalUrl || '')}"
+                  placeholder="https://www.youtube.com/watch?v=... किंवा https://.../movie.mp4"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 font-semibold focus:outline-none focus:ring-2 focus:ring-brand-700" />
               </div>
               <div>
                 <label class="block font-bold text-gray-800 mb-1">${mr ? 'व्हिडिओ शीर्षक (ऐच्छिक)' : 'Video Title (Optional)'}</label>
                 <input name="title" type="text" maxlength="60" value="${esc(cur?.title || '')}"
-                  placeholder="${mr ? 'उदा. लग्न मार्गदर्शन व्हिडिओ' : 'e.g. Marathi Matrimony Intro'}"
+                  placeholder="${mr ? 'उदा. मराठी चित्रपट / लग्न मार्गदर्शन' : 'e.g. Marathi Video / Intro'}"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-gray-900 font-semibold focus:outline-none focus:ring-2 focus:ring-brand-700" />
               </div>
-              <div class="text-[11px] text-gray-600 bg-cream border border-saffron-500/25 rounded-xl px-3 py-2">
-                <i class="fa-solid fa-circle-info text-brand-700 mr-1"></i>
-                ${mr ? 'तुम्ही सुरू केलेला व्हिडिओ रूममधील सर्व सदस्यांना वरती प्लेअरमध्ये दिसेल. व्हॉइस चॅट चालूच राहील.' : 'The video will appear for everyone in this room while voice chat stays active.'}
-              </div>
-              <div class="flex gap-2">
-                <button type="submit" class="flex-1 min-h-[42px] py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold shadow">
-                  <i class="fa-solid fa-play mr-1"></i>${mr ? 'रूममध्ये व्हिडिओ सुरू करा' : 'Play Video in Room'}
-                </button>
-                ${cur ? `
-                  <button type="button" onclick="App.stopRoomVideo('${esc(roomId)}')" class="min-h-[42px] px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold shadow">
-                    <i class="fa-solid fa-stop mr-1"></i>${mr ? 'बंद करा' : 'Stop'}
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${canManage ? `
+                  <button type="submit" class="min-h-[42px] py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold shadow flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-play"></i>${mr ? 'रूममध्ये प्ले करा' : 'Play in Room Theater'}
                   </button>
-                ` : ''}
+                ` : `
+                  <button type="button" onclick="const v=document.getElementById('room-vlc-url-${esc(roomId)}')?.value; const p=App._parseRoomVideoUrl(v); if(!p){ toast('${mr ? 'वैध URL टाका' : 'Enter valid URL'}','error'); return; } State.pubRoomLocalVideo=State.pubRoomLocalVideo||{}; State.pubRoomLocalVideo['${esc(roomId)}']={...p,title:'${mr ? 'माझा व्हिडिओ' : 'My Video'}',isLocal:true}; State.pubRoomTheater=State.pubRoomTheater||{}; State.pubRoomTheater['${esc(roomId)}']=true; App.openPublicVoiceRoom('${esc(roomId)}');"
+                    class="min-h-[42px] py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold shadow flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-play"></i>${mr ? 'माझ्यासाठी प्ले करा' : 'Play for Me'}
+                  </button>
+                `}
+                <button type="button" onclick="App.openUrlInVlc(document.getElementById('room-vlc-url-${esc(roomId)}')?.value || '${esc(cur?.originalUrl || '')}')"
+                  class="min-h-[42px] py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold shadow flex items-center justify-center gap-1.5">
+                  <i class="fa-solid fa-cone"></i>${mr ? 'VLC Player मध्ये उघडा' : 'Open in VLC Player'}
+                </button>
               </div>
+              <label class="block w-full text-center min-h-[42px] py-2.5 px-3 rounded-xl bg-cream hover:bg-saffron-100 border border-dashed border-saffron-500/60 text-brand-900 font-bold cursor-pointer transition">
+                <i class="fa-solid fa-folder-open mr-1.5 text-saffron-700"></i>${mr ? 'मोबाइल / PC मधील व्हिडिओ निवडा (MP4 / MKV / WebM)' : 'Pick Local Video File (MP4 / MKV / WebM)'}
+                <input type="file" accept="video/*,.mkv,.mp4,.webm,.mov" class="hidden" onchange="App.openLocalVideoInTheater('${esc(roomId)}', this)" />
+              </label>
+              ${canManage && cur ? `
+                <button type="button" onclick="App.stopRoomVideo('${esc(roomId)}')" class="w-full min-h-[40px] py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold shadow">
+                  <i class="fa-solid fa-stop mr-1"></i>${mr ? 'रूममधील व्हिडिओ बंद करा' : 'Stop Video for Everyone'}
+                </button>
+              ` : ''}
             </form>
+            <div class="text-[10px] text-gray-500 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 leading-relaxed">
+              <i class="fa-solid fa-circle-info text-orange-600 mr-1"></i>
+              ${mr
+                ? 'टीप: ब्राउझरमध्ये इनबिल्ट YouTube/MP4/MKV प्लेअर थेट चालतो; <b>VLC Player</b> साठी वरील नारिंगी बटण दाबल्यावर तुमचा स्ट्रीम/लिंक थेट तुमच्या मोबाइल/PC मधील VLC अ‍ॅपमध्ये उघडेल.'
+                : 'Note: YouTube/MP4/MKV plays directly inside the built-in Theater Player; tapping <b>Open in VLC Player</b> launches the stream directly in your installed VLC app.'}
+            </div>
             <button type="button" onclick="App.openPublicVoiceRoom('${esc(roomId)}')" class="w-full py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold">
               ${mr ? 'रूमवर परत जा' : 'Back to Room'}
             </button>
@@ -12600,8 +12752,10 @@ Object.assign(App, {
         const msgs = [pubWelcomeMsg, ...tempPubMsgs];
 
         const pubMode = ['both', 'stage', 'chat'].includes(State.pubRoomMobileMode) ? State.pubRoomMobileMode : 'both';
+        const isTheaterOn = !!(State.pubRoomTheater && State.pubRoomTheater[r.id]);
+        const theaterVideo = (State.pubRoomLocalVideo && State.pubRoomLocalVideo[r.id]) || r.activeVideo || null;
         openModal(`
-          <div id="pub-room-root-${r.id}" data-pub-mode="${pubMode}" class="voice-room-fullscreen pub-room-adaptive relative overflow-hidden text-white rounded-none sm:rounded-2xl flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90vh] w-full"
+          <div id="pub-room-root-${r.id}" data-pub-mode="${pubMode}" data-pub-theater="${isTheaterOn ? '1' : '0'}" class="voice-room-fullscreen pub-room-adaptive relative overflow-hidden text-white rounded-none sm:rounded-2xl flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90vh] w-full"
                style="background: radial-gradient(circle at 20% 0%, #8f1d3d 0%, #3b0a22 48%, #18091c 100%);">
             <!-- Top Mobile-Friendly Header -->
             <div class="pub-room-header px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 bg-black/30 border-b border-white/10 shrink-0">
@@ -12621,11 +12775,13 @@ Object.assign(App, {
                 </div>
               </div>
               <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                <button type="button" onclick="App.togglePublicRoomTheater('${r.id}')"
+                  class="px-2.5 h-9 rounded-full flex items-center gap-1 active:scale-95 transition text-[11px] font-extrabold shrink-0 ${isTheaterOn ? 'bg-saffron-500 text-brand-950 shadow-md ring-2 ring-saffron-300/60' : 'bg-white/15 hover:bg-white/25 text-saffron-200 border border-saffron-400/35'}"
+                  title="${isTheaterOn ? (isMr() ? 'मिनी थिएटर बंद करा' : 'Exit Mini Theater') : (isMr() ? 'मिनी थिएटर सुरू करा' : 'Open Mini Theater')}" aria-label="Toggle Mini Theater">
+                  <i class="fa-solid fa-clapperboard text-xs"></i><span class="hidden sm:inline">${isMr() ? 'थिएटर' : 'Theater'}</span>
+                </button>
                 <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-9 h-9 rounded-full flex items-center justify-center active:scale-95 transition ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद करा' : 'Mute Room')}" aria-label="Toggle Room Audio"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
                 ${this.canManagePublicRoom(r) ? `
-                  <button type="button" onclick="App.openRoomVideoModal('${r.id}')" class="w-9 h-9 rounded-full ${r.activeVideo ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-rose-200'} flex items-center justify-center active:scale-95 transition" title="${isMr() ? 'व्हिडिओ प्लेअर (YouTube / MP4)' : 'Video Player (YouTube / MP4)'}" aria-label="Room Video Player">
-                    <i class="fa-solid fa-video text-xs"></i>
-                  </button>
                   <button type="button" onclick="App.openHostManageRoomModal('${r.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 flex items-center justify-center active:scale-95 transition" title="${isMr() ? 'होस्ट कंट्रोल्स' : 'Host Controls'}" aria-label="Host Controls">
                     <i class="fa-solid fa-sliders text-xs"></i>
                   </button>
@@ -12654,28 +12810,61 @@ Object.assign(App, {
 
             <div class="pub-room-body flex flex-col flex-1 min-h-0">
               <div class="pub-room-stage-pane flex flex-col shrink-0">
-            ${r.activeVideo ? (() => {
-              const av = r.activeVideo;
+            ${(isTheaterOn || theaterVideo) ? (() => {
+              const av = theaterVideo;
               const collapsed = !!(State.pubRoomVideoCollapsed && State.pubRoomVideoCollapsed[r.id]);
               return `
-                <div class="mx-2.5 sm:mx-4 mt-2 rounded-xl overflow-hidden border border-saffron-400/35 bg-black/60 shadow-lg shrink-0">
-                  <div class="px-2.5 py-1.5 bg-black/75 flex items-center justify-between gap-2 text-[10px]">
-                    <span class="font-bold text-saffron-300 truncate flex items-center gap-1.5">
-                      <span class="w-1.5 h-1.5 rounded-full bg-rose-500 live-dot shrink-0"></span>
-                      <i class="fa-solid fa-play text-[9px]"></i>
-                      <span class="truncate">${esc(av.title || (isMr() ? 'रूम व्हिडिओ' : 'Room Video'))}</span>
+                <div class="pub-room-theater-panel shrink-0 overflow-hidden">
+                  <div class="px-3 py-1.5 bg-black/75 flex items-center justify-between gap-2 text-[10px]">
+                    <span class="font-extrabold text-saffron-300 truncate flex items-center gap-1.5 min-w-0">
+                      <span class="w-1.5 h-1.5 rounded-full ${av ? 'bg-rose-500 live-dot' : 'bg-saffron-400'} shrink-0"></span>
+                      <i class="fa-solid fa-clapperboard text-[10px] shrink-0"></i>
+                      <span class="truncate">${esc(av?.title || (isMr() ? 'मिनी थिएटर • व्हिडिओ प्लेअर' : 'Mini Theater • Video Player'))}</span>
                     </span>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                      <button type="button" onclick="App.toggleRoomVideoCollapse('${r.id}')" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white font-bold">
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" onclick="App.openRoomVideoModal('${r.id}')" class="px-2 py-0.5 rounded-full bg-saffron-500/90 hover:bg-saffron-400 text-brand-950 font-extrabold inline-flex items-center gap-1" title="${isMr() ? 'व्हिडिओ निवडा / बदला' : 'Select / Change Video'}">
+                        <i class="fa-solid fa-folder-open text-[9px]"></i><span>${av ? (isMr() ? 'बदला' : 'Change') : (isMr() ? 'व्हिडिओ निवडा' : 'Pick')}</span>
+                      </button>
+                      ${av?.originalUrl ? `
+                        <button type="button" onclick="App.openUrlInVlc('${esc(av.originalUrl)}')" class="px-2 py-0.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-extrabold inline-flex items-center gap-1" title="Open in VLC Player">
+                          <i class="fa-solid fa-play text-[8px]"></i><span>VLC</span>
+                        </button>
+                      ` : ''}
+                      <button type="button" onclick="App.toggleRoomVideoCollapse('${r.id}')" class="px-2 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold">
                         <span id="pub-video-toggle-lbl-${r.id}">${collapsed ? (isMr() ? 'दाखवा' : 'Show') : (isMr() ? 'लपवा' : 'Hide')}</span>
                       </button>
-                      ${this.canManagePublicRoom(r) ? `<button type="button" onclick="App.stopRoomVideo('${r.id}')" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold" title="${isMr() ? 'व्हिडिओ बंद करा' : 'Stop Video'}"><i class="fa-solid fa-xmark"></i></button>` : ''}
+                      <button type="button" onclick="if(State.pubRoomTheater) State.pubRoomTheater['${r.id}']=false; if(State.pubRoomLocalVideo) delete State.pubRoomLocalVideo['${r.id}']; ${this.canManagePublicRoom(r) && r.activeVideo ? `App.stopRoomVideo('${r.id}');` : `App.openPublicVoiceRoom('${r.id}');`}"
+                        class="w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center" title="${isMr() ? 'थिएटर बंद करा' : 'Close Theater'}"><i class="fa-solid fa-xmark text-[9px]"></i></button>
                     </div>
                   </div>
                   <div id="pub-video-body-${r.id}" class="${collapsed ? 'hidden' : ''} bg-black">
-                    ${av.type === 'youtube'
-                      ? `<iframe src="${esc(av.url)}" class="w-full aspect-video max-h-44 sm:max-h-52 border-0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`
-                      : `<video src="${esc(av.url)}" class="w-full max-h-44 sm:max-h-52 bg-black" controls autoplay playsinline></video>`}
+                    ${av
+                      ? ((av.type === 'youtube' || av.type === 'vimeo')
+                          ? `<div id="pub-theater-player-${r.id}" class="pub-room-theater-video w-full" data-plyr-provider="${esc(av.type)}" data-plyr-embed-id="${esc(av.id || '')}"></div>`
+                          : ((av.type === 'mp4' || av.type === 'hls')
+                              ? `<video id="pub-theater-player-${r.id}" ${av.type === 'mp4' ? `src="${esc(av.url)}"` : ''} class="pub-room-theater-video w-full max-h-52 bg-black mx-auto block" controls playsinline></video>`
+                              : `<div class="p-4 text-center space-y-2">
+                                   <div class="text-xs font-bold text-saffron-200">${isMr() ? 'हा स्ट्रीम VLC Player मध्ये सर्वोत्तम चालेल!' : 'Best played in VLC Player!'}</div>
+                                   <button type="button" onclick="App.openUrlInVlc('${esc(av.originalUrl)}')" class="px-4 py-2 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-xs shadow">
+                                     <i class="fa-solid fa-play mr-1"></i>${isMr() ? 'VLC Player मध्ये उघडा' : 'Open in VLC Player'}
+                                   </button>
+                                 </div>`))
+                      : `<div class="px-4 py-5 flex flex-col items-center justify-center gap-2.5 text-center bg-gradient-to-b from-[#12040d] to-black">
+                           <div class="w-11 h-11 rounded-2xl bg-saffron-500/20 border border-saffron-400/40 text-saffron-300 flex items-center justify-center text-lg"><i class="fa-solid fa-clapperboard"></i></div>
+                           <div class="text-xs font-extrabold text-white">${isMr() ? 'मिनी थिएटर तयार आहे! व्हिडिओ निवडा' : 'Mini Theater Ready! Choose a Video'}</div>
+                           <div class="flex flex-wrap items-center justify-center gap-2">
+                             <button type="button" onclick="App.openRoomVideoModal('${r.id}')" class="px-3.5 py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-[11px] shadow inline-flex items-center gap-1.5">
+                               <i class="fa-solid fa-link"></i>${isMr() ? 'YouTube / MP4 लिंक' : 'YouTube / MP4 URL'}
+                             </button>
+                             <label class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-[11px] cursor-pointer inline-flex items-center gap-1.5">
+                               <i class="fa-solid fa-folder-open text-saffron-300"></i>${isMr() ? 'लोकल फाईल' : 'Local File'}
+                               <input type="file" accept="video/*,.mkv,.mp4,.webm,.mov" class="hidden" onchange="App.openLocalVideoInTheater('${r.id}', this)" />
+                             </label>
+                             <button type="button" onclick="App.openRoomVideoModal('${r.id}')" class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-[11px] shadow inline-flex items-center gap-1.5">
+                               <i class="fa-solid fa-play"></i>VLC Player
+                             </button>
+                           </div>
+                         </div>`}
                   </div>
                 </div>`;
             })() : ''}
@@ -13037,7 +13226,12 @@ Object.assign(App, {
         setTimeout(() => {
           const feed = document.getElementById('pub-room-feed-' + r.id);
           if (feed) feed.scrollTop = feed.scrollHeight;
-        }, 20);
+          if (theaterVideo && !(State.pubRoomVideoCollapsed && State.pubRoomVideoCollapsed[r.id])) {
+            this.initRoomTheaterPlayer(r.id, theaterVideo);
+          } else {
+            this.destroyRoomTheaterPlayer();
+          }
+        }, 25);
         // Auto-hide system welcome notification after 30s
         setTimeout(() => {
           const feed = document.getElementById('pub-room-feed-' + r.id);
