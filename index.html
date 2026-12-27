@@ -8673,7 +8673,7 @@ Object.assign(App, {
                             <div class="min-w-0">
                               <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="font-bold text-xs truncate">${esc(pr.title)}</span>
-                                ${pr.isPermanent !== false ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 text-[9px] font-bold">PERMANENT</span>` : ''}
+                                <span class="px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 text-[9px] font-bold"><i class="fa-solid fa-crown mr-0.5 text-saffron-300"></i>${esc(String(((() => { const o = DBService.getUser(pr.hostId); return o ? (isMr() ? o.name : o.nameEn) : ''; })()) || '').trim().split(/\s+/)[0] || (isMr() ? 'होस्ट' : 'Owner'))}</span>
                               </div>
                               <div class="text-[11px] text-rose-100 mt-0.5">
                                 ${isHost ? (isMr() ? 'आमंत्रित:' : 'Invited:') : (isMr() ? 'होस्ट:' : 'Host:')} <b>${esc(partner ? (isMr() ? partner.name : partner.nameEn) : (isMr() ? 'कोणी नाही' : 'None yet'))}</b>
@@ -9282,7 +9282,7 @@ Object.assign(App, {
                   <div class="text-[10px] text-saffron-400 flex items-center gap-2 flex-wrap">
                     <span><i class="fa-solid fa-lock mr-0.5"></i>ID: ${esc(shortId)}</span>
                     ${isHost && pr.password ? `<button type="button" onclick="navigator.clipboard?.writeText('${esc(pr.password)}'); toast('${isMr() ? 'पासवर्ड कॉपी झाला!' : 'Password copied!'}','success');" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-white font-mono">PWD: ${esc(pr.password)} <i class="fa-solid fa-copy text-[9px] ml-0.5"></i></button>` : ''}
-                    ${pr.isPermanent !== false ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">PERMANENT</span>` : ''}
+                    <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold"><i class="fa-solid fa-crown mr-0.5 text-saffron-300"></i>${esc(String(((() => { const o = DBService.getUser(pr.hostId); return o ? (isMr() ? o.name : o.nameEn) : ''; })()) || '').trim().split(/\s+/)[0] || (isMr() ? 'होस्ट' : 'Owner'))}</span>
                     <span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>${seatedCount}/2 ON MIC</span>
                   </div>
                 </div>
