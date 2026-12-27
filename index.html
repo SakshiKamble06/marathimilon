@@ -896,11 +896,56 @@
         pin.usedById = user.id;
         pin.usedByName = user.name || user.nameEn || user.id;
         pin.usedAt = now.toISOString();
+        pin.commissionCredited = 0;
+        if (pin.assignedToId && ['district_manager', 'agent', 'madhyasth', 'host', 'co_host'].includes(pin.assignedToRole)) {
+          const rates = this.getEPinCommissions();
+          const commAmt = Math.max(0, Number(rates[plan.id]) || 0);
+          if (commAmt > 0) {
+            const staff = Array.isArray(this._data.staff) ? this._data.staff : [];
+            const staffRec = staff.find(s =>
+              s.id === pin.assignedToId ||
+              (s.loginId && s.loginId === pin.assignedToId) ||
+              (s.refCode && s.refCode === pin.assignedToId)
+            );
+            if (staffRec) {
+              staffRec.earnings = (Number(staffRec.earnings) || 0) + commAmt;
+              staffRec.premium = (Number(staffRec.premium) || 0) + 1;
+            }
+            if (!Array.isArray(this._data.commissionLedger)) this._data.commissionLedger = [];
+            this._data.commissionLedger.unshift({
+              id: 'c_epin_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              agentId: staffRec ? staffRec.id : pin.assignedToId,
+              paymentId: pin.code,
+              itemLabel: `E-Pin Commission (${plan.nameEn} • ${pin.code})`,
+              amount: commAmt,
+              status: 'credited',
+              createdAt: pin.usedAt
+            });
+            pin.commissionCredited = commAmt;
+          }
+        }
         pin.history = Array.isArray(pin.history) ? pin.history : [];
-        pin.history.push({ action: 'redeemed', userId: user.id, userName: pin.usedByName, at: pin.usedAt });
-        this.logActivity(`E-Pin ${pin.code} redeemed by ${pin.usedByName} for ${plan.nameEn}`);
+        pin.history.push({ action: 'redeemed', userId: user.id, userName: pin.usedByName, commission: pin.commissionCredited, at: pin.usedAt });
+        this.logActivity(`E-Pin ${pin.code} redeemed by ${pin.usedByName} for ${plan.nameEn}${pin.commissionCredited ? ` (Wallet +₹${pin.commissionCredited})` : ''}`);
         this.save();
-        return { ok: true, pin, plan, user };
+        return { ok: true, pin, plan, user, commissionCredited: pin.commissionCredited };
+      },
+      getEPinCommissions() {
+        if (!this._data.epinCommissions || typeof this._data.epinCommissions !== 'object') {
+          this._data.epinCommissions = { silver: 50, gold: 100, platinum: 250 };
+        }
+        return this._data.epinCommissions;
+      },
+      updateEPinCommissions(patch) {
+        const cur = this.getEPinCommissions();
+        this._data.epinCommissions = {
+          silver: Math.max(0, Number(patch.silver ?? cur.silver) || 0),
+          gold: Math.max(0, Number(patch.gold ?? cur.gold) || 0),
+          platinum: Math.max(0, Number(patch.platinum ?? cur.platinum) || 0)
+        };
+        this.logActivity(`Updated E-Pin commissions: Silver ₹${this._data.epinCommissions.silver}, Gold ₹${this._data.epinCommissions.gold}, Platinum ₹${this._data.epinCommissions.platinum}`);
+        this.save();
+        return this._data.epinCommissions;
       },
       deleteEPin(code) {
         this._data.epins = this.getEPins().filter(x => x.code !== code);
@@ -18581,6 +18626,30 @@ Object.assign(App, {
               </div>
             </div>
 
+            ${(() => {
+              const rates = DBService.getEPinCommissions();
+              return `
+                <form onsubmit="App.adminSaveEPinCommissions(event)" class="bg-gradient-to-r from-amber-50 to-cream rounded-2xl border border-saffron-400/50 p-4 shadow-sm space-y-3 text-xs">
+                  <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-wallet text-emerald-700 mr-1.5"></i>${isMr() ? 'स्टाफ ई-पिन कमिशन दर व वॉलेट सेटिंग्ज (DM / Agent / Host)' : 'Staff E-Pin Commission Rates (Auto Wallet Credit)'}</h3>
+                  <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                    <label class="font-semibold text-gray-700">Silver (₹)
+                      <input name="silver" type="number" min="0" value="${Number(rates.silver) || 0}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white font-bold" />
+                    </label>
+                    <label class="font-semibold text-gray-700">Gold (₹)
+                      <input name="gold" type="number" min="0" value="${Number(rates.gold) || 0}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white font-bold" />
+                    </label>
+                    <label class="font-semibold text-gray-700">Platinum (₹)
+                      <input name="platinum" type="number" min="0" value="${Number(rates.platinum) || 0}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white font-bold" />
+                    </label>
+                    <div class="flex items-end">
+                      <button type="submit" class="w-full py-2 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold shadow">
+                        <i class="fa-solid fa-floppy-disk mr-1"></i>${isMr() ? 'कमिशन सेव्ह करा' : 'Save Rates'}
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              `;
+            })()}
             <form onsubmit="App.adminCreateEPins(event)" class="bg-white rounded-2xl border border-saffron-500/30 p-4 shadow-sm space-y-3 text-xs">
               <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-key text-saffron-600 mr-1.5"></i>${isMr() ? 'नवीन ई-पिन तयार करा (Generate E-Pins)' : 'Generate New E-Pins'}</h3>
               <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
@@ -18666,6 +18735,19 @@ Object.assign(App, {
             </div>
           </div>
         `;
+      },
+      adminSaveEPinCommissions(e) {
+        e.preventDefault();
+        const f = e.target;
+        const saved = DBService.updateEPinCommissions({
+          silver: Number(f.silver.value || 0),
+          gold: Number(f.gold.value || 0),
+          platinum: Number(f.platinum.value || 0)
+        });
+        toast(isMr()
+          ? `ई-पिन कमिशन सेव्ह झाले! Silver: ₹${saved.silver}, Gold: ₹${saved.gold}, Platinum: ₹${saved.platinum}`
+          : `Saved E-Pin commissions!`, 'success');
+        this.render();
       },
       adminCreateEPins(e) {
         e.preventDefault();
