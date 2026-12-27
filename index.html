@@ -6455,16 +6455,6 @@ Object.assign(App, {
                   : (isMr() ? 'अ‍ॅडमिन लॉगिन' : 'Admin Login')}
               </button>
             </form>
-            <div class="rounded-xl ${isAgent ? 'bg-amber-50 border-amber-200' : 'bg-slate-50 border-slate-200'} border p-3 text-[11px] text-slate-600 leading-relaxed">
-              <strong class="text-slate-800">${isMr() ? 'Phase 1 डेमो सूचना:' : 'Phase 1 Demo Note:'}</strong>
-              ${isAgent
-                ? (isMr()
-                    ? `डेमो मध्यस्थ मोबाईल: ${agents.map(a => `<code>${esc(a.mobile)}</code>`).join(' किंवा ')}.`
-                    : `Demo Agent mobile: ${agents.map(a => `<code>${esc(a.mobile)}</code>`).join(' or ')}.`)
-                : (isMr()
-                    ? `अ‍ॅडमिन ईमेल: <code>${esc(ap.email)}</code> किंवा मोबाईल: <code>${esc(ap.mobile)}</code>. ${hasPassword ? 'अ‍ॅडमिन अकाउंटमध्ये सेट केलेला पासवर्ड वापरा.' : 'सध्या पासवर्ड सेट नाही (Admin → Account मध्ये पासवर्ड सेट करा).'}`
-                    : `Admin email: <code>${esc(ap.email)}</code> or mobile: <code>${esc(ap.mobile)}</code>. ${hasPassword ? 'Use the password configured in Admin Account.' : 'No password set yet (configure one in Admin → Account).'}`)}
-            </div>
             <div class="pt-2 border-t border-gray-100 text-center">
               <button onclick="App.navigate('login')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 hover:underline">
                 <i class="fa-solid fa-arrow-left"></i>
