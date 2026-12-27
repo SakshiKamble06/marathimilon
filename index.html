@@ -8574,7 +8574,11 @@ Object.assign(App, {
                       <div class="font-extrabold text-emerald-300"><i class="fa-solid fa-circle-check mr-1"></i>${isMr() ? 'तुमची स्वतःची १ खाजगी रूम आधीच तयार आहे!' : 'You already have your 1 personal private room!'}</div>
                       <p class="text-rose-100 text-[11px]">${isMr() ? `एका युझरला फक्त १ खाजगी रूम बनवता येते • रूम: <b>${esc(myOwnedRoom.title)}</b>` : `Each user can create only 1 private room • Room: <b>${esc(myOwnedRoom.title)}</b>`}</p>
                     </div>
-                    <button type="button" onclick="App.openPrivateRoom('${myOwnedRoom.id}')" class="px-4 py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-xs shrink-0"><i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'तुमच्या रूममध्ये जा' : 'Open My Room'}</button>
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <button type="button" onclick="App.openPrivateRoom('${myOwnedRoom.id}')" class="px-3.5 py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-xs"><i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'उघडा' : 'Open'}</button>
+                      <button type="button" onclick="App.openEditPrivateRoomModal('${myOwnedRoom.id}')" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs" title="${isMr() ? 'रूम बदला' : 'Modify Room'}"><i class="fa-solid fa-pen-to-square mr-1"></i>${isMr() ? 'बदला' : 'Edit'}</button>
+                      <button type="button" onclick="App.confirmDeletePrivateRoom('${myOwnedRoom.id}')" class="px-3 py-2 rounded-xl bg-rose-700/85 hover:bg-rose-700 text-white font-bold text-xs" title="${isMr() ? 'रूम हटवा' : 'Delete Room'}"><i class="fa-solid fa-trash mr-1"></i>${isMr() ? 'हटवा' : 'Delete'}</button>
+                    </div>
                   </div>`;
                 }
                 return `<form onsubmit="App.createPrivateRoom(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
@@ -8630,7 +8634,12 @@ Object.assign(App, {
                                 ${isHost && pr.password ? ` • ${isMr() ? 'पासवर्ड' : 'PWD'}: <b>${esc(pr.password)}</b>` : ''}
                               </div>
                             </div>
-                            ${isHost ? `<button onclick="DBService.deletePrivateRoom('${pr.id}'); toast('${isMr() ? 'कायमस्वरूपी रूम हटवली.' : 'Permanent room deleted.'}','info'); App.render();" class="px-2 py-1 rounded-lg bg-rose-700/80 hover:bg-rose-700 text-white text-[10px] font-bold shrink-0" title="${isMr() ? 'रूम हटवा' : 'Delete room'}"><i class="fa-solid fa-trash"></i></button>` : ''}
+                            ${isHost ? `
+                              <div class="flex items-center gap-1 shrink-0">
+                                <button onclick="App.openEditPrivateRoomModal('${pr.id}')" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold" title="${isMr() ? 'रूम बदला (नाव / पासवर्ड)' : 'Edit room (name / password)'}"><i class="fa-solid fa-pen-to-square"></i></button>
+                                <button onclick="App.confirmDeletePrivateRoom('${pr.id}')" class="px-2 py-1 rounded-lg bg-rose-700/80 hover:bg-rose-700 text-white text-[10px] font-bold" title="${isMr() ? 'रूम हटवा' : 'Delete room'}"><i class="fa-solid fa-trash"></i></button>
+                              </div>
+                            ` : ''}
                           </div>
                           <div class="flex flex-wrap gap-1.5">
                             ${!isHost && myStatus !== 'accepted'
@@ -9216,7 +9225,11 @@ Object.assign(App, {
                   </div>
                 </div>
               </div>
-              <button onclick="App.exitPrivateRoom('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 shrink-0" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}"><i class="fa-solid fa-chevron-down text-xs"></i></button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${isHost ? `<button type="button" onclick="App.openEditPrivateRoomModal('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300" title="${isMr() ? 'रूम बदला' : 'Edit Room'}"><i class="fa-solid fa-pen-to-square text-xs"></i></button>` : ''}
+                ${isHost ? `<button type="button" onclick="App.confirmDeletePrivateRoom('${pr.id}')" class="w-8 h-8 rounded-full bg-rose-700/80 hover:bg-rose-700 text-white" title="${isMr() ? 'रूम हटवा' : 'Delete Room'}"><i class="fa-solid fa-trash text-xs"></i></button>` : ''}
+                <button onclick="App.exitPrivateRoom('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 shrink-0" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}"><i class="fa-solid fa-chevron-down text-xs"></i></button>
+              </div>
             </div>
 
             <!-- 2-Chair Yo Voice Stage -->
@@ -9363,6 +9376,86 @@ Object.assign(App, {
         if (State.activePrivateRoomId === roomId) State.activePrivateRoomId = null;
         if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.leaveRoom();
         closeModal();
+        this.render();
+      },
+      openEditPrivateRoomModal(roomId) {
+        const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+        const me = DBService.getUser(State.currentUserId);
+        if (!pr || !me || pr.hostId !== me.id) {
+          toast(isMr() ? 'फक्त रूमचे मालकच बदल करू शकतात.' : 'Only the room owner can modify this room.', 'error');
+          return;
+        }
+        openModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+              <div>
+                <h3 class="font-extrabold text-brand-900 text-lg"><i class="fa-solid fa-pen-to-square text-saffron-600 mr-1.5"></i>${isMr() ? 'खाजगी रूम बदला (Edit Room)' : 'Modify Private Room'}</h3>
+                <p class="text-[11px] text-gray-500">ID: <span class="font-mono font-bold">${esc(pr.roomCode || pr.id.slice(-5).toUpperCase())}</span></p>
+              </div>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="App.saveEditPrivateRoom(event,'${pr.id}')" class="space-y-3 text-xs">
+              <label class="block font-semibold text-gray-700">${isMr() ? 'रूमचे नाव *' : 'Room Name *'}
+                <input name="title" required value="${esc(pr.title || '')}" placeholder="${isMr() ? 'उदा. माझा खाजगी रूम' : 'e.g. My Private Room'}"
+                  class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
+              </label>
+              <label class="block font-semibold text-gray-700">${isMr() ? 'रूम पासवर्ड (४-१२ अक्षरे/अंक) *' : 'Room Password *'}
+                <input name="password" required value="${esc(pr.password || '')}" placeholder="${isMr() ? 'उदा. 4821' : 'e.g. 4821'}"
+                  class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-700" />
+              </label>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold text-xs shadow">
+                  <i class="fa-solid fa-floppy-disk mr-1"></i>${isMr() ? 'बदल सेव्ह करा' : 'Save Changes'}
+                </button>
+                <button type="button" onclick="App.confirmDeletePrivateRoom('${pr.id}')" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs">
+                  <i class="fa-solid fa-trash mr-1"></i>${isMr() ? 'रूम हटवा' : 'Delete'}
+                </button>
+                <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-bold text-xs">${isMr() ? 'रद्द' : 'Cancel'}</button>
+              </div>
+            </form>
+          </div>
+        `);
+      },
+      saveEditPrivateRoom(e, roomId) {
+        e.preventDefault();
+        const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+        const me = DBService.getUser(State.currentUserId);
+        if (!pr || !me || pr.hostId !== me.id) return;
+        const title = (e.target.title.value || '').trim();
+        const password = (e.target.password.value || '').trim();
+        if (!title || !password) {
+          toast(isMr() ? 'कृपया रूमचे नाव आणि पासवर्ड भरा.' : 'Please enter both room name and password.', 'warn');
+          return;
+        }
+        DBService.updatePrivateRoom(roomId, { title, password });
+        const updated = DBService.getPrivateRooms().find(x => x.id === roomId);
+        if (updated && typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.upsertPrivateRoomRemote === 'function') {
+            sb.upsertPrivateRoomRemote(updated).catch(err => console.warn('private_rooms sync skipped:', err?.message || err));
+          }
+        }
+        closeModal();
+        toast(isMr() ? 'खाजगी रूमची माहिती अपडेट झाली!' : 'Private room updated!', 'success');
+        this.render();
+      },
+      confirmDeletePrivateRoom(roomId) {
+        const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+        const me = DBService.getUser(State.currentUserId);
+        if (!pr || !me || pr.hostId !== me.id) {
+          toast(isMr() ? 'फक्त रूमचे मालकच ही रूम हटवू शकतात.' : 'Only the room owner can delete this room.', 'error');
+          return;
+        }
+        const ok = confirm(isMr()
+          ? `तुम्हाला "${pr.title}" ही खाजगी रूम कायमची हटवायची आहे का?`
+          : `Are you sure you want to permanently delete "${pr.title}"?`);
+        if (!ok) return;
+        if (State.tempPrivateRoomMsgs) delete State.tempPrivateRoomMsgs[roomId];
+        if (State.activePrivateRoomId === roomId) State.activePrivateRoomId = null;
+        if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.leaveRoom();
+        DBService.deletePrivateRoom(roomId);
+        closeModal();
+        toast(isMr() ? 'कायमस्वरूपी रूम हटवली.' : 'Permanent room deleted.', 'info');
         this.render();
       },
       exitPublicVoiceRoom(roomId) {
