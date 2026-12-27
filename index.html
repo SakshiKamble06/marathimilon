@@ -2887,6 +2887,11 @@
         if (State.tempPrivateRoomMsgs) delete State.tempPrivateRoomMsgs[roomId];
         State.activePrivateRoomId = null;
       }
+      if (typeof State !== 'undefined' && State.activePublicRoomId) {
+        const pubId = State.activePublicRoomId;
+        if (State.tempPublicRoomMsgs) delete State.tempPublicRoomMsgs[pubId];
+        State.activePublicRoomId = null;
+      }
     }
 
   </script>
@@ -9715,6 +9720,8 @@ Object.assign(App, {
           patch.speakerRequests = nextReqs.length;
         }
         if (r) DBService.updateVoiceRoom(roomId, patch);
+        if (State.tempPublicRoomMsgs) delete State.tempPublicRoomMsgs[roomId];
+        if (State.activePublicRoomId === roomId) State.activePublicRoomId = null;
         if (State.pubRoomSeated) State.pubRoomSeated[roomId] = false;
         if (State.pubRoomMuted) State.pubRoomMuted[roomId] = true;
         State.minimizedVoiceRoom = null;
@@ -10010,10 +10017,24 @@ Object.assign(App, {
           seatFor(7),
           seatFor(8)
         ];
-        const msgs = Array.isArray(r.messages) ? r.messages : [
-          { from: 'system', text: isMr() ? 'मराठी मिलन समुदाय व्हॉइस रूममध्ये स्वागत आहे! कृपया आदराने संवाद साधा.' : 'Welcome to Marathi Milan Community Voice Room! Please keep the conversation respectful.' },
-          { from: 'u2', sender: 'स्नेहल', text: isMr() ? 'नमस्कार सर्वांना! छान चर्चा सुरू आहे.' : 'Namaskar everyone! Great session.' }
-        ];
+        if (!State.tempPublicRoomMsgs || typeof State.tempPublicRoomMsgs !== 'object') {
+          State.tempPublicRoomMsgs = {};
+        }
+        if (State.activePublicRoomId !== roomId) {
+          State.tempPublicRoomMsgs[roomId] = [];
+          State.activePublicRoomId = roomId;
+          if (Array.isArray(r.messages) && r.messages.length > 0) {
+            DBService.updateVoiceRoom(roomId, { messages: [] });
+          }
+        }
+        const tempPubMsgs = Array.isArray(State.tempPublicRoomMsgs[roomId]) ? State.tempPublicRoomMsgs[roomId] : [];
+        const pubWelcomeMsg = {
+          from: 'system',
+          text: isMr()
+            ? 'रूममध्ये स्वागत आहे! येथील चॅट तात्पुरते (Temporary) आहे — बाहेर पडल्यावर जुने संदेश दिसणार नाहीत. कृपया आदराने संवाद साधा.'
+            : 'Welcome to the room! Chat here is temporary — old messages clear when you leave. Please keep the conversation respectful.'
+        };
+        const msgs = [pubWelcomeMsg, ...tempPubMsgs];
 
         openModal(`
           <div class="relative overflow-hidden text-white rounded-t-3xl sm:rounded-2xl flex flex-col max-h-[94dvh] sm:max-h-[92vh] w-full"
@@ -10678,11 +10699,12 @@ Object.assign(App, {
         if (!r) return;
         const senderInfo = this._getActiveVoiceRoomSender();
         const sender = senderInfo.name;
-        const messages = Array.isArray(r.messages) ? [...r.messages] : [
-          { from: 'system', text: isMr() ? 'मराठी मिलन समुदाय व्हॉइस रूममध्ये स्वागत आहे!' : 'Welcome to Marathi Milan Community Voice Room!' }
-        ];
+        if (!State.tempPublicRoomMsgs || typeof State.tempPublicRoomMsgs !== 'object') {
+          State.tempPublicRoomMsgs = {};
+        }
+        const messages = Array.isArray(State.tempPublicRoomMsgs[roomId]) ? [...State.tempPublicRoomMsgs[roomId]] : [];
         messages.push({ from: senderInfo.id, sender, text });
-        DBService.updateVoiceRoom(roomId, { messages: messages.slice(-30) });
+        State.tempPublicRoomMsgs[roomId] = messages.slice(-30);
         if (typeof this._broadcastPublicRoomSync === 'function') {
           this._broadcastPublicRoomSync(roomId);
         }
