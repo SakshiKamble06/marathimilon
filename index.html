@@ -2935,6 +2935,18 @@
     function esc(str) {
       return String(str ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
     }
+    function generateRandomPassword(len = 6) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = 'MM';
+      if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+        const arr = new Uint32Array(len);
+        crypto.getRandomValues(arr);
+        for (let i = 0; i < len; i++) out += chars[arr[i] % chars.length];
+      } else {
+        for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return out;
+    }
     function formatINR(num) {
       return '₹' + Number(num || 0).toLocaleString('en-IN');
     }
@@ -7157,7 +7169,7 @@ Object.assign(App, {
                 <h3 class="font-extrabold text-brand-900 text-base">
                   <i class="fa-solid fa-bolt text-saffron-600 mr-1.5"></i>${mr ? 'त्वरित नोंदणी (Quick Register)' : 'Quick Registration'}
                 </h3>
-                <p class="text-[11px] text-gray-500">${mr ? 'फक्त ४ माहिती भरा • Default Password: 123456' : 'Just 4 details • Default Password: 123456'}</p>
+                <p class="text-[11px] text-gray-500">${mr ? 'फक्त ४ माहिती भरा • सुरक्षित ऑटो-पासवर्ड तयार होईल' : 'Just 4 details • Secure auto password will be generated'}</p>
               </div>
               <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -7190,7 +7202,7 @@ Object.assign(App, {
                 </div>
               </div>
               <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900">
-                <i class="fa-solid fa-key mr-1"></i>${mr ? 'तुमचा Login ID: <b>मोबाईल नंबर</b> | Default Password: <b>123456</b>' : 'Login ID: <b>Mobile Number</b> | Default Password: <b>123456</b>'}
+                <i class="fa-solid fa-key mr-1"></i>${mr ? 'तुमचा Login ID: <b>मोबाईल नंबर</b> | Password: <b>Welcome Letter मध्ये मिळेल</b>' : 'Login ID: <b>Mobile Number</b> | Password: <b>Shown in Welcome Letter</b>'}
               </div>
               <div class="flex gap-2 pt-1">
                 <button type="button" onclick="closeModal(); App.navigate('register');" class="px-3 py-2.5 rounded-xl border border-gray-300 text-gray-700 font-bold text-xs">
@@ -7266,7 +7278,7 @@ Object.assign(App, {
         }
 
         const loginId = mobile;
-        const loginPassword = '123456';
+        const loginPassword = (typeof generateRandomPassword === 'function') ? generateRandomPassword(6) : ('MM' + Math.random().toString(36).slice(2, 8).toUpperCase());
         const authEmail = `${mobile}@marathimilan.in`;
         const nextNum = 10021 + DBService.getUsers().length;
         const newUser = {
@@ -7324,7 +7336,7 @@ Object.assign(App, {
         this.render();
         this.openWelcomeLetterModal(newUser, loginId, loginPassword, DBService.getPlan('free'));
         if (!sbActive) {
-          toast(isMr() ? 'त्वरित नोंदणी यशस्वी! Password: 123456' : 'Quick registration successful! Password: 123456', 'success');
+          toast(isMr() ? `त्वरित नोंदणी यशस्वी! तुमचा पासवर्ड Welcome Letter मध्ये आहे: ${loginPassword}` : `Quick registration successful! Your password is in the Welcome Letter: ${loginPassword}`, 'success');
         }
       },
       checkRegMobileLive(inputEl) {
@@ -7489,7 +7501,7 @@ Object.assign(App, {
         }
 
         const loginId = check.mobile || ('MM' + String(Date.now()).slice(-6));
-        const loginPassword = '123456';
+        const loginPassword = (typeof generateRandomPassword === 'function') ? generateRandomPassword(6) : ('MM' + Math.random().toString(36).slice(2, 8).toUpperCase());
         const refCode = State.pendingRefCode || localStorage.getItem('mm_pending_ref_v1') || '';
         const uniqueId = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
           ? 'u_' + crypto.randomUUID()
@@ -16354,7 +16366,7 @@ Object.assign(App, {
           toast(isMr() ? 'हा मोबाईल नंबर आधीच नोंदणीकृत आहे! (१ नंबर = १ ID)' : 'This mobile number is already registered! (1 Number = 1 ID)', 'error');
           return;
         }
-        const loginPassword = '123456';
+        const loginPassword = (typeof generateRandomPassword === 'function') ? generateRandomPassword(6) : ('MM' + Math.random().toString(36).slice(2, 8).toUpperCase());
         const staffList = DBService.getStaff();
         const staffRec = staffList.find(s =>
           s.id === State.currentAgentId ||
