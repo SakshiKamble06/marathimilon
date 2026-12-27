@@ -9344,8 +9344,8 @@ Object.assign(App, {
 
             <!-- Bottom Floating Yo Chat + Voice Controls Bar -->
             <div class="px-3 sm:px-4 py-2.5 sm:py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-black/35 border-t border-white/10 flex items-center gap-1.5 sm:gap-2">
-              <form onsubmit="App.sendPrivateRoomMsg(event,'${pr.id}')" class="flex-1 flex gap-1.5">
-                <input id="priv-room-input-${pr.id}" name="msg" required placeholder="${isMr() ? 'रूममध्ये संदेश लिहा...' : 'Say something...'}" class="flex-1 px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-xs text-white placeholder-rose-200 focus:outline-none focus:ring-1 focus:ring-saffron-400" />
+              <form onsubmit="App.sendPrivateRoomMsg(event,'${pr.id}')" autocomplete="off" class="flex-1 flex gap-1.5">
+                <input id="priv-room-input-${pr.id}" name="msg" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required placeholder="${isMr() ? 'रूममध्ये संदेश लिहा...' : 'Say something...'}" class="flex-1 px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-xs text-white placeholder-rose-200 focus:outline-none focus:ring-1 focus:ring-saffron-400" />
                 <button type="button" onclick="startVoiceInput('priv-room-input-${pr.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 shrink-0" title="${t('voiceTyping')}"><i class="fa-solid fa-microphone-lines text-xs"></i></button>
                 <button type="submit" class="w-9 h-9 rounded-full bg-saffron-500 text-brand-950 font-bold shrink-0"><i class="fa-solid fa-paper-plane text-xs"></i></button>
               </form>
@@ -10176,8 +10176,8 @@ Object.assign(App, {
 
             <!-- Bottom Floating Yo Toolbar -->
             <div class="px-3 sm:px-4 py-2.5 sm:py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-black/35 border-t border-white/10 flex items-center gap-1.5 sm:gap-2">
-              <form onsubmit="event.preventDefault(); App.sendPublicRoomMsg('${r.id}', this.msg.value, ${canSpeak}); this.reset();" class="flex-1 flex gap-1.5">
-                <input id="pub-room-input-${r.id}" name="msg" required placeholder="${isMr() ? 'कमेंट लिहा...' : 'Write a message...'}" class="flex-1 px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-xs text-white placeholder-rose-200 focus:outline-none focus:ring-1 focus:ring-saffron-400" />
+              <form onsubmit="event.preventDefault(); App.sendPublicRoomMsg('${r.id}', this.msg.value, ${canSpeak}); this.reset();" autocomplete="off" class="flex-1 flex gap-1.5">
+                <input id="pub-room-input-${r.id}" name="msg" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required placeholder="${isMr() ? 'कमेंट लिहा...' : 'Write a message...'}" class="flex-1 px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-xs text-white placeholder-rose-200 focus:outline-none focus:ring-1 focus:ring-saffron-400" />
                 <button type="button" onclick="App.toggleYoEmojiTray('${r.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 shrink-0 text-sm" title="${isMr() ? 'इमोजी / स्मायली' : 'Emotions / Smileys'}">😊</button>
                 <button type="button" onclick="startVoiceInput('pub-room-input-${r.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 shrink-0" title="${t('voiceTyping')}"><i class="fa-solid fa-microphone-lines text-xs"></i></button>
                 <button type="submit" class="w-9 h-9 rounded-full bg-saffron-500 text-brand-950 font-bold shrink-0"><i class="fa-solid fa-paper-plane text-xs"></i></button>
@@ -13211,8 +13211,8 @@ Object.assign(App, {
                     </div>`;
                 })()}
 
-                <form onsubmit="App.sendChat(event)" class="p-3 bg-white border-t border-gray-100 flex gap-2">
-                  <input id="chat-input" placeholder="${isMr() ? `${partner.name.split(' ')[0]} यांना संदेश लिहा...` : `Message ${partner.nameEn.split(' ')[0]}...`}" class="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
+                <form onsubmit="App.sendChat(event)" autocomplete="off" class="p-3 bg-white border-t border-gray-100 flex gap-2">
+                  <input id="chat-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="${isMr() ? `${partner.name.split(' ')[0]} यांना संदेश लिहा...` : `Message ${partner.nameEn.split(' ')[0]}...`}" class="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
                   <button type="button" onclick="startVoiceInput('chat-input')" class="px-3 rounded-xl bg-saffron-100 border border-saffron-400 text-amber-900" title="${t('voiceTyping')}"><i class="fa-solid fa-microphone"></i></button>
                   <button type="submit" class="px-4 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold shrink-0"><i class="fa-solid fa-paper-plane mr-1"></i>${isMr() ? 'पाठवा' : 'Send'}</button>
                 </form>
