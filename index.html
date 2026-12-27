@@ -13124,63 +13124,50 @@ Object.assign(App, {
             <div class="pub-room-body flex flex-col flex-1 min-h-0">
               <div class="pub-room-stage-pane flex flex-col shrink-0">
             ${(isTheaterOn || theaterVideo) ? (() => {
-              const av = theaterVideo;
-              const collapsed = !!(State.pubRoomVideoCollapsed && State.pubRoomVideoCollapsed[r.id]);
-              return `
-                <div class="pub-room-theater-panel shrink-0 overflow-hidden">
-                  <div class="px-3 py-1.5 bg-black/75 flex items-center justify-between gap-2 text-[10px]">
-                    <span class="font-extrabold text-saffron-300 truncate flex items-center gap-1.5 min-w-0">
-                      <span class="w-1.5 h-1.5 rounded-full ${av ? 'bg-rose-500 live-dot' : 'bg-saffron-400'} shrink-0"></span>
-                      <i class="fa-solid fa-clapperboard text-[10px] shrink-0"></i>
-                      <span class="truncate">${esc(av?.title || (isMr() ? 'मिनी थिएटर • व्हिडिओ प्लेअर' : 'Mini Theater • Video Player'))}</span>
-                    </span>
-                    <div class="flex items-center gap-1 shrink-0">
-                      <button type="button" onclick="App.openRoomVideoModal('${r.id}')" class="px-2 py-0.5 rounded-full bg-saffron-500/90 hover:bg-saffron-400 text-brand-950 font-extrabold inline-flex items-center gap-1" title="${isMr() ? 'व्हिडिओ निवडा / बदला' : 'Select / Change Video'}">
-                        <i class="fa-solid fa-folder-open text-[9px]"></i><span>${av ? (isMr() ? 'बदला' : 'Change') : (isMr() ? 'व्हिडिओ निवडा' : 'Pick')}</span>
-                      </button>
-                      ${av?.originalUrl ? `
-                        <button type="button" onclick="App.openUrlInVlc('${esc(av.originalUrl)}')" class="px-2 py-0.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-extrabold inline-flex items-center gap-1" title="Open in VLC Player">
-                          <i class="fa-solid fa-play text-[8px]"></i><span>VLC</span>
-                        </button>
-                      ` : ''}
-                      <button type="button" onclick="App.toggleRoomVideoCollapse('${r.id}')" class="px-2 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold">
-                        <span id="pub-video-toggle-lbl-${r.id}">${collapsed ? (isMr() ? 'दाखवा' : 'Show') : (isMr() ? 'लपवा' : 'Hide')}</span>
-                      </button>
-                      <button type="button" onclick="if(State.pubRoomTheater) State.pubRoomTheater['${r.id}']=false; if(State.pubRoomLocalVideo) delete State.pubRoomLocalVideo['${r.id}']; ${this.canManagePublicRoom(r) && r.activeVideo ? `App.stopRoomVideo('${r.id}');` : `App.openPublicVoiceRoom('${r.id}');`}"
-                        class="w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center" title="${isMr() ? 'थिएटर बंद करा' : 'Close Theater'}"><i class="fa-solid fa-xmark text-[9px]"></i></button>
-                    </div>
-                  </div>
-                  <div id="pub-video-body-${r.id}" class="${collapsed ? 'hidden' : ''} bg-black">
-                    ${av
-                      ? ((av.type === 'youtube' || av.type === 'vimeo')
-                          ? `<div id="pub-theater-player-${r.id}" class="pub-room-theater-video w-full" data-plyr-provider="${esc(av.type)}" data-plyr-embed-id="${esc(av.id || '')}"></div>`
-                          : ((av.type === 'mp4' || av.type === 'hls')
-                              ? `<video id="pub-theater-player-${r.id}" ${av.type === 'mp4' ? `src="${esc(av.url)}"` : ''} class="pub-room-theater-video w-full max-h-52 bg-black mx-auto block" controls playsinline></video>`
-                              : `<div class="p-4 text-center space-y-2">
-                                   <div class="text-xs font-bold text-saffron-200">${isMr() ? 'हा स्ट्रीम VLC Player मध्ये सर्वोत्तम चालेल!' : 'Best played in VLC Player!'}</div>
-                                   <button type="button" onclick="App.openUrlInVlc('${esc(av.originalUrl)}')" class="px-4 py-2 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-xs shadow">
-                                     <i class="fa-solid fa-play mr-1"></i>${isMr() ? 'VLC Player मध्ये उघडा' : 'Open in VLC Player'}
-                                   </button>
-                                 </div>`))
-                      : `<div class="px-4 py-5 flex flex-col items-center justify-center gap-2.5 text-center bg-gradient-to-b from-[#12040d] to-black">
-                           <div class="w-11 h-11 rounded-2xl bg-saffron-500/20 border border-saffron-400/40 text-saffron-300 flex items-center justify-center text-lg"><i class="fa-solid fa-clapperboard"></i></div>
-                           <div class="text-xs font-extrabold text-white">${isMr() ? 'मिनी थिएटर तयार आहे! व्हिडिओ निवडा' : 'Mini Theater Ready! Choose a Video'}</div>
-                           <div class="flex flex-wrap items-center justify-center gap-2">
-                             <button type="button" onclick="App.openRoomVideoModal('${r.id}')" class="px-3.5 py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-[11px] shadow inline-flex items-center gap-1.5">
-                               <i class="fa-solid fa-link"></i>${isMr() ? 'YouTube / MP4 लिंक' : 'YouTube / MP4 URL'}
-                             </button>
-                             <label class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-[11px] cursor-pointer inline-flex items-center gap-1.5">
-                               <i class="fa-solid fa-folder-open text-saffron-300"></i>${isMr() ? 'लोकल फाईल' : 'Local File'}
-                               <input type="file" accept="video/*,.mkv,.mp4,.webm,.mov" class="hidden" onchange="App.openLocalVideoInTheater('${r.id}', this)" />
-                             </label>
-                             <button type="button" onclick="App.openRoomVideoModal('${r.id}')" class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-[11px] shadow inline-flex items-center gap-1.5">
-                               <i class="fa-solid fa-play"></i>VLC Player
-                             </button>
-                           </div>
-                         </div>`}
-                  </div>
+              const lockedArrTh = Array.isArray(r.lockedSeats) ? r.lockedSeats.map(Number) : [];
+              const allLockedTh = !!r.allSeatsLocked;
+              const canManageTh = this.canManagePublicRoom(r);
+              const compactStripHtml = `
+                <div id="pub-room-stage-${r.id}" class="flex items-start gap-2.5 overflow-x-auto hide-scrollbar px-3 py-2 bg-black/55 border-b border-white/10 shrink-0">
+                  ${seats.map(s => {
+                    if (s.open) {
+                      const seatLocked = allLockedTh || lockedArrTh.includes(Number(s.no));
+                      const emptyClick = canManageTh
+                        ? `App.openSeatModerationModal('${r.id}', ${s.no})`
+                        : (seatLocked
+                            ? `toast('${isMr() ? 'ही सीट लॉक आहे!' : 'Seat locked!'}','warn')`
+                            : `App.applyForPublicSeat('${r.id}', ${canSpeak}, ${s.no})`);
+                      return `
+                        <button type="button" onclick="${emptyClick}" class="flex flex-col items-center gap-0.5 shrink-0 active:scale-95 transition" title="${isMr() ? `सीट ${s.no}` : `Seat ${s.no}`}">
+                          <div class="w-10 h-10 rounded-full border-2 border-dashed ${seatLocked ? 'border-amber-400/70 bg-amber-500/15 text-amber-300' : 'border-saffron-300/50 bg-white/5 text-saffron-300'} flex items-center justify-center">
+                            <i class="fa-solid ${seatLocked ? 'fa-lock' : 'fa-chair'} text-xs"></i>
+                          </div>
+                          <span class="text-[9px] text-saffron-200/80 font-bold leading-none">${s.no}</span>
+                        </button>`;
+                    }
+                    const isHostSeat = String(s.role || '').toUpperCase() === 'HOST';
+                    return `
+                      <div class="flex flex-col items-center gap-0.5 shrink-0 cursor-pointer"
+                        data-room="${esc(r.id)}" data-uid="${esc(s.userId || '')}" data-seat="${s.no}" data-name="${esc(s.name || '')}" data-speak="${canSpeak ? '1' : '0'}"
+                        onclick="App.openRoomUserQuickActionModal(this.dataset.room, this.dataset.uid, Number(this.dataset.seat), this.dataset.name, this.dataset.speak==='1')">
+                        <div class="relative">
+                          <div id="pub-seat-dp-${r.id}-${s.no}" data-seat-user-id="${esc(s.userId || '')}" data-seat-no="${s.no}" data-is-me="${s.isMe ? '1' : '0'}"
+                            class="w-10 h-10 rounded-full p-0.5 ${isHostSeat ? 'bg-gradient-to-tr from-saffron-400 to-rose-400' : (!s.muted ? 'bg-emerald-400' : 'bg-white/25')} overflow-hidden shadow">
+                            ${s.photo
+                              ? `<img src="${esc(s.photo)}" alt="" class="w-full h-full rounded-full object-cover object-top" />`
+                              : `<div class="w-full h-full rounded-full bg-brand-800 text-white font-extrabold text-[10px] flex items-center justify-center">${esc(getAvatarInitials(s.name))}</div>`}
+                          </div>
+                          ${isHostSeat ? `<span class="absolute -top-1 left-1/2 -translate-x-1/2 px-1 rounded-full bg-saffron-500 text-brand-950 text-[7px] font-extrabold leading-tight"><i class="fa-solid fa-crown"></i></span>` : ''}
+                          <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full ${s.muted ? 'bg-rose-600' : 'bg-emerald-500'} border border-black text-white text-[7px] flex items-center justify-center">
+                            <i class="fa-solid ${s.muted ? 'fa-microphone-slash' : 'fa-microphone'}"></i>
+                          </span>
+                        </div>
+                        <span class="text-[9px] font-bold text-white/90 truncate max-w-[44px] leading-none">${esc(s.name)}</span>
+                      </div>`;
+                  }).join('')}
                 </div>`;
-            })() : ''}
+              return compactStripHtml + this._renderTheaterPanelHtml(r.id, theaterVideo, canManageTh, false);
+            })() : `
             <!-- Yo-Style Room Notice Banner & Quick Room Switcher -->
             <div class="pub-room-meta-strip px-3 sm:px-4 py-1 bg-gradient-to-r from-saffron-500/20 via-rose-500/15 to-saffron-500/20 border-b border-white/10 flex items-center justify-between gap-2 text-[10px]">
               <div class="truncate text-saffron-200 font-semibold">
