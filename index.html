@@ -9950,6 +9950,9 @@ Object.assign(App, {
             DBService.updatePrivateRoom(roomId, { messages: [] });
           }
         }
+        if (typeof this._ensurePrivateRoomRealtime === 'function') {
+          this._ensurePrivateRoomRealtime(roomId);
+        }
         const tempMsgs = Array.isArray(State.tempPrivateRoomMsgs[roomId]) ? State.tempPrivateRoomMsgs[roomId] : [];
         const welcomeMsg = {
           from: 'system',
@@ -10484,6 +10487,49 @@ Object.assign(App, {
           if (overlay && overlay.parentNode) overlay.remove();
         }, 2500);
       },
+      _ensurePrivateRoomRealtime(roomId) {
+        if (!roomId) return null;
+        if (!this._privRoomChannels) this._privRoomChannels = new Map();
+        if (this._privRoomChannels.has(roomId)) return this._privRoomChannels.get(roomId);
+        try {
+          if (typeof DBService === 'undefined' || !DBService.isSupabaseActive()) return null;
+          const sb = DBService.getSupabase && DBService.getSupabase().getClient ? DBService.getSupabase().getClient() : null;
+          if (!sb) return null;
+          const ch = sb.channel('mm-priv-room-' + roomId, { config: { broadcast: { self: false } } });
+          ch
+            .on('broadcast', { event: 'priv_msg' }, ({ payload }) => {
+              if (!payload || payload.roomId !== roomId || !payload.msg) return;
+              if (State.activePrivateRoomId !== roomId) return;
+              const newMsg = payload.msg;
+              if (!State.tempPrivateRoomMsgs || typeof State.tempPrivateRoomMsgs !== 'object') {
+                State.tempPrivateRoomMsgs = {};
+              }
+              const list = Array.isArray(State.tempPrivateRoomMsgs[roomId]) ? [...State.tempPrivateRoomMsgs[roomId]] : [];
+              list.push(newMsg);
+              State.tempPrivateRoomMsgs[roomId] = list.slice(-25);
+              const feed = document.getElementById('priv-room-feed-' + roomId);
+              if (feed) {
+                const wrap = document.createElement('div');
+                wrap.innerHTML = this._buildPrivateChatBubbleHtml(newMsg, State.currentUserId);
+                while (wrap.firstChild) feed.appendChild(wrap.firstChild);
+                while (feed.children.length > 25) feed.removeChild(feed.firstChild);
+                feed.scrollTop = feed.scrollHeight;
+              }
+            })
+            .on('broadcast', { event: 'priv_emoji' }, ({ payload }) => {
+              if (!payload || payload.roomId !== roomId || !payload.emoji) return;
+              if (State.activePrivateRoomId !== roomId) return;
+              this.showPrivateSeatDpEmoji(roomId, payload.emoji, payload.from || '');
+              const stage = document.getElementById('priv-room-stage-' + roomId);
+              if (stage) this.spawnReactionBurstOnStage(stage, payload.emoji, 3);
+            })
+            .subscribe();
+          this._privRoomChannels.set(roomId, ch);
+          return ch;
+        } catch (e) {
+          return null;
+        }
+      },
       sendPrivateRoomMsg(e, roomId) {
         e.preventDefault();
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
@@ -10500,6 +10546,10 @@ Object.assign(App, {
         const newMsg = { from: senderInfo.id, sender, text, time: timeStr };
         messages.push(newMsg);
         State.tempPrivateRoomMsgs[roomId] = messages.slice(-25);
+        try {
+          const ch = this._ensurePrivateRoomRealtime(roomId);
+          if (ch) ch.send({ type: 'broadcast', event: 'priv_msg', payload: { roomId, msg: newMsg } });
+        } catch (err) {}
         e.target.reset();
         const feed = document.getElementById('priv-room-feed-' + roomId);
         if (feed) {
@@ -10525,6 +10575,13 @@ Object.assign(App, {
         const newMsg = { from: senderInfo.id, sender, text: emoji, time: timeStr };
         messages.push(newMsg);
         State.tempPrivateRoomMsgs[roomId] = messages.slice(-25);
+        try {
+          const ch = this._ensurePrivateRoomRealtime(roomId);
+          if (ch) {
+            ch.send({ type: 'broadcast', event: 'priv_msg', payload: { roomId, msg: newMsg } });
+            ch.send({ type: 'broadcast', event: 'priv_emoji', payload: { roomId, emoji, from: senderInfo.id } });
+          }
+        } catch (err) {}
         this.showPrivateSeatDpEmoji(roomId, emoji, senderInfo.id);
         const stage = document.getElementById('priv-room-stage-' + roomId);
         if (stage) {
@@ -10569,13 +10626,31 @@ Object.assign(App, {
                 patch.seatRequests = payload.seatRequests;
                 patch.speakerRequests = payload.seatRequests.length;
               }
-              if (Array.isArray(payload.messages)) patch.messages = payload.messages.slice(-30);
               if (Object.keys(patch).length) {
                 DBService.updateVoiceRoom(roomId, patch);
                 if (document.getElementById('pub-room-stage-' + roomId)) {
                   const canSpeak = DBService.getPlan(DBService.getUser(State.currentUserId)?.planId)?.features?.voiceRooms === 'speak';
                   this.openPublicVoiceRoom(roomId, !!canSpeak);
                 }
+              }
+            })
+            .on('broadcast', { event: 'pub_msg' }, ({ payload }) => {
+              if (!payload || payload.roomId !== roomId || !payload.msg) return;
+              if (!document.getElementById('pub-room-stage-' + roomId)) return;
+              const m = payload.msg;
+              if (!State.tempPublicRoomMsgs || typeof State.tempPublicRoomMsgs !== 'object') {
+                State.tempPublicRoomMsgs = {};
+              }
+              const list = Array.isArray(State.tempPublicRoomMsgs[roomId]) ? [...State.tempPublicRoomMsgs[roomId]] : [];
+              list.push(m);
+              State.tempPublicRoomMsgs[roomId] = list.slice(-30);
+              const feed = document.getElementById('pub-room-feed-' + roomId);
+              if (feed) {
+                const row = document.createElement('div');
+                row.innerHTML = `<span class="font-bold text-saffron-400">${esc(m.sender || '')}:</span> <span class="text-white/95">${this._formatRoomMsgHtml(m.text || '')}</span>`;
+                feed.appendChild(row);
+                while (feed.children.length > 30) feed.removeChild(feed.firstChild);
+                feed.scrollTop = feed.scrollHeight;
               }
             })
             .on('broadcast', { event: 'room_emoji' }, ({ payload }) => {
@@ -11362,11 +11437,13 @@ Object.assign(App, {
           State.tempPublicRoomMsgs = {};
         }
         const messages = Array.isArray(State.tempPublicRoomMsgs[roomId]) ? [...State.tempPublicRoomMsgs[roomId]] : [];
-        messages.push({ from: senderInfo.id, sender, text });
+        const newPubMsg = { from: senderInfo.id, sender, text };
+        messages.push(newPubMsg);
         State.tempPublicRoomMsgs[roomId] = messages.slice(-30);
-        if (typeof this._broadcastPublicRoomSync === 'function') {
-          this._broadcastPublicRoomSync(roomId);
-        }
+        try {
+          const ch = this._ensurePublicRoomRealtime(roomId);
+          if (ch) ch.send({ type: 'broadcast', event: 'pub_msg', payload: { roomId, msg: newPubMsg } });
+        } catch (err) {}
 
         // Update chat feed in-place so the room modal NEVER blinks or interrupts animations/WebRTC
         const feed = document.getElementById('pub-room-feed-' + roomId);
