@@ -20317,6 +20317,24 @@ if (typeof App !== 'undefined' && typeof App.loadMoreProfilesFromSupabase !== 'f
 }
   </script>
 </body></html>
-  </script>
+  
+
+async function adminDeleteProfile(userId, userName) {
+  const ok = confirm(`"${userName}" chi profile nakki delete karaychi ka? Ha data parat milnar nahi.`);
+  if (!ok) return;
+
+  try {
+    await sb.from('profile_private_contacts').delete().eq('profile_id', userId);
+    const { error } = await sb.from('profiles').delete().eq('id', userId);
+    if (error) throw error;
+
+    alert(`"${userName}" chi profile successfully delete zali!`);
+    location.reload();
+  } catch (err) {
+    alert("Profile delete error: " + err.message);
+  }
+}
+
+</script>
 </body>
 </html>
