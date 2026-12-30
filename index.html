@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#6e1026" />
+<meta name="theme-color" content="#6e1026" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="मराठी मिलन" />
@@ -768,6 +768,9 @@
       },
       save() {
         try {
+          if (this._data && Array.isArray(this._data.users) && typeof this.isSupabaseActive === 'function' && this.isSupabaseActive()) {
+            this._data.users.forEach(u => { if (u) { delete u.password; delete u.loginPassword; } });
+          }
           localStorage.setItem(DB_KEY, JSON.stringify(this._data));
           return true;
         } catch (err) {
@@ -1757,12 +1760,17 @@
       async fetchProfiles(filters = {}) {
         const sb = this.getClient();
         if (!sb) return DBService.getUsers();
+        const limit = Math.max(1, Math.min(100, Number(filters.limit) || 24));
+        const offset = Math.max(0, Number(filters.offset) || 0);
         let q = sb.from('profiles').select('*').eq('is_blocked', false);
         if (filters.gender) q = q.eq('gender', filters.gender);
         if (filters.cityEn) q = q.ilike('city_en', `%${filters.cityEn}%`);
+        if (filters.district) q = q.ilike('district', `%${filters.district}%`);
+        if (filters.caste) q = q.ilike('caste', `%${filters.caste}%`);
         if (filters.maritalStatus) q = q.eq('marital_status', filters.maritalStatus);
-        if (filters.limit) q = q.limit(filters.limit);
-        const { data, error } = await q.order('created_at', { ascending: false });
+        const { data, error } = await q
+          .order('created_at', { ascending: false })
+          .range(offset, offset + limit - 1);
         if (error) throw error;
         return data || [];
       },
@@ -2414,7 +2422,7 @@
           title_mr: room.titleMr || room.titleEn || 'Community Voice Room',
           title_en: room.titleEn || room.titleMr || 'Community Voice Room',
           category: room.category || 'general',
-          max_seats: Number(room.maxSeats) || 8,
+          max_seats: Math.min(6, Number(room.maxSeats) || 6),
           is_active: room.active !== false,
           updated_at: new Date().toISOString()
         };
@@ -2706,6 +2714,17 @@
 
       _createPeer(remoteId, isInitiator) {
         if (this._peers.has(remoteId)) return this._peers.get(remoteId);
+        if (this._peers.size >= 5) {
+          if (typeof toast === 'function') {
+            toast(
+              typeof isMr === 'function' && isMr()
+                ? 'व्हॉइस रूममध्ये एका वेळी जास्तीत जास्त ६ स्पीकर्सना परवानगी आहे.'
+                : 'Maximum 6 active speakers are allowed in a voice room at once.',
+              'warn'
+            );
+          }
+          return null;
+        }
         const pc = new RTCPeerConnection({ iceServers: this.getIceServers() });
         this._peers.set(remoteId, pc);
 
@@ -2801,6 +2820,7 @@
                 if (!payload || payload.to !== this._peerId) return;
                 try {
                   const pc = this._createPeer(payload.from, false);
+                  if (!pc) return;
                   await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
                   const answer = await pc.createAnswer();
                   await pc.setLocalDescription(answer);
@@ -4699,7 +4719,11 @@
           if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
             const sb = DBService.getSupabase();
             if (sb && typeof sb.fetchProfiles === 'function') {
-              const list = await sb.fetchProfiles({ limit: 100 });
+              State.profilesPageOffset = 0;
+              State.profilesHasMore = true;
+              const list = await sb.fetchProfiles({ limit: 24, offset: 0 });
+              State.profilesPageOffset = Array.isArray(list) ? list.length : 0;
+              State.profilesHasMore = Array.isArray(list) && list.length >= 24;
               if (Array.isArray(list)) {
                 list.forEach(p => {
                   if (!p || p.id === currentProfile.id) return;
@@ -4811,7 +4835,7 @@
               titleMr: sr.title_mr || sr.title_en || 'Community Voice Room',
               titleEn: sr.title_en || sr.title_mr || 'Community Voice Room',
               category: sr.category || 'general',
-              maxSeats: Number(sr.max_seats) || 8,
+              maxSeats: Math.min(6, Number(sr.max_seats) || 6),
               active: sr.is_active !== false,
               status: sr.is_active !== false ? 'LIVE' : 'CLOSED',
               hostMr: 'Marathi Milan Host',
@@ -6164,8 +6188,8 @@ Object.assign(App, {
       viewLogin() {
         let saved = {};
         try { saved = JSON.parse(localStorage.getItem('mm_saved_login_v1') || '{}'); } catch (e) {}
-        const savedUser = saved.userId || '9876543210';
-        const savedPass = saved.password || 'milan1234';
+        const savedUser = saved.userId || '';
+        const savedPass = '';
         const isSaved = !!saved.remember;
         return `
           <div class="max-w-md mx-auto bg-white rounded-2xl border border-saffron-500/25 p-6 shadow-sm space-y-4 mt-4">
@@ -6262,7 +6286,10 @@ Object.assign(App, {
             toast(isMr() ? 'यशस्वीरित्या लॉगिन झाले! (Supabase Auth)' : 'Signed in securely! (Supabase Auth)', 'success');
             this.render();
           }).catch((err) => {
-            // Fallback for Agent-registered or locally password-updated users when exact local password matches
+            // Strict Supabase Auth: लोकल पासवर्ड बायपास बंद
+            toast((isMr() ? 'लॉगिन अयशस्वी (Supabase Auth): ' : 'Login failed: ') + (err?.message || 'Invalid credentials'), 'error');
+            return;
+            // Legacy fallback disabled:
             const normIn = userId.replace(/\s+/g, '').toLowerCase();
             const inDigits = cleanMob.length >= 10 ? cleanMob.slice(-10) : '';
             const localMatch = DBService.getUsers().find(u => {
@@ -6282,7 +6309,7 @@ Object.assign(App, {
                 return;
               }
               if (savePass) {
-                localStorage.setItem('mm_saved_login_v1', JSON.stringify({ userId, password, remember: true }));
+                localStorage.setItem('mm_saved_login_v1', JSON.stringify({ userId, remember: true }));
               } else {
                 localStorage.removeItem('mm_saved_login_v1');
               }
@@ -6314,7 +6341,7 @@ Object.assign(App, {
           }
         }
         if (savePass) {
-          localStorage.setItem('mm_saved_login_v1', JSON.stringify({ userId, password, role: 'user', remember: true }));
+          localStorage.setItem('mm_saved_login_v1', JSON.stringify({ userId, role: 'user', remember: true }));
         } else {
           localStorage.removeItem('mm_saved_login_v1');
         }
@@ -15659,7 +15686,9 @@ Object.assign(App, {
           window.print();
           return;
         }
-        win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Marathi Milan Biodata</title></head><body style="font-family:Inter,'Noto Sans Devanagari',sans-serif;padding:20px;background:#fff;">${el.outerHTML}<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>`);
+        win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Marathi Milan Biodata</title></head><body style="font-family:Inter,'Noto Sans Devanagari',sans-serif;padding:20px;background:#fff;">${el.outerHTML}<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script>
+  <script>
+`);
         win.document.close();
       },
       openScheduleMeetingModal(staffId, partyAId = '', partyBId = '') {
@@ -20233,7 +20262,7 @@ Object.assign(App, {
     window.addEventListener('DOMContentLoaded', () => App.init());
   </script>
   <script>
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
@@ -20257,6 +20286,37 @@ Object.assign(App, {
       };
       document.getElementById('mm-pwa-dismiss-btn').onclick = () => bar.remove();
     });
+  </script>
+
+  <script>
+/* === सुधारणा #4: Load More Profiles (Server-side Pagination) === */
+if (typeof App !== 'undefined' && typeof App.loadMoreProfilesFromSupabase !== 'function') {
+  App.loadMoreProfilesFromSupabase = async function (extraFilters = {}) {
+    if (typeof DBService.isSupabaseActive !== 'function' || !DBService.isSupabaseActive()) return 0;
+    const sb = DBService.getSupabase();
+    if (!sb || typeof sb.fetchProfiles !== 'function') return 0;
+    const offset = Number(State.profilesPageOffset) || 0;
+    const limit = 24;
+    const list = await sb.fetchProfiles({ ...extraFilters, limit, offset });
+    let added = 0;
+    if (Array.isArray(list)) {
+      list.forEach(p => {
+        if (!p || p.id === State.currentUserId) return;
+        const u = this._mapSupabaseProfile(p);
+        if (u) {
+          this._mergeSupabaseUser(u, null);
+          added++;
+        }
+      });
+      State.profilesPageOffset = offset + list.length;
+      State.profilesHasMore = list.length >= limit;
+    }
+    this.render();
+    return added;
+  };
+}
+  </script>
+</body></html>
   </script>
 </body>
 </html>
