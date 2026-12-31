@@ -2508,10 +2508,9 @@
         return data;
       },
 
-      async deleteEPinRemote(code) {const sb = this.getClient();
+      async deleteEPinRemote(code) {
         const sb = this.getClient();
         if (!sb) throw new Error('Supabase is not configured.');
-        
         const { error } = await sb.from('epins').delete().eq('code', String(code || '').trim().toUpperCase());
         if (error) throw error;
         return true;
@@ -20355,5 +20354,340 @@ if (typeof App !== 'undefined' && typeof App.loadMoreProfilesFromSupabase !== 'f
       }
     }
   </script>
+<!-- MM_ADMIN_BIODATA_START -->
+<style>
+  @media print {
+    #printable-biodata, #printable-biodata * { visibility: visible !important; }
+    #printable-biodata {
+      position: fixed !important;
+      left: 0; top: 0; width: 100%;
+      background: #ffffff !important;
+      padding: 20px !important;
+      box-shadow: none !important;
+      border: 2px solid #8f1d3d !important;
+    }
+  }
+</style>
+<script>
+(function () {
+  if (typeof App === 'undefined') return;
+
+  function valOrDash(v) {
+    const s = String(v ?? '').trim();
+    return s ? s : '—';
+  }
+
+  Object.assign(App, {
+    buildAdminBiodataText(u) {
+      if (!u) return '';
+      const pid = typeof getProfileId === 'function' ? getProfileId(u) : u.id;
+      const plan = typeof DBService !== 'undefined' ? DBService.getPlan(u.planId || 'free') : { nameMr: u.planId || 'Free' };
+      const loc = [u.village, u.taluka, u.district].filter(Boolean).join(', ') || u.city || u.cityEn || '—';
+      const phone = u.phone || u.mobile || '—';
+      const lines = [
+        '==============================',
+        '   मराठी मिलन | संपूर्ण बायोडाटा',
+        '==============================',
+        `प्रोफाइल आयडी (ID): ${pid}`,
+        `पूर्ण नाव: ${valOrDash(u.name || u.nameEn)}`,
+        `प्रकार: ${u.gender === 'female' ? 'वधू (Female)' : u.gender === 'male' ? 'वर (Male)' : valOrDash(u.gender)}`,
+        `वय / जन्मतारीख: ${valOrDash(u.age)} वर्षे / ${valOrDash(u.dob)}`,
+        `वैवाहिक स्थिती: ${valOrDash(u.maritalStatus)}`,
+        `उंची / वजन / वर्ण: ${valOrDash(u.height)} / ${valOrDash(u.weight)} / ${valOrDash(u.complexion)}`,
+        `रक्तगट: ${valOrDash(u.bloodGroup)}`,
+        '',
+        '--- शिक्षण व व्यवसाय ---',
+        `शिक्षण: ${valOrDash(u.education)}`,
+        `व्यवसाय / नोकरी: ${valOrDash(u.occupation)}`,
+        `कंपनी / कामाचे ठिकाण: ${valOrDash(u.companyName)} / ${valOrDash(u.workLocation)}`,
+        `वार्षिक उत्पन्न: ${valOrDash(u.income)}`,
+        '',
+        '--- धर्म, जात व कुंडली ---',
+        `धर्म / जात / उपजात: ${valOrDash(u.religion)} / ${valOrDash(u.community)} / ${valOrDash(u.subCaste)}`,
+        `रास / नक्षत्र / गोत्र: ${valOrDash(u.rashi)} / ${valOrDash(u.nakshatra)} / ${valOrDash(u.gotra)}`,
+        `जन्मवेळ / जन्मठिकाण: ${valOrDash(u.birthTime)} / ${valOrDash(u.birthPlace)}`,
+        '',
+        '--- कौटुंबिक व पत्ता ---',
+        `वडील: ${valOrDash(u.fatherName)} (${valOrDash(u.fatherOcc)})`,
+        `आई: ${valOrDash(u.motherName)} (${valOrDash(u.motherOcc)})`,
+        `भावंडे: ${valOrDash(u.siblings)}`,
+        `शहर / जिल्हा: ${loc}`,
+        `संपूर्ण पत्ता: ${valOrDash(u.fullAddress)}`,
+        '',
+        '--- संपर्क माहिती ---',
+        `मोबाईल: ${phone}`,
+        `पालकांचा मोबाईल: ${valOrDash(u.parentMobile)}`,
+        `ईमेल: ${valOrDash(u.email)}`,
+        `सदस्यत्व प्लॅन: ${plan ? (plan.nameMr || plan.nameEn) : 'Free'} | KYC: ${valOrDash(u.kycStatus)}`,
+        '',
+        '--- माझ्याबद्दल (Bio) ---',
+        valOrDash(u.bioMr || u.bioEn),
+        '=============================='
+      ];
+      return lines.join('\n');
+    },
+
+    downloadAdminBiodataTxt(userId) {
+      const u = DBService.getUser(userId);
+      if (!u) return;
+      const text = this.buildAdminBiodataText(u);
+      const pid = typeof getProfileId === 'function' ? getProfileId(u) : u.id;
+      const safeName = String(u.nameEn || u.name || 'Member').replace(/[^a-zA-Z0-9\u0900-\u097F_-]+/g, '_');
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Biodata_${pid}_${safeName}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast(isMr() ? 'बायोडाटा डाउनलोड झाला!' : 'Biodata downloaded!', 'success');
+    },
+
+    shareAdminBiodataWhatsApp(userId) {
+      const u = DBService.getUser(userId);
+      if (!u) return;
+      const text = this.buildAdminBiodataText(u);
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    },
+
+    copyAdminBiodataText(userId) {
+      const u = DBService.getUser(userId);
+      if (!u) return;
+      const text = this.buildAdminBiodataText(u);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          toast(isMr() ? 'संपूर्ण बायोडाटा कॉपी झाला!' : 'Full biodata copied!', 'success');
+        }).catch(() => toast('Copy failed', 'error'));
+      }
+    },
+
+    async openAdminFullBiodata(userId) {
+      const u = DBService.getUser(userId);
+      if (!u) {
+        toast(isMr() ? 'सदस्य सापडला नाही.' : 'Member not found.', 'error');
+        return;
+      }
+      // Supabase मधून Private Contact (फोन/ईमेल/पत्ता) उपलब्ध असल्यास आणा
+      if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+        try {
+          const priv = await DBService.getSupabase().fetchPrivateContact(u.supabaseUserId || u.id);
+          if (priv) {
+            if (priv.phone && !u.phone) u.phone = priv.phone;
+            if (priv.email && !u.email) u.email = priv.email;
+            if (priv.full_address && !u.fullAddress) u.fullAddress = priv.full_address;
+          }
+        } catch (e) {}
+      }
+
+      const pid = typeof getProfileId === 'function' ? getProfileId(u) : u.id;
+      const photo = typeof getUserPhoto === 'function' ? getUserPhoto(u) : '';
+      const plan = DBService.getPlan(u.planId || 'free');
+      const loc = [u.village, u.taluka, u.district].filter(Boolean).join(', ') || u.city || u.cityEn || '—';
+
+      const row = (label, val) => `
+        <div class="flex justify-between gap-2 py-1 border-b border-gray-100 text-xs">
+          <span class="text-gray-500 font-medium">${esc(label)}</span>
+          <span class="text-gray-900 font-semibold text-right">${esc(valOrDash(val))}</span>
+        </div>`;
+
+      openModal(`
+        <div id="printable-biodata" class="p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2 border-b border-saffron-500/30 pb-3">
+            <div class="flex items-center gap-3">
+              ${photo
+                ? `<img src="${esc(photo)}" alt="" class="w-16 h-16 rounded-2xl object-cover object-top border-2 border-brand-700 shadow" />`
+                : `<div class="w-16 h-16 rounded-2xl bg-brand-800 text-white flex items-center justify-center font-extrabold text-xl">${esc(getAvatarInitials(u.name || u.nameEn))}</div>`}
+              <div>
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-brand-700">मराठी मिलन • संपूर्ण बायोडाटा</div>
+                <h3 class="text-lg font-extrabold text-brand-900 leading-tight">${esc(u.name || u.nameEn)}</h3>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
+                  <span class="px-2 py-0.5 rounded-full bg-brand-50 text-brand-800 font-bold">ID: ${esc(pid)}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">${esc(plan.nameMr || plan.nameEn)}</span>
+                  <span class="px-2 py-0.5 rounded-full ${u.kycStatus === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-700'} font-bold">KYC: ${esc(u.kycStatus || 'pending')}</span>
+                </div>
+              </div>
+            </div>
+            <button onclick="closeModal()" class="no-print w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+
+          <div class="space-y-3">
+            <div class="rounded-2xl bg-cream/60 border border-saffron-500/20 p-3">
+              <div class="text-xs font-extrabold text-brand-800 mb-1.5"><i class="fa-solid fa-user mr-1"></i>वैयक्तिक माहिती (Personal)</div>
+              ${row('प्रकार (Gender)', u.gender === 'female' ? 'वधू (Female)' : u.gender === 'male' ? 'वर (Male)' : u.gender)}
+              ${row('वय / जन्मतारीख', (u.age ? u.age + ' वर्षे' : '—') + (u.dob ? ' (' + u.dob + ')' : ''))}
+              ${row('वैवाहिक स्थिती', u.maritalStatus)}
+              ${row('उंची / वजन', valOrDash(u.height) + ' / ' + valOrDash(u.weight))}
+              ${row('वर्ण / रक्तगट', valOrDash(u.complexion) + ' / ' + valOrDash(u.bloodGroup))}
+            </div>
+
+            <div class="rounded-2xl bg-white border border-gray-200 p-3">
+              <div class="text-xs font-extrabold text-brand-800 mb-1.5"><i class="fa-solid fa-graduation-cap mr-1"></i>शिक्षण व व्यवसाय (Education & Career)</div>
+              ${row('शिक्षण', u.education)}
+              ${row('व्यवसाय / पद', u.occupation)}
+              ${row('कंपनी / कामाचे ठिकाण', valOrDash(u.companyName) + ' / ' + valOrDash(u.workLocation))}
+              ${row('वार्षिक उत्पन्न', u.income)}
+            </div>
+
+            <div class="rounded-2xl bg-white border border-gray-200 p-3">
+              <div class="text-xs font-extrabold text-brand-800 mb-1.5"><i class="fa-solid fa-om mr-1"></i>धर्म, जात व कुंडली</div>
+              ${row('धर्म / जात', valOrDash(u.religion) + ' / ' + valOrDash(u.community))}
+              ${row('उपजात', u.subCaste)}
+              ${row('रास / नक्षत्र', valOrDash(u.rashi) + ' / ' + valOrDash(u.nakshatra))}
+              ${row('गोत्र / देवक', valOrDash(u.gotra) + ' / ' + valOrDash(u.devak))}
+              ${row('जन्मवेळ / जन्मठिकाण', valOrDash(u.birthTime) + ' / ' + valOrDash(u.birthPlace))}
+            </div>
+
+            <div class="rounded-2xl bg-white border border-gray-200 p-3">
+              <div class="text-xs font-extrabold text-brand-800 mb-1.5"><i class="fa-solid fa-people-roof mr-1"></i>कौटुंबिक व संपर्क माहिती</div>
+              ${row('वडील', valOrDash(u.fatherName) + (u.fatherOcc ? ' (' + u.fatherOcc + ')' : ''))}
+              ${row('आई', valOrDash(u.motherName) + (u.motherOcc ? ' (' + u.motherOcc + ')' : ''))}
+              ${row('भावंडे', u.siblings)}
+              ${row('गाव / तालुका / जिल्हा', loc)}
+              ${row('संपूर्ण पत्ता', u.fullAddress)}
+              ${row('मोबाईल नंबर', u.phone || u.mobile)}
+              ${row('पालकांचा मोबाईल', u.parentMobile)}
+              ${row('ईमेल', u.email)}
+            </div>
+
+            ${(u.bioMr || u.bioEn) ? `
+              <div class="rounded-2xl bg-amber-50/60 border border-amber-200 p-3 text-xs">
+                <div class="font-extrabold text-brand-800 mb-1">माझ्याबद्दल (Bio)</div>
+                <p class="text-gray-700 leading-relaxed">${esc(u.bioMr || u.bioEn)}</p>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="no-print grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-gray-200 text-xs">
+            <button type="button" onclick="window.print()" class="py-2.5 px-3 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold shadow flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-file-pdf"></i><span>PDF / Print</span>
+            </button>
+            <button type="button" onclick="App.downloadAdminBiodataTxt('${esc(u.id)}')" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold shadow flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-download"></i><span>Download</span>
+            </button>
+            <button type="button" onclick="App.shareAdminBiodataWhatsApp('${esc(u.id)}')" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow flex items-center justify-center gap-1.5">
+              <i class="fa-brands fa-whatsapp text-sm"></i><span>Share</span>
+            </button>
+            <button type="button" onclick="App.copyAdminBiodataText('${esc(u.id)}')" class="py-2.5 px-3 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-bold shadow flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-copy"></i><span>Copy</span>
+            </button>
+          </div>
+        </div>
+      `);
+    },
+
+    renderAdminMemberSearchResults(query = '') {
+      const box = document.getElementById('mm-admin-search-results');
+      if (!box) return;
+      const genderFilter = document.getElementById('mm-admin-search-gender')?.value || '';
+      const q = String(query || '').trim().toLowerCase();
+      const users = DBService.getUsers() || [];
+
+      const filtered = users.filter(u => {
+        if (genderFilter && u.gender !== genderFilter) return false;
+        if (!q) return true;
+        const pid = (typeof getProfileId === 'function' ? getProfileId(u) : u.id || '').toLowerCase();
+        const hay = [
+          u.name, u.nameEn, pid, u.id, u.phone, u.mobile, u.email,
+          u.city, u.cityEn, u.district, u.taluka, u.community, u.education, u.planId
+        ].filter(Boolean).join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (!filtered.length) {
+        box.innerHTML = `<div class="text-center py-4 text-xs text-gray-500">${isMr() ? 'कोणताही सदस्य सापडला नाही.' : 'No matching members found.'}</div>`;
+        return;
+      }
+
+      const shown = filtered.slice(0, 25);
+      box.innerHTML = `
+        <div class="text-[11px] text-gray-500 mb-2 font-semibold">
+          ${isMr() ? `एकूण ${filtered.length} पैकी ${shown.length} सदस्य दाखवत आहे` : `Showing ${shown.length} of ${filtered.length} members`}
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-96 overflow-y-auto pr-1">
+          ${shown.map(u => {
+            const pid = typeof getProfileId === 'function' ? getProfileId(u) : u.id;
+            const photo = typeof getUserPhoto === 'function' ? getUserPhoto(u) : '';
+            const plan = DBService.getPlan(u.planId || 'free');
+            return `
+              <div class="rounded-xl border border-gray-200 bg-white p-3 flex flex-col justify-between gap-2.5 shadow-sm">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  ${photo
+                    ? `<img src="${esc(photo)}" alt="" class="w-11 h-11 rounded-xl object-cover object-top border border-saffron-400 shrink-0" />`
+                    : `<div class="w-11 h-11 rounded-xl bg-brand-800 text-white flex items-center justify-center font-bold text-sm shrink-0">${esc(getAvatarInitials(u.name || u.nameEn))}</div>`}
+                  <div class="min-w-0 flex-1">
+                    <div class="font-bold text-xs text-brand-900 truncate">${esc(u.name || u.nameEn)} <span class="text-[10px] font-normal text-gray-500">(${esc(pid)})</span></div>
+                    <div class="text-[11px] text-gray-600 truncate">${esc(u.age || '—')} yrs • ${esc(u.city || u.district || '—')} • ${esc(u.community || '—')}</div>
+                    <div class="text-[10px] text-gray-500 truncate">📞 ${esc(u.phone || u.mobile || '—')} • 👑 ${esc(plan.nameEn || u.planId || 'Free')}</div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+                  <button type="button" onclick="App.openAdminFullBiodata('${esc(u.id)}')" class="py-1.5 px-2 rounded-lg bg-brand-800 hover:bg-brand-900 text-white font-bold flex items-center justify-center gap-1">
+                    <i class="fa-solid fa-id-card"></i><span>Biodata</span>
+                  </button>
+                  <button type="button" onclick="App.shareAdminBiodataWhatsApp('${esc(u.id)}')" class="py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-1">
+                    <i class="fa-brands fa-whatsapp"></i><span>Share</span>
+                  </button>
+                  <button type="button" onclick="App.downloadAdminBiodataTxt('${esc(u.id)}')" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold flex items-center justify-center gap-1">
+                    <i class="fa-solid fa-download"></i><span>Download</span>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    },
+
+    injectAdminMemberSearchBar() {
+      const root = document.getElementById('app-root');
+      if (!root || document.getElementById('mm-admin-member-search-box')) return;
+      const box = document.createElement('div');
+      box.id = 'mm-admin-member-search-box';
+      box.className = 'mb-5 bg-white rounded-2xl border-2 border-saffron-500/40 p-4 shadow-sm space-y-3';
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-extrabold text-brand-900 text-sm sm:text-base flex items-center gap-2">
+              <i class="fa-solid fa-magnifying-glass text-brand-700"></i>
+              <span>${isMr() ? 'सदस्य शोध, पूर्ण बायोडाटा, शेअर व डाउनलोड' : 'Member Search, Full Biodata, Share & Download'}</span>
+            </h3>
+            <p class="text-[11px] text-gray-500">${isMr() ? 'नाव, मोबाईल नंबर, ID, शहर किंवा जातीनुसार सदस्य शोधा.' : 'Search by Name, Mobile, Profile ID, City, or Caste.'}</p>
+          </div>
+          <button type="button" onclick="App.syncAllFromSupabase(true)" class="px-3 py-1.5 rounded-xl bg-saffron-100 hover:bg-saffron-200 text-brand-900 text-xs font-bold border border-saffron-400">
+            <i class="fa-solid fa-rotate mr-1"></i>${isMr() ? 'डेटा रिफ्रेश करा' : 'Refresh'}
+          </button>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="mm-admin-search-input" type="text"
+            oninput="App.renderAdminMemberSearchResults(this.value)"
+            placeholder="${isMr() ? 'नाव, मोबाईल, ID, शहर किंवा जात टाईप करा...' : 'Type name, mobile, ID, city, or caste...'}"
+            class="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
+          <select id="mm-admin-search-gender"
+            onchange="App.renderAdminMemberSearchResults(document.getElementById('mm-admin-search-input')?.value || '')"
+            class="px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold bg-white">
+            <option value="">${isMr() ? 'सर्व (वधू + वर)' : 'All Genders'}</option>
+            <option value="female">${isMr() ? 'फक्त वधू (Female)' : 'Female Only'}</option>
+            <option value="male">${isMr() ? 'फक्त वर (Male)' : 'Male Only'}</option>
+          </select>
+        </div>
+        <div id="mm-admin-search-results"></div>
+      `;
+      root.prepend(box);
+      this.renderAdminMemberSearchResults('');
+    }
+  });
+
+  const _origRender = App.render.bind(App);
+  App.render = function () {
+    _origRender();
+    if (typeof State !== 'undefined' && State.view === 'admin') {
+      App.injectAdminMemberSearchBar();
+    }
+  };
+})();
+</script>
+<!-- MM_ADMIN_BIODATA_END -->
 </body>
 </html>
