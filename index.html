@@ -308,7 +308,21 @@
       .no-print { display: none !important; }
     }
 
-  </style>
+  
+      @keyframes mm-ticker-rtl {
+        0% { transform: translateX(100%); }
+        100% { transform: translateX(-100%); }
+      }
+      .mm-pub-ticker-track {
+        display: inline-block;
+        white-space: nowrap;
+        padding-left: 100%;
+        animation: mm-ticker-rtl var(--mm-ticker-speed, 18s) linear infinite;
+      }
+      .mm-pub-ticker-wrap:hover .mm-pub-ticker-track {
+        animation-play-state: paused;
+      }
+    </style>
 
 <style>
 /* === VOICE ROOM UI FIXES === */
@@ -8142,7 +8156,81 @@ Object.assign(App, {
         document.body.appendChild(overlay);
       },
 
-      openCheckout(itemType, itemId) {
+      getPubTickerConfig() {
+        try {
+          const raw = localStorage.getItem('mm_pub_ticker_cfg');
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return {
+          enabled: true,
+          text: isMr()
+            ? 'मराठी मिलन Public Voice Room मध्ये आपले स्वागत आहे! कृपया शांतता व आदर राखा.'
+            : 'Welcome to Marathi Milan Public Voice Room! Please stay respectful.',
+          speed: 18,
+          bg: '#7c2d12',
+          color: '#fef3c7'
+        };
+      },
+
+      openPubTickerSettingsModal() {
+        const cfg = this.getPubTickerConfig();
+        const existing = document.getElementById('mm-ticker-settings-modal');
+        if (existing) existing.remove();
+        const overlay = document.createElement('div');
+        overlay.id = 'mm-ticker-settings-modal';
+        overlay.className = 'fixed inset-0 z-[9999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4';
+        overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+        overlay.innerHTML = `
+          <div class="w-full max-w-sm rounded-2xl bg-white text-gray-900 shadow-2xl p-4 space-y-3 text-xs">
+            <div class="flex items-center justify-between border-b pb-2">
+              <div class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-bullhorn text-saffron-600 mr-1.5"></i>${isMr() ? 'Public Room Notification सेटिंग्ज' : 'Public Room Notification Settings'}</div>
+              <button type="button" onclick="document.getElementById('mm-ticker-settings-modal')?.remove()" class="text-gray-500 hover:text-black font-bold">✕</button>
+            </div>
+            <label class="flex items-center gap-2 cursor-pointer font-bold bg-saffron-50 border border-saffron-200 rounded-xl p-2.5">
+              <input id="mm-tkr-enabled" type="checkbox" ${cfg.enabled ? 'checked' : ''} class="w-4 h-4 accent-emerald-600" />
+              <span>${isMr() ? 'Notification पट्टी ON ठेवा (30 सेकंदांनंतर स्क्रोल होईल)' : 'Enable Notification Ticker (scrolls after 30s)'}</span>
+            </label>
+            <div class="space-y-1">
+              <label class="font-bold text-gray-700">${isMr() ? 'स्क्रोलिंग मेसेज (Right to Left):' : 'Scrolling Message (Right to Left):'}</label>
+              <textarea id="mm-tkr-text" rows="3" class="w-full rounded-xl border border-gray-300 p-2 text-xs focus:ring-2 focus:ring-saffron-400 outline-none">${esc(cfg.text || '')}</textarea>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="font-bold text-gray-700 block mb-0.5">${isMr() ? 'स्पीड (सेकंद)' : 'Speed (sec)'}</label>
+                <input id="mm-tkr-speed" type="number" min="6" max="60" value="${Number(cfg.speed) || 18}" class="w-full rounded-lg border border-gray-300 px-2 py-1" />
+              </div>
+              <div>
+                <label class="font-bold text-gray-700 block mb-0.5">${isMr() ? 'बॅकग्राउंड रंग' : 'BG Color'}</label>
+                <input id="mm-tkr-bg" type="color" value="${esc(cfg.bg || '#7c2d12')}" class="w-full h-7 rounded border border-gray-300" />
+              </div>
+              <div>
+                <label class="font-bold text-gray-700 block mb-0.5">${isMr() ? 'टेक्स्ट रंग' : 'Text Color'}</label>
+                <input id="mm-tkr-color" type="color" value="${esc(cfg.color || '#fef3c7')}" class="w-full h-7 rounded border border-gray-300" />
+              </div>
+            </div>
+            <div class="flex gap-2 pt-2">
+              <button type="button" onclick="App.savePubTickerConfig()" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow">${isMr() ? 'सेव्ह करा' : 'Save Settings'}</button>
+              <button type="button" onclick="document.getElementById('mm-ticker-settings-modal')?.remove()" class="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold">${isMr() ? 'बंद करा' : 'Close'}</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(overlay);
+      },
+
+      savePubTickerConfig() {
+        const cfg = {
+          enabled: !!document.getElementById('mm-tkr-enabled')?.checked,
+          text: (document.getElementById('mm-tkr-text')?.value || '').trim(),
+          speed: Math.max(6, Math.min(60, Number(document.getElementById('mm-tkr-speed')?.value) || 18)),
+          bg: document.getElementById('mm-tkr-bg')?.value || '#7c2d12',
+          color: document.getElementById('mm-tkr-color')?.value || '#fef3c7'
+        };
+        localStorage.setItem('mm_pub_ticker_cfg', JSON.stringify(cfg));
+        document.getElementById('mm-ticker-settings-modal')?.remove();
+        toast(isMr() ? 'Public Room Notification सेटिंग्ज सेव्ह झाल्या!' : 'Notification settings saved!', 'success');
+      },
+
+            openCheckout(itemType, itemId) {
         if (State.role === 'guest' || !State.currentUserId) {
           toast(isMr() ? 'कृपया आधी युझर म्हणून लॉगिन करा.' : 'Please sign in as a User first.', 'info');
           this.navigate('login');
@@ -11363,6 +11451,7 @@ Object.assign(App, {
               return canManage ? `
                 <div class="px-3 sm:px-4 pt-2 flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
                   <span class="text-saffron-200 font-bold"><i class="fa-solid fa-shield-halved mr-1"></i>${isMr() ? 'होस्ट कंट्रोल्स (सीटवर क्लिक करून Mute/Take Down/Kick/Ban)' : 'Host Controls (Click any seat to moderate)'}</span>
+                  <button type="button" onclick="App.openPubTickerSettingsModal()" class="px-2.5 py-1 rounded-full font-bold transition bg-saffron-500/90 hover:bg-saffron-400 text-brand-950 shadow" title="${isMr() ? 'Notification पट्टी सेटिंग्ज' : 'Ticker Notification Settings'}"><i class="fa-solid fa-bullhorn mr-1"></i>${isMr() ? 'सूचना पट्टी' : 'Ticker'}</button>
                   <button type="button" onclick="App.toggleAllSeatsLock('${r.id}')" class="px-2.5 py-1 rounded-full font-bold transition ${allLocked ? 'bg-amber-500 text-brand-950' : 'bg-white/15 hover:bg-white/25 text-white border border-white/20'}">
                     <i class="fa-solid ${allLocked ? 'fa-lock' : 'fa-lock-open'} mr-1"></i>${allLocked ? (isMr() ? 'सर्व सीट्स अनलॉक करा' : 'Unlock All Seats') : (isMr() ? 'सर्व सीट्स लॉक करा' : 'Lock All Seats')}
                   </button>
@@ -11604,6 +11693,22 @@ Object.assign(App, {
           const feed = document.getElementById('pub-room-feed-' + r.id);
           if (feed) feed.scrollTop = feed.scrollHeight;
         }, 20);
+        // Auto-hide system welcome notification after 30s & show Right-to-Left Ticker
+        setTimeout(() => {
+          const cfg = (typeof App.getPubTickerConfig === 'function') ? App.getPubTickerConfig() : { enabled: true, text: 'मराठी मिलन Public Voice Room मध्ये आपले स्वागत आहे! कृपया शांतता आणि आदर राखा.', speed: 18, bg: '#7c2d12', color: '#fef3c7' };
+          if (!cfg.enabled || !cfg.text) return;
+          const feedEl = document.getElementById(`pub-room-feed-${roomId}`);
+          if (!feedEl || document.getElementById(`pub-room-ticker-${roomId}`)) return;
+          const bar = document.createElement('div');
+          bar.id = `pub-room-ticker-${roomId}`;
+          bar.className = 'mm-pub-ticker-wrap mx-3 sm:mx-4 mb-2 rounded-xl overflow-hidden border border-saffron-400/40 shadow text-[11px] font-bold flex items-center gap-2 px-2 py-1.5';
+          bar.style.background = cfg.bg || '#7c2d12';
+          bar.style.color = cfg.color || '#fef3c7';
+          bar.style.setProperty('--mm-ticker-speed', `${Number(cfg.speed) || 18}s`);
+          bar.innerHTML = `<i class="fa-solid fa-bullhorn shrink-0 text-saffron-300"></i><div class="overflow-hidden flex-1"><div class="mm-pub-ticker-track">${esc(cfg.text)}</div></div>`;
+          feedEl.parentNode.insertBefore(bar, feedEl);
+        }, 30000);
+
         // Auto-hide system welcome notification after 30s
         setTimeout(() => {
           const feed = document.getElementById('pub-room-feed-' + r.id);
@@ -12472,6 +12577,9 @@ Object.assign(App, {
                 </button>
                 <button type="button" onclick="App.approveAllSeatRequests('${r.id}')" class="px-3.5 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold">
                   <i class="fa-solid fa-hand mr-1"></i>${isMr() ? 'Speaker मंजूर' : 'Approve Speakers'} (${(Array.isArray(r.seatRequests) ? r.seatRequests.length : (r.speakerRequests || 0))})
+                </button>
+                <button type="button" onclick="App.openPubTickerSettingsModal()" class="px-3.5 py-2.5 rounded-xl bg-saffron-100 hover:bg-saffron-200 text-saffron-900 font-bold">
+                  <i class="fa-solid fa-bullhorn mr-1"></i>${isMr() ? 'सूचना पट्टी सेटिंग्ज' : 'Ticker Settings'}
                 </button>
               </div>
             </form>
