@@ -5506,8 +5506,13 @@ main, #app, .dashboard-container {
             return;
           }
           const target = (targetUserId && allUsers.find(u => u.id === targetUserId))
-            || allUsers.find(u => u.id === State.currentUserId)
-            || allUsers[0];
+            || (State.currentUserId && allUsers.find(u => u.id === State.currentUserId));
+          if (!target) {
+            State.role = 'guest';
+            State.currentUserId = null;
+            this.navigate('login');
+            return;
+          }
           State.currentUserId = target.id;
           State.view = 'home';
           DBService.updateUser(target.id, { online: true, isLoggedIn: true });
@@ -10324,7 +10329,7 @@ Object.assign(App, {
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-8 h-8 rounded-full ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद (Mute) करा' : 'Mute Room')}"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
                 ${isHost ? `<button type="button" onclick="App.openEditPrivateRoomModal('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300" title="${isMr() ? 'रूम बदला' : 'Edit Room'}"><i class="fa-solid fa-pen-to-square text-xs"></i></button>` : ''}
-                ${isHost ? `<button type="button" onclick="App.confirmDeletePrivateRoom('${pr.id}')" class="w-8 h-8 rounded-full bg-rose-700/80 hover:bg-rose-700 text-white" title="${isMr() ? 'रूम हटवा' : 'Delete Room'}"><i class="fa-solid fa-trash text-xs"></i></button>` : ''}
+                <!-- Delete Room button removed from private voice room header -->
                 <button onclick="App.exitPrivateRoom('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 shrink-0" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}"><i class="fa-solid fa-chevron-down text-xs"></i></button>
               </div>
             </div>
@@ -11197,11 +11202,12 @@ Object.assign(App, {
           }
         }
         const tempPubMsgs = Array.isArray(State.tempPublicRoomMsgs[roomId]) ? State.tempPublicRoomMsgs[roomId] : [];
+        const defaultPubWelcome = isMr()
+          ? 'रूममध्ये स्वागत आहे! येथील चॅट तात्पुरते (Temporary) आहे — बाहेर पडल्यावर जुने संदेश दिसणार नाहीत. कृपया आदराने संवाद साधा.'
+          : 'Welcome to the room! Chat here is temporary — old messages clear when you leave. Please keep the conversation respectful.';
         const pubWelcomeMsg = {
           from: 'system',
-          text: isMr()
-            ? 'रूममध्ये स्वागत आहे! येथील चॅट तात्पुरते (Temporary) आहे — बाहेर पडल्यावर जुने संदेश दिसणार नाहीत. कृपया आदराने संवाद साधा.'
-            : 'Welcome to the room! Chat here is temporary — old messages clear when you leave. Please keep the conversation respectful.'
+          text: (r.welcomeMessage && String(r.welcomeMessage).trim()) ? String(r.welcomeMessage).trim() : defaultPubWelcome
         };
         const msgs = [pubWelcomeMsg, ...tempPubMsgs];
 
@@ -11352,6 +11358,40 @@ Object.assign(App, {
               })()}
             </div>
 
+            <!-- Host Quick Seat Request Notifications -->
+            ${(() => {
+              if (!canManage) return '';
+              const reqs = Array.isArray(r.seatRequests) ? r.seatRequests : [];
+              if (!reqs.length) return '';
+              return `
+                <div class="mx-3 sm:mx-4 mb-2 rounded-2xl border border-saffron-400/50 bg-saffron-500/15 backdrop-blur-sm p-2.5 space-y-1.5 text-xs shadow">
+                  <div class="flex items-center justify-between text-[11px] font-extrabold text-saffron-200">
+                    <span><i class="fa-solid fa-bell mr-1 text-saffron-400 animate-pulse"></i>${isMr() ? `नवीन सीट अर्ज (${reqs.length})` : `New Seat Requests (${reqs.length})`}</span>
+                    ${reqs.length > 1 ? `<button type="button" onclick="App.approveAllSeatRequests('${r.id}')" class="px-2 py-0.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold">${isMr() ? 'सर्व मंजूर' : 'Approve All'}</button>` : ''}
+                  </div>
+                  <div class="space-y-1 max-h-28 overflow-y-auto hide-scrollbar">
+                    ${reqs.map(q => `
+                      <div class="flex items-center justify-between gap-2 bg-black/35 border border-white/10 rounded-xl px-2.5 py-1.5">
+                        <div class="flex items-center gap-2 min-w-0">
+                          ${q.photo
+                            ? `<img src="${esc(q.photo)}" alt="" class="w-6 h-6 rounded-full object-cover shrink-0 border border-saffron-300/60" onerror="this.style.display='none'" />`
+                            : `<div class="w-6 h-6 rounded-full bg-saffron-500/30 text-saffron-200 text-[10px] font-bold flex items-center justify-center shrink-0">${esc(getAvatarInitials(q.name || '?'))}</div>`}
+                          <div class="min-w-0">
+                            <div class="font-bold text-white truncate leading-tight">${esc(q.name || 'User')}</div>
+                            <div class="text-[10px] text-saffron-300 font-semibold leading-tight">${isMr() ? `सीट #${q.seatNo} साठी अर्ज` : `Applied for Seat #${q.seatNo}`}</div>
+                          </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button type="button" onclick="App.approveSeatRequest('${r.id}','${esc(q.userId)}',${Number(q.seatNo) || 6})" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold shadow" title="${isMr() ? 'मंजूर करा' : 'Accept'}">✓ ${isMr() ? 'मंजूर' : 'Accept'}</button>
+                          <button type="button" onclick="App.rejectSeatRequest('${r.id}','${esc(q.userId)}')" class="px-2 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white text-[10px] font-bold" title="${isMr() ? 'नकार द्या' : 'Reject'}">✕</button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            })()}
+
             <!-- Audience (Listeners - Auto-Muted) Section -->
             ${(() => {
               const seatedIds = new Set(seats.map(s => s.userId).filter(Boolean));
@@ -11373,7 +11413,10 @@ Object.assign(App, {
             <!-- Live In-Room Chat Feed -->
             <div id="pub-room-feed-${r.id}" class="glass-card mx-3 sm:mx-4 mb-2 p-2.5 sm:p-3 space-y-1.5 flex-1 min-h-[110px] max-h-40 sm:max-h-36 overflow-y-auto hide-scrollbar text-xs">
               ${msgs.map(m => m.from === 'system'
-                ? `<div data-pub-welcome-banner="true" class="text-[10px] text-saffron-300 bg-saffron-500/10 rounded-lg px-2 py-1 transition-opacity duration-300"><i class="fa-solid fa-shield-halved mr-1"></i>${esc(m.text)}</div>`
+                ? `<div data-pub-welcome-banner="true" class="flex items-start justify-between gap-2 text-[10px] text-saffron-300 bg-saffron-500/10 rounded-lg px-2 py-1 transition-opacity duration-300">
+                    <span class="min-w-0 break-words"><i class="fa-solid fa-shield-halved mr-1"></i>${esc(m.text)}</span>
+                    ${this.canManagePublicRoom(r) ? `<button type="button" onclick="App.editPublicRoomWelcomeMessage('${r.id}')" class="shrink-0 px-1.5 py-0.5 rounded bg-saffron-500/20 hover:bg-saffron-500/35 text-saffron-200 font-bold" title="${isMr() ? 'स्वागत संदेश बदला' : 'Edit Welcome Message'}"><i class="fa-solid fa-pen text-[9px]"></i></button>` : ''}
+                  </div>`
                 : `<div><span class="font-bold text-saffron-400">${esc(this._resolveRoomSenderName(m))}:</span> <span class="text-white/95">${esc(m.text).replace(/(@[\p{L}\p{N}_.-]+(?:\s+[\p{L}\p{N}_.-]+)?)/gu, '<span class="px-1 rounded bg-saffron-500/30 text-saffron-200 font-bold">$1</span>')}</span></div>`
               ).join('')}
             </div>
