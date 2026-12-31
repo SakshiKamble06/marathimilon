@@ -309,6 +309,40 @@
     }
 
   </style>
+
+<style>
+/* === VOICE ROOM UI FIXES === */
+/* Prevent top heading from clipping under fixed header */
+main, #app, .dashboard-container {
+  padding-top: 84px;
+}
+
+/* Hide mobile bottom navigation bar on desktop screens */
+@media (min-width: 768px) {
+  nav.fixed.bottom-0,
+  .bottom-nav,
+  #bottomNav,
+  .mobile-bottom-nav {
+    display: none !important;
+  }
+}
+
+/* Ensure content isn't covered by bottom bar on mobile */
+@media (max-width: 767px) {
+  body {
+    padding-bottom: 88px;
+  }
+}
+
+/* Prevent action buttons on room cards from overflowing horizontally */
+.room-card-actions,
+[class*="room-actions"] {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+</style>
+
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -10173,7 +10207,7 @@ Object.assign(App, {
               <i class="fa-solid fa-check mr-1"></i>${isMr() ? 'निमंत्रण स्वीकारा व प्रवेश करा' : 'Accept Invitation & Enter'}
             </button>
             <form onsubmit="App.verifyPrivateRoomPassword(event,'${pr.id}')" class="space-y-2.5 border-t pt-3">
-              <input name="password" type="password" required placeholder="${isMr() ? 'रूम पासवर्ड टाका' : 'Enter room password'}" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-mono" />
+              <input name="password" type="password" required placeholder="${isMr() ? 'रूम पासवर्ड टाका' : 'Enter room password'}" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-mono" / autocomplete="off">
               <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold text-xs shadow">
                 <i class="fa-solid fa-key mr-1"></i>${isMr() ? 'पासवर्डने प्रवेश करा' : 'Unlock with Password'}
               </button>
@@ -10616,7 +10650,7 @@ Object.assign(App, {
             <form onsubmit="App.saveEditPrivateRoom(event,'${pr.id}')" class="space-y-3 text-xs">
               <label class="block font-semibold text-gray-700">${isMr() ? 'रूमचे नाव *' : 'Room Name *'}
                 <input name="title" required value="${esc(pr.title || '')}" placeholder="${isMr() ? 'उदा. माझा खाजगी रूम' : 'e.g. My Private Room'}"
-                  class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
+                  class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" / autocomplete="off">
               </label>
               <label class="block font-semibold text-gray-700">${isMr() ? 'रूम पासवर्ड (४-१२ अक्षरे/अंक) *' : 'Room Password *'}
                 <input name="password" required value="${esc(pr.password || '')}" placeholder="${isMr() ? 'उदा. 4821' : 'e.g. 4821'}"
@@ -15149,8 +15183,8 @@ Object.assign(App, {
                   <span class="text-[10px] text-rose-100">${isMr() ? 'अ‍ॅडमिनने दिलेल्या ID / पासवर्डने थेट जॉईन करा' : 'Enter the ID & password shared by Admin'}</span>
                 </div>
                 <form onsubmit="App.joinPrivateRoomByPassword(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                  <input name="roomCode" required placeholder="${isMr() ? 'रूम कोड / ID (उदा. R1234)' : 'Room Code / ID (e.g. R1234)'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono uppercase" />
-                  <input name="roomPassword" type="password" required placeholder="${isMr() ? 'रूम पासवर्ड टाका' : 'Enter room password'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono" />
+                  <input name="roomCode" required placeholder="${isMr() ? 'रूम कोड / ID (उदा. R1234)' : 'Room Code / ID (e.g. R1234)'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono uppercase" / autocomplete="off">
+                  <input name="roomPassword" type="password" required placeholder="${isMr() ? 'रूम पासवर्ड टाका' : 'Enter room password'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono" / autocomplete="off">
                   <button type="submit" class="px-4 py-2.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold shadow">
                     <i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'रूममध्ये प्रवेश करा' : 'Enter Room'}
                   </button>
@@ -16010,10 +16044,10 @@ Object.assign(App, {
             </div>
             <form onsubmit="App.submitStaffCreateRoom(event, '${esc(me.id)}')" class="space-y-3 text-xs">
               <label class="block font-semibold text-gray-700">${isMr() ? 'रूमचे नाव (मराठी) *' : 'Room Title (Marathi) *'}
-                <input name="titleMr" required placeholder="${isMr() ? 'उदा. क्लायंट ओळख व चर्चा रूम' : 'e.g. Client Intro Room'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" />
+                <input name="titleMr" required placeholder="${isMr() ? 'उदा. क्लायंट ओळख व चर्चा रूम' : 'e.g. Client Intro Room'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" / autocomplete="off">
               </label>
               <label class="block font-semibold text-gray-700">${isMr() ? 'रूमचे नाव (English)' : 'Room Title (English)'}
-                <input name="titleEn" placeholder="e.g. Client Intro & Discussion Room" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" />
+                <input name="titleEn" placeholder="e.g. Client Intro & Discussion Room" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" / autocomplete="off">
               </label>
               <div class="grid grid-cols-2 gap-2.5">
                 <label class="block font-semibold text-gray-700">${isMr() ? 'रूमचा प्रकार' : 'Room Type'}
@@ -18739,7 +18773,7 @@ Object.assign(App, {
             <form onsubmit="App.createAdminVoiceRoom(event)" class="bg-white rounded-2xl border border-saffron-500/30 p-4 shadow-sm space-y-3">
               <h3 class="font-bold text-sm text-brand-900"><i class="fa-solid fa-plus-circle text-saffron-600 mr-1.5"></i>${isMr() ? 'नवीन Community Room तयार करा / वेळापत्रक ठरवा' : 'Create / Schedule New Community Room'}</h3>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
-                <input name="title" required placeholder="${isMr() ? 'रूमचे नाव (उदा. विकेंड मराठी संवाद)' : 'Room Title (e.g. Weekend Marathi Meet)'}" class="px-3 py-2 rounded-lg border" />
+                <input name="title" required placeholder="${isMr() ? 'रूमचे नाव (उदा. विकेंड मराठी संवाद)' : 'Room Title (e.g. Weekend Marathi Meet)'}" class="px-3 py-2 rounded-lg border" / autocomplete="off">
                 <select name="category" class="px-3 py-2 rounded-lg border bg-white">
                   ${categories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
                 </select>
@@ -20689,5 +20723,112 @@ if (typeof App !== 'undefined' && typeof App.loadMoreProfilesFromSupabase !== 'f
 })();
 </script>
 <!-- MM_ADMIN_BIODATA_END -->
+<!-- MM_ADMIN_LOGIN_FIX_START -->
+<script>
+(function () {
+  if (typeof App === 'undefined') return;
+  const _origAdminSubmit = App.handleAdminLoginSubmit ? App.handleAdminLoginSubmit.bind(App) : null;
+
+  App.handleAdminLoginSubmit = function (e) {
+    const role = document.getElementById('admin-login-role')?.value === 'agent' ? 'agent' : 'admin';
+    if (role !== 'admin') {
+      if (_origAdminSubmit) return _origAdminSubmit(e);
+      return;
+    }
+    e.preventDefault();
+    const rawId = (document.getElementById('admin-login-id')?.value || '').trim();
+    const password = (document.getElementById('admin-login-password')?.value || '').trim();
+
+    if (!rawId || !password) {
+      toast(isMr() ? 'कृपया अ‍ॅडमिन ईमेल/मोबाईल आणि पासवर्ड टाका.' : 'Please enter Admin email/mobile and password.', 'error');
+      return;
+    }
+
+    const digits = rawId.replace(/\D/g, '');
+    const authEmail = rawId.includes('@')
+      ? rawId.toLowerCase()
+      : (digits.length >= 10 ? `${digits.slice(-10)}@marathimilan.in` : rawId);
+
+    if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+      DBService.getSupabase().signIn(authEmail, password).then(async (data) => {
+        const profile = await DBService.getSupabase().getCurrentProfile();
+        if (!profile || profile.role !== 'admin') {
+          await DBService.getSupabase().signOut();
+          toast(isMr() ? 'या खात्याला Admin अधिकार नाहीत (profiles.role = admin तपासा).' : 'This account does not have Admin role.', 'error');
+          return;
+        }
+        State.supabaseUser = data?.user || null;
+        State.supabaseProfile = profile;
+        State.currentUserId = profile.id;
+        State.role = 'admin';
+        State.view = 'admin';
+        State.adminTab = 'overview';
+        if (typeof this.startAdminIdleLogout === 'function') this.startAdminIdleLogout();
+        localStorage.removeItem('mm_saved_admin_login_v1');
+        toast(isMr() ? 'Admin म्हणून सुरक्षित लॉगिन झाले!' : 'Signed in as Admin!', 'success');
+        if (typeof this.syncAllFromSupabase === 'function') await this.syncAllFromSupabase(true);
+        if (typeof this.startSupabaseRealtimeSync === 'function') this.startSupabaseRealtimeSync();
+        this.render();
+      }).catch((err) => {
+        toast((isMr() ? 'Admin लॉगिन अयशस्वी: ' : 'Admin login failed: ') + (err?.message || 'Invalid credentials'), 'error');
+      });
+      return;
+    }
+
+    if (_origAdminSubmit) return _origAdminSubmit(e);
+  };
+})();
+</script>
+<!-- MM_ADMIN_LOGIN_FIX_END -->
+
+<script>
+/* === VOICE ROOM AUTOFILL & ENDED GUARD === */
+(function () {
+  function fixVoiceRoomUI() {
+    // Disable autofill on Room ID / Password join inputs
+    document.querySelectorAll('input').forEach(function (inp) {
+      const hint = ((inp.placeholder || '') + ' ' + (inp.id || '') + ' ' + (inp.name || '')).toLowerCase();
+      if (hint.includes('room') || hint.includes('मीटिंग') || hint.includes('meeting')) {
+        inp.setAttribute('autocomplete', 'off');
+        inp.setAttribute('data-lpignore', 'true');
+        if (inp.type === 'password') {
+          inp.setAttribute('autocomplete', 'new-password');
+        }
+        if (inp.form) {
+          inp.form.setAttribute('autocomplete', 'off');
+        }
+      }
+    });
+
+    // Hide/disable Join & Mute controls for cards marked ENDED
+    document.querySelectorAll('div, section, article').forEach(function (card) {
+      const txt = card.textContent || '';
+      if (txt.includes('ENDED') && (txt.includes('जॉईन करा') || txt.includes('Mute All')) && card.children.length < 10) {
+        card.querySelectorAll('button').forEach(function (btn) {
+          const bt = (btn.textContent || '').trim();
+          if (bt.includes('जॉईन') || bt.includes('Mute') || bt.includes('स्पीकर') || bt.includes('बोला')) {
+            btn.disabled = true;
+            btn.style.opacity = '0.45';
+            btn.style.cursor = 'not-allowed';
+            btn.title = 'हा रूम संपला आहे (ENDED)';
+          }
+        });
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', fixVoiceRoomUI);
+  } else {
+    fixVoiceRoomUI();
+  }
+  // Re-run whenever dynamic tabs/rooms render
+  new MutationObserver(fixVoiceRoomUI).observe(document.documentElement, {
+    childList: true,
+    subtree: true
+  });
+})();
+</script>
+
 </body>
 </html>
