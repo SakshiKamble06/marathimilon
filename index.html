@@ -8078,6 +8078,70 @@ Object.assign(App, {
       /* -------------------------------------------------------------------
        * CHECKOUT MODAL (Coupon + Optional Agent Referral + Invoice)
        * ------------------------------------------------------------------- */
+      mentionUserInPublicRoom(roomId, userName) {
+        const cleanName = String(userName || '').trim();
+        if (!cleanName) return;
+        const input = document.getElementById(`pub-room-input-${roomId}`) || document.querySelector('input[id^="pub-room-input-"]') || document.querySelector('textarea[id^="pub-room-input-"]');
+        if (input) {
+          const cur = input.value ? input.value.trimEnd() + ' ' : '';
+          input.value = `${cur}@${cleanName} `;
+          input.focus();
+          toast(isMr() ? `@${cleanName} मेन्शन केले!` : `Mentioned @${cleanName}!`, 'info');
+        } else {
+          if (navigator.clipboard) navigator.clipboard.writeText(`@${cleanName} `);
+          toast(isMr() ? `@${cleanName} कॉपी केले — चॅटमध्ये पेस्ट करा.` : `Copied @${cleanName} — paste in chat.`, 'info');
+        }
+      },
+
+      openQuickRoomUserCard(roomId, userId) {
+        const u = (typeof DBService.getUser === 'function' ? DBService.getUser(userId) : null)
+          || (DBService.getUsers ? DBService.getUsers().find(x => x.id === userId) : null);
+        if (!u) {
+          toast(isMr() ? 'युझर माहिती सापडली नाही.' : 'User info not found.', 'error');
+          return;
+        }
+        const name = isMr() ? (u.name || u.nameEn || 'User') : (u.nameEn || u.name || 'User');
+        const city = isMr() ? (u.city || u.cityEn || '') : (u.cityEn || u.city || '');
+        const age = u.age ? `${u.age} ${isMr() ? 'वर्ष' : 'yrs'}` : '';
+        const plan = typeof DBService.getPlan === 'function' ? DBService.getPlan(u.planId) : null;
+        const planName = plan ? (isMr() ? (plan.name || plan.nameEn || u.planId) : (plan.nameEn || plan.name || u.planId)) : (u.planId || 'Free');
+        const photo = typeof getUserPhoto === 'function' ? getUserPhoto(u) : (u.photo || '');
+        const isMe = u.id === State.currentUserId;
+
+        const existing = document.getElementById('mm-quick-room-user-card');
+        if (existing) existing.remove();
+
+        const overlay = document.createElement('div');
+        overlay.id = 'mm-quick-room-user-card';
+        overlay.className = 'fixed inset-0 z-[9999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4';
+        overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+        overlay.innerHTML = `
+          <div class="w-full max-w-xs rounded-2xl bg-gradient-to-b from-[#2b0f22] to-[#16091b] border border-saffron-400/40 text-white shadow-2xl p-4 space-y-3 text-center">
+            <div class="flex justify-end">
+              <button type="button" onclick="document.getElementById('mm-quick-room-user-card')?.remove()" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs">✕</button>
+            </div>
+            <img src="${esc(photo)}" alt="${esc(name)}" class="w-24 h-24 rounded-full object-cover object-top mx-auto border-2 border-saffron-400 shadow-lg -mt-4" onerror="this.style.opacity='0.6'" />
+            <div>
+              <div class="text-base font-extrabold text-white">${esc(name)}</div>
+              <div class="text-xs text-saffron-200/90 mt-0.5">${[age, city].filter(Boolean).map(esc).join(' • ') || (isMr() ? 'मराठी मिलन सदस्य' : 'Marathi Milan Member')}</div>
+              <span class="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-saffron-500/25 border border-saffron-400/40 text-saffron-200 text-[10px] font-bold">${esc(planName)}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-1 text-[11px] font-bold">
+              <button type="button" onclick="document.getElementById('mm-quick-room-user-card')?.remove(); App.mentionUserInPublicRoom('${esc(roomId)}', '${esc(name)}')" class="py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 shadow">
+                <i class="fa-solid fa-at block mb-0.5 text-xs"></i>${isMr() ? 'मेन्शन' : 'Mention'}
+              </button>
+              <button type="button" onclick="document.getElementById('mm-quick-room-user-card')?.remove(); closeModal(); if(typeof App.openInbox==='function'){App.openInbox('${esc(u.id)}');}else if(typeof App.openChat==='function'){App.openChat('${esc(u.id)}');}else{App.navigate('inbox');}" ${isMe ? 'disabled' : ''} class="py-2 rounded-xl ${isMe ? 'bg-white/10 text-white/40 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow'}">
+                <i class="fa-solid fa-comment-dots block mb-0.5 text-xs"></i>${isMr() ? 'चॅट' : 'Chat'}
+              </button>
+              <button type="button" onclick="document.getElementById('mm-quick-room-user-card')?.remove(); closeModal(); if(typeof App.viewProfile==='function'){App.viewProfile('${esc(u.id)}');}else if(typeof App.openProfile==='function'){App.openProfile('${esc(u.id)}');}else{App.navigate('matches');}" class="py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20">
+                <i class="fa-solid fa-id-card block mb-0.5 text-xs"></i>${isMr() ? 'प्रोफाईल' : 'Profile'}
+              </button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(overlay);
+      },
+
       openCheckout(itemType, itemId) {
         if (State.role === 'guest' || !State.currentUserId) {
           toast(isMr() ? 'कृपया आधी युझर म्हणून लॉगिन करा.' : 'Please sign in as a User first.', 'info');
@@ -11335,7 +11399,7 @@ Object.assign(App, {
                     `;
                   }
                   return `
-                    <div class="flex flex-col items-center gap-1.5 ${canManage ? 'cursor-pointer' : ''}" ${canManage ? `onclick="App.openSeatModerationModal('${r.id}', ${s.no})"` : ''}>
+                    <div class="flex flex-col items-center gap-1.5 cursor-pointer" onclick="${canManage ? `App.openSeatModerationModal('${r.id}', ${s.no})` : `App.openQuickRoomUserCard('${r.id}', '${esc(s.userId || '')}')`}">
                       <div class="relative">
                         <div data-voice-vibe-ring="${esc(s.userId || '')}" style="opacity:0;transform:scale(1);transition:transform 90ms ease-out,opacity 120ms ease-out;" class="absolute -inset-1 rounded-full border-2 border-emerald-400 pointer-events-none"></div>
                         <div id="pub-seat-dp-${r.id}-${s.no}" data-seat-user-id="${esc(s.userId || '')}" data-seat-no="${s.no}" data-is-me="${s.isMe ? '1' : '0'}" class="relative w-14 h-14 rounded-full p-0.5 ${!s.muted ? 'bg-gradient-to-tr from-emerald-400/60 to-saffron-400/60' : 'bg-white/25'} overflow-hidden">
@@ -11392,20 +11456,30 @@ Object.assign(App, {
               `;
             })()}
 
-            <!-- Audience (Listeners - Auto-Muted) Section -->
+            <!-- Audience (Listeners - Auto-Muted, Scrollable with DP Quick Profile) -->
             ${(() => {
               const seatedIds = new Set(seats.map(s => s.userId).filter(Boolean));
               const audience = users.filter(u => !seatedIds.has(u.id) && isUserOnline(u) && !(Array.isArray(r.bannedIds) && r.bannedIds.includes(u.id)));
               return `
-                <div class="glass-card mx-3 sm:mx-4 mb-2 px-3 py-1.5 flex items-center justify-between gap-2 text-[10px]">
-                  <div class="flex items-center gap-2 min-w-0">
+                <div class="glass-card mx-3 sm:mx-4 mb-2 px-3 py-2 space-y-1.5 text-[10px]">
+                  <div class="flex items-center justify-between gap-2">
                     <span class="text-rose-200 font-bold shrink-0"><i class="fa-solid fa-headphones mr-1 text-emerald-300"></i>${isMr() ? `ऑडियन्स (${audience.length})` : `Audience (${audience.length})`}</span>
-                    <div class="flex -space-x-1.5 overflow-hidden">
-                      ${audience.slice(0, 6).map(u => `<img src="${esc(getUserPhoto(u))}" title="${esc(isMr() ? u.name : u.nameEn)}" class="w-5 h-5 rounded-full object-cover object-top border border-white/40" />`).join('')}
-                    </div>
-                    <span class="text-white/50 truncate hidden sm:inline">${isMr() ? 'माईक बंद • ऐकू शकतात' : 'Auto-muted • Listen-only'}</span>
+                    <button type="button" onclick="App.openRoomMembersModal('${r.id}')" class="shrink-0 text-saffron-300 hover:text-white font-bold underline">${isMr() ? 'सर्व पहा' : 'View All'}</button>
                   </div>
-                  <button type="button" onclick="App.openRoomMembersModal('${r.id}')" class="shrink-0 text-saffron-300 hover:text-white font-bold underline">${isMr() ? 'सर्व पहा' : 'View All'}</button>
+                  ${audience.length ? `
+                    <div class="flex items-center gap-2.5 overflow-x-auto hide-scrollbar pb-0.5">
+                      ${audience.map(u => {
+                        const uName = isMr() ? (u.name || u.nameEn || 'User') : (u.nameEn || u.name || 'User');
+                        const shortName = String(uName).split(' ')[0];
+                        return `
+                          <button type="button" onclick="App.openQuickRoomUserCard('${r.id}', '${esc(u.id)}')" class="flex flex-col items-center gap-0.5 shrink-0 w-12 group focus:outline-none" title="${esc(uName)}">
+                            <img src="${esc(getUserPhoto(u))}" alt="${esc(uName)}" class="w-8 h-8 rounded-full object-cover object-top border border-white/40 group-hover:border-saffron-400 transition" onerror="this.style.opacity='0.6'" />
+                            <span class="text-[9px] text-white/90 group-hover:text-saffron-300 truncate max-w-[46px] leading-tight">${esc(shortName)}</span>
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                  ` : `<div class="text-white/50 text-[10px]">${isMr() ? 'सध्या कोणीही ऑडियन्स नाही.' : 'No audience members online.'}</div>`}
                 </div>
               `;
             })()}
