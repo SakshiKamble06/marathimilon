@@ -8074,10 +8074,10 @@ Object.assign(App, {
        * CHECKOUT MODAL (Coupon + Optional Agent Referral + Invoice)
        * ------------------------------------------------------------------- */
       openCheckout(itemType, itemId) {
-        if (State.role === 'guest') {
+        if (State.role === 'guest' || !State.currentUserId) {
           toast(isMr() ? 'कृपया आधी युझर म्हणून लॉगिन करा.' : 'Please sign in as a User first.', 'info');
-          State.role = 'user';
-          State.currentUserId = 'u1';
+          this.navigate('login');
+          return;
         }
         const item = itemType === 'plan'
           ? DBService.getPlan(itemId)
