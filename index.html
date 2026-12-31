@@ -1333,7 +1333,7 @@
       getStaff() {
         if (!Array.isArray(this._data.staff)) {
           this._data.staff = [
-            { id: 'MM-AG-1001', name: 'सुनील देशपांडे', role: 'Agent', district: 'पुणे', taluka: 'हवेली', contact: '9822001122', refCode: 'MILON1001', commissionPlan: 'Standard (₹150 Gold)', status: 'Active', appointedAt: addDaysISO(-90), referrals: 42, approved: 34, premium: 12, earnings: 2450, paid: 1000, assignedRoom: '' },
+            { id: 'MM-AG-1001', name: 'सुनील देशपांडे', role: 'Agent', district: 'पुणे', taluka: 'हवेली', contact: '', refCode: 'MILON1001', commissionPlan: 'Standard (₹150 Gold)', status: 'Active', appointedAt: addDaysISO(-90), referrals: 42, approved: 34, premium: 12, earnings: 2450, paid: 1000, assignedRoom: '' },
             { id: 'MM-MD-1001', name: 'सविता कुलकर्णी', role: 'Madhyasth', district: 'नाशिक', taluka: 'नाशिक', contact: '9822003344', refCode: 'MILON1002', commissionPlan: 'Matchmaker (₹450 Assisted)', status: 'Active', appointedAt: addDaysISO(-60), referrals: 28, approved: 24, premium: 9, earnings: 3150, paid: 1500, assignedRoom: 'Pune Family Introduction Room' },
             { id: 'MM-HS-1001', name: 'प्रिया मराठे', role: 'Voice Host', district: 'मुंबई', taluka: 'दादर', contact: '9822005566', refCode: 'MILON1003', commissionPlan: 'Host (₹100 / Session)', status: 'Active', appointedAt: addDaysISO(-35), referrals: 12, approved: 10, premium: 3, earnings: 1400, paid: 500, assignedRoom: 'Mumbai–Thane Family Connect' }
           ];
@@ -6418,7 +6418,7 @@ Object.assign(App, {
       viewAdminLogin() {
         const ap = DBService.getAdminProfile();
         const agents = DBService.getAgents ? DBService.getAgents() : (DBService._data?.agents || []);
-        const defaultAgent = agents[0] || { mobile: '9822001122', id: 'ag1' };
+        const defaultAgent = agents[0] || { mobile: '', id: 'ag1' };
         let saved = {};
         try { saved = JSON.parse(localStorage.getItem('mm_saved_admin_login_v1') || '{}'); } catch (e) {}
         const activeRole = (State.portalLoginRole === 'agent' || State.portalLoginRole === 'admin')
@@ -6427,7 +6427,7 @@ Object.assign(App, {
         const isAgent = activeRole === 'agent';
         const savedId = (saved.role === activeRole && saved.adminId)
           ? saved.adminId
-          : (isAgent ? (defaultAgent.mobile || '9822001122') : (ap.email || ap.mobile || 'admin@marathimilan.example.com'));
+          : (isAgent ? (defaultAgent.mobile || '') : (ap.email || ap.mobile || 'admin@marathimilan.example.com'));
         const savedPass = saved.role === activeRole ? (saved.password || '') : '';
         const isSaved = saved.role === activeRole && !!saved.remember;
         const hasPassword = !isAgent && !!ap.password;
@@ -20316,25 +20316,22 @@ if (typeof App !== 'undefined' && typeof App.loadMoreProfilesFromSupabase !== 'f
   };
 }
   </script>
-</body></html>
-  
+<script>
+    async function adminDeleteProfile(userId, userName) {
+      const ok = confirm(`"${userName}" chi profile nakki delete karaychi ka? Ha data parat milnar nahi.`);
+      if (!ok) return;
 
-async function adminDeleteProfile(userId, userName) {
-  const ok = confirm(`"${userName}" chi profile nakki delete karaychi ka? Ha data parat milnar nahi.`);
-  if (!ok) return;
+      try {
+        await sb.from('profile_private_contacts').delete().eq('profile_id', userId);
+        const { error } = await sb.from('profiles').delete().eq('id', userId);
+        if (error) throw error;
 
-  try {
-    await sb.from('profile_private_contacts').delete().eq('profile_id', userId);
-    const { error } = await sb.from('profiles').delete().eq('id', userId);
-    if (error) throw error;
-
-    alert(`"${userName}" chi profile successfully delete zali!`);
-    location.reload();
-  } catch (err) {
-    alert("Profile delete error: " + err.message);
-  }
-}
-
-</script>
+        alert(`"${userName}" chi profile successfully delete zali!`);
+        location.reload();
+      } catch (err) {
+        alert("Profile delete error: " + err.message);
+      }
+    }
+  </script>
 </body>
 </html>
