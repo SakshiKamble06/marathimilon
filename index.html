@@ -11424,7 +11424,13 @@ Object.assign(App, {
 
             <!-- Host Quick Seat Request Notifications -->
             ${(() => {
-              if (!canManage) return '';
+              const _me = State.currentUserId;
+              const _canManage = (r.hostId === _me)
+                || (Array.isArray(r.coHostIds) && r.coHostIds.includes(_me))
+                || (Array.isArray(r.adminIds) && r.adminIds.includes(_me))
+                || (typeof isAdmin === 'function' && isAdmin())
+                || (typeof State.currentUser === 'object' && State.currentUser && State.currentUser.role === 'admin');
+              if (!_canManage) return '';
               const reqs = Array.isArray(r.seatRequests) ? r.seatRequests : [];
               if (!reqs.length) return '';
               return `
