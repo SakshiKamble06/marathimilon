@@ -2508,6 +2508,11 @@
         return data;
       },
 
+      async deleteEPinRemote(code) {
+        const { error } = await sb.from('epins').delete().eq('code', String(code || '').trim().toUpperCase());
+        if (error) throw error;
+        return true;
+      },
       async redeemEPinRemote(code) {
         const sb = this.getClient();
         if (!sb) throw new Error('Supabase is not configured.');
@@ -19360,7 +19365,7 @@ Object.assign(App, {
                           <td class="p-2 text-right whitespace-nowrap">
                             <button type="button" onclick="navigator.clipboard?.writeText('${esc(p.code)}'); toast('${isMr() ? 'ई-पिन कॉपी झाला!' : 'E-Pin copied!'}','success');" class="px-2 py-1 rounded bg-gray-100 hover:bg-gray-200 text-gray-700" title="Copy"><i class="fa-solid fa-copy"></i></button>
                             ${p.status !== 'used' ? `<button type="button" onclick="App.adminRedeemEPinPrompt('${esc(p.code)}')" class="px-2 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold" title="${isMr() ? 'सदस्यासाठी सक्रिय करा' : 'Redeem for user'}"><i class="fa-solid fa-check"></i></button>` : ''}
-                            ${p.status !== 'used' ? `<button type="button" onclick="DBService.deleteEPin('${esc(p.code)}'); toast('${isMr() ? 'ई-पिन हटवला.' : 'E-Pin deleted.'}','info'); App.render();" class="px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700" title="Delete"><i class="fa-solid fa-trash"></i></button>` : ''}
+                            ${p.status !== 'used' ? `<button type="button" onclick="App.adminDeleteEPin('${esc(p.code)}')" class="px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700" title="Delete"><i class="fa-solid fa-trash"></i></button>` : ''}
                           </td>
                         </tr>
                       `).join('')}
@@ -19509,6 +19514,20 @@ Object.assign(App, {
         }
         this.render();
       },
+      async adminDeleteEPin(code) {
+        if (!confirm(isMr() ? `ई-पिन ${code} कायमचा हटवायचा का?` : `Delete E-Pin ${code} permanently?`)) return;
+        DBService.deleteEPin(code);
+        try {
+          const sb = typeof DBService.getSupabase === 'function' ? DBService.getSupabase() : null;
+          if (sb && typeof sb.deleteEPinRemote === 'function') {
+            await sb.deleteEPinRemote(code);
+          }
+          toast(isMr() ? 'ई-पिन डेटाबेसमधून हटवला.' : 'E-Pin deleted from database.', 'info');
+        } catch (err) {
+          toast((isMr() ? 'Supabase डिलीट एरर: ' : 'Supabase delete error: ') + (err?.message || err), 'error');
+        }
+        this.render();
+      },
       adminCreateEPins(e) {
         e.preventDefault();
         const f = e.target;
@@ -19522,7 +19541,7 @@ Object.assign(App, {
         if (created.length && typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
           const sb = DBService.getSupabase();
           if (sb && typeof sb.upsertEPins === 'function') {
-            sb.upsertEPins(created).catch(err => console.warn('Supabase epins sync skipped:', err?.message || err));
+            sb.upsertEPins(created).catch(err => toast('Supabase E-Pin Save Error: ' + (err?.message || err), 'error'));
           }
         }
         this.render();
@@ -19547,7 +19566,7 @@ Object.assign(App, {
         if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
           const sb = DBService.getSupabase();
           if (sb && typeof sb.transferEPinRemote === 'function') {
-            sb.transferEPinRemote(updated).catch(err => console.warn('Supabase epin transfer sync skipped:', err?.message || err));
+            sb.transferEPinRemote(updated).catch(err => toast('Supabase Transfer Error: ' + (err?.message || err), 'error'));
           }
         }
         this.render();
