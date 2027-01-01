@@ -2640,6 +2640,16 @@ main, #app, .dashboard-container {
         }
         // Fallback if 0016_admin_delete_profiles.sql RPC is not yet applied
         try { await sb.from('profile_private_contacts').delete().in('profile_id', cleanIds); } catch (_) {}
+        try { await sb.from('kyc_documents').delete().in('user_id', cleanIds); } catch (_) {}
+        try { await sb.from('moments').delete().in('user_id', cleanIds); } catch (_) {}
+        try { await sb.from('saved_profiles').delete().in('user_id', cleanIds); } catch (_) {}
+        try { await sb.from('saved_profiles').delete().in('target_user_id', cleanIds); } catch (_) {}
+        try { await sb.from('interests').delete().in('from_user_id', cleanIds); } catch (_) {}
+        try { await sb.from('interests').delete().in('to_user_id', cleanIds); } catch (_) {}
+        try { await sb.from('chats').delete().in('from_user_id', cleanIds); } catch (_) {}
+        try { await sb.from('chats').delete().in('to_user_id', cleanIds); } catch (_) {}
+        try { await sb.from('payments').delete().in('user_id', cleanIds); } catch (_) {}
+        try { await sb.from('deletion_requests').delete().in('user_id', cleanIds); } catch (_) {}
         const { error: delErr } = await sb.from('profiles').delete().in('id', cleanIds);
         if (delErr) throw delErr;
         return { ok: true, profiles_deleted: cleanIds.length, fallback: true };
@@ -22043,6 +22053,9 @@ Object.assign(App, {
                         </div>
                       </div>
                       <div class="flex flex-wrap gap-1.5 shrink-0">
+                        <button type="button" onclick="App.joinVoiceRoom(true, '${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-[11px] font-bold">
+                          <i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'रूममध्ये प्रवेश' : 'Enter Room'}
+                        </button>
                         <button onclick="App.openCommunityRoomInviteModal('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">
                           <i class="fa-brands fa-whatsapp mr-1"></i>${isMr() ? 'लिंक / निमंत्रण' : 'Invite / Share'}${Array.isArray(r.invitedStaffIds) && r.invitedStaffIds.length ? ` (${r.invitedStaffIds.length})` : ''}
                         </button>
