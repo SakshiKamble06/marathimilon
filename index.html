@@ -3996,7 +3996,7 @@ main, #app, .dashboard-container {
       }
     };
 
-    async function startVoiceInput(targetInputId, onDone) {
+    async function startVoiceInput(targetInputOrId, onDone) {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) {
         toast(t('voiceNotSupported'), 'warn');
@@ -4013,12 +4013,15 @@ main, #app, .dashboard-container {
       const rec = MicManager._rec;
       try { rec.abort(); } catch (e) {}
       State.micListening = true;
+      if (typeof window._mmUpdateFloatingMicState === 'function') window._mmUpdateFloatingMicState();
       toast(t('voiceListening'), 'info');
       rec.onresult = (event) => {
         const transcript = event.results[0][0].transcript;
-        const el = document.getElementById(targetInputId);
+        const el = (targetInputOrId && typeof targetInputOrId === 'object')
+          ? targetInputOrId
+          : document.getElementById(targetInputOrId);
         if (el) {
-          if (el.tagName === 'TEXTAREA' || targetInputId === 'moment-text-input') {
+          if (el.tagName === 'TEXTAREA' || el.id === 'moment-text-input') {
             const prev = String(el.value || '');
             const sep = (prev && !/\s$/.test(prev)) ? ' ' : '';
             el.value = prev + sep + transcript;
@@ -4026,13 +4029,15 @@ main, #app, .dashboard-container {
           } else {
             el.value = transcript;
           }
-          el.dispatchEvent(new Event('input'));
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
         }
         if (onDone) onDone(transcript);
         toast((isMr() ? 'नोंदवले: ' : 'Captured: ') + transcript, 'success');
       };
       rec.onerror = (e) => {
         State.micListening = false;
+        if (typeof window._mmUpdateFloatingMicState === 'function') window._mmUpdateFloatingMicState();
         const code = e && e.error;
         if (code === 'aborted') return;
         if (code === 'not-allowed') localStorage.setItem(MIC_KEY, 'denied');
@@ -4045,16 +4050,116 @@ main, #app, .dashboard-container {
       };
       rec.onend = () => {
         State.micListening = false;
+        if (typeof window._mmUpdateFloatingMicState === 'function') window._mmUpdateFloatingMicState();
       };
       try {
         rec.start();
       } catch (e) {
         setTimeout(() => {
-          try { rec.start(); } catch (err) { State.micListening = false; }
+          try { rec.start(); } catch (err) {
+            State.micListening = false;
+            if (typeof window._mmUpdateFloatingMicState === 'function') window._mmUpdateFloatingMicState();
+          }
         }, 150);
       }
     }
     window.startMarathiVoice = startVoiceInput;
+
+    // Auto-appearing Marathi Voice Typing Mic on any focused text input / textarea across all forms & modals
+    (function initAutoMarathiVoiceMic() {
+      if (typeof document === 'undefined' || window._mmAutoVoiceMicInit) return;
+      window._mmAutoVoiceMicInit = true;
+      let activeEl = null;
+      let hideTimer = null;
+
+      const isVoiceEligible = (el) => {
+        if (!el || el.disabled || el.readOnly) return false;
+        if (el.tagName === 'TEXTAREA') return true;
+        if (el.tagName !== 'INPUT') return false;
+        const tp = String(el.type || 'text').toLowerCase();
+        return ['text', 'search', 'url', 'tel', 'email'].includes(tp);
+      };
+
+      const ensureBtn = () => {
+        let btn = document.getElementById('mm-floating-voice-mic');
+        if (!btn) {
+          btn = document.createElement('button');
+          btn.id = 'mm-floating-voice-mic';
+          btn.type = 'button';
+          btn.className = 'hidden fixed z-[80] px-2.5 py-1.5 rounded-full bg-brand-800 hover:bg-brand-900 text-white border border-saffron-400 shadow-lg text-[11px] font-bold flex items-center gap-1 transition-all';
+          btn.onmousedown = (e) => e.preventDefault();
+          btn.ontouchstart = (e) => e.stopPropagation();
+          btn.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (activeEl) startVoiceInput(activeEl);
+          };
+          document.body.appendChild(btn);
+        }
+        return btn;
+      };
+
+      window._mmUpdateFloatingMicState = () => {
+        const btn = document.getElementById('mm-floating-voice-mic');
+        if (!btn) return;
+        const listening = !!(typeof State !== 'undefined' && State.micListening);
+        const mr = (typeof isMr === 'function') ? isMr() : true;
+        btn.className = `fixed z-[80] px-2.5 py-1.5 rounded-full border shadow-lg text-[11px] font-bold flex items-center gap-1 transition-all ${listening ? 'bg-rose-600 text-white border-white animate-pulse' : 'bg-brand-800 hover:bg-brand-900 text-white border-saffron-400'}`;
+        btn.innerHTML = listening
+          ? `<i class="fa-solid fa-microphone-lines"></i><span>${mr ? 'ऐकत आहे...' : 'Listening...'}</span>`
+          : `<i class="fa-solid fa-microphone-lines text-saffron-300"></i><span>${mr ? 'मराठी माइक' : 'Voice'}</span>`;
+        if (!activeEl) btn.classList.add('hidden');
+      };
+
+      const positionBtn = () => {
+        const btn = document.getElementById('mm-floating-voice-mic');
+        if (!btn || !activeEl || !document.body.contains(activeEl)) {
+          if (btn) btn.classList.add('hidden');
+          return;
+        }
+        const r = activeEl.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0 || r.bottom < 0 || r.top > window.innerHeight) {
+          btn.classList.add('hidden');
+          return;
+        }
+        window._mmUpdateFloatingMicState();
+        btn.classList.remove('hidden');
+        const bw = btn.offsetWidth || 96;
+        const bh = btn.offsetHeight || 28;
+        const left = Math.max(8, Math.min(window.innerWidth - bw - 8, r.right - bw - 4));
+        const top = (r.top - bh - 4 >= 8) ? (r.top - bh - 4) : Math.min(window.innerHeight - bh - 8, r.bottom + 4);
+        btn.style.left = Math.round(left) + 'px';
+        btn.style.top = Math.round(top) + 'px';
+      };
+
+      document.addEventListener('focusin', (e) => {
+        if (!isVoiceEligible(e.target)) return;
+        clearTimeout(hideTimer);
+        activeEl = e.target;
+        ensureBtn();
+        requestAnimationFrame(positionBtn);
+      });
+
+      document.addEventListener('focusout', (e) => {
+        if (e.target !== activeEl) return;
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => {
+          const ae = document.activeElement;
+          if (ae && ae.id === 'mm-floating-voice-mic') return;
+          if (isVoiceEligible(ae)) {
+            activeEl = ae;
+            positionBtn();
+          } else {
+            activeEl = null;
+            const btn = document.getElementById('mm-floating-voice-mic');
+            if (btn) btn.classList.add('hidden');
+          }
+        }, 180);
+      });
+
+      window.addEventListener('scroll', positionBtn, true);
+      window.addEventListener('resize', positionBtn);
+    })();
 
     function openModal(html) {
       const root = document.getElementById('modal-root');
