@@ -6711,6 +6711,7 @@ main, #app, .dashboard-container {
           case 'profile': root.innerHTML = this.viewProfile(State.selectedProfileId); break;
           case 'myprofile': root.innerHTML = this.viewMyProfile(); break;
           case 'biodata': root.innerHTML = this.viewBiodataHub(); break;
+          case 'refer': root.innerHTML = this.viewReferAndEarn(); break;
           case 'settings': root.innerHTML = this.viewSettings(); break;
           case 'help': root.innerHTML = this.viewHelp(); break;
           case 'chat': root.innerHTML = this.viewChat(); break;
@@ -6770,6 +6771,7 @@ main, #app, .dashboard-container {
           { id: 'chat', emoji: '💬', labelMr: 'Messages', subMr: 'वैयक्तिक चॅट', labelEn: 'Messages', subEn: 'Personal chat' },
           { id: 'myprofile', emoji: '👤', labelMr: 'My Profile', subMr: 'माझी माहिती', labelEn: 'My Profile', subEn: 'My biodata' },
           { id: 'biodata', emoji: '📄', labelMr: 'बायोडेटा & शेअर', subMr: 'PDF डाउनलोड व WhatsApp शेअर', labelEn: 'Biodata & Share', subEn: 'Download PDF & Share' },
+          { id: 'refer', emoji: '🎁', labelMr: 'Refer & Earn', subMr: 'रेफर करा • वॉलेट (₹500)', labelEn: 'Refer & Earn', subEn: 'Wallet & Referral Link' },
           { id: 'settings', emoji: '⚙️', labelMr: 'Settings', subMr: 'सेटिंग्ज', labelEn: 'Settings', subEn: 'Privacy & language' },
           { id: 'help', emoji: '❓', labelMr: 'Help', subMr: 'मदत', labelEn: 'Help', subEn: 'Support & FAQ' }
         ];
@@ -9322,6 +9324,9 @@ Object.assign(App, {
               sb.redeemEPinRemote(raw).catch(err => console.warn('Supabase redeem_epin sync skipped:', err?.message || err));
             }
           }
+          if (res.plan && res.plan.price > 0 && typeof this._creditUserReferralEarning === 'function') {
+            this._creditUserReferralEarning(State.currentUserId, res.plan, res.plan.price, false);
+          }
           e.target.reset();
           toast(isMr()
             ? `अभिनंदन! ई-पिनद्वारे तुमचा ${res.plan.nameMr} प्लॅन सक्रिय झाला आहे! 🎉`
@@ -9342,7 +9347,10 @@ Object.assign(App, {
                   planStart: new Date().toISOString(),
                   planExpiry: r.expires_at
                 });
-                e.target.reset();
+                if (res.plan && res.plan.price > 0 && typeof this._creditUserReferralEarning === 'function') {
+            this._creditUserReferralEarning(State.currentUserId, res.plan, res.plan.price, false);
+          }
+          e.target.reset();
                 toast(isMr()
                   ? `अभिनंदन! ई-पिनद्वारे तुमचा ${plan ? plan.nameMr : r.plan_id} प्लॅन सक्रिय झाला आहे! 🎉`
                   : `Congratulations! Plan activated via E-Pin! 🎉`, 'success');
@@ -9815,6 +9823,9 @@ Object.assign(App, {
           toast((isMr() ? res?.errorMr : res?.errorEn) || (isMr() ? 'अवैध E-Pin कोड.' : 'Invalid E-Pin code.'), 'error');
           return;
         }
+        if (res.plan && res.plan.price > 0 && typeof this._creditUserReferralEarning === 'function') {
+          this._creditUserReferralEarning(State.currentUserId, res.plan, res.plan.price, false);
+        }
         closeModal();
         toast(isMr() ? '✔ E-Pin यशस्वीरित्या वापरला! प्लॅन सक्रिय झाला.' : '✔ E-Pin redeemed! Plan activated.', 'success');
         State.view = 'dashboard';
@@ -9921,12 +9932,16 @@ Object.assign(App, {
           : ((user.usage?.boostsLeft || 0) + (itemId === 'boost_7d' ? 1 : 0));
 
         if (itemType === 'plan') {
+          const isRenewal = !!(user.planId && user.planId !== 'free');
           DBService.updateUser(user.id, {
             planId: item.id,
             planStart: planStartIso,
             planExpiry: planExpiryIso,
             usage: { matchesUsed: 0, interestsUsed: 0, viewsUsed: 0, boostsLeft: nextBoosts }
           });
+          if (item.price > 0 && typeof this._creditUserReferralEarning === 'function') {
+            this._creditUserReferralEarning(user.id, item, totalWithGst || item.price, isRenewal);
+          }
         } else if (itemId === 'boost_7d') {
           const nextUsage = { ...(user.usage || { matchesUsed: 0, interestsUsed: 0, viewsUsed: 0, boostsLeft: 0 }), boostsLeft: nextBoosts };
           DBService.updateUser(user.id, { usage: nextUsage });
@@ -12526,6 +12541,202 @@ Object.assign(App, {
           ? `नमस्कार! मराठी मिलन (MarathiMilan) या विश्वसनीय मराठी विवाह मंचावर मोफत नोंदणी करा.\nमाझा रेफरल कोड: ${code}\nKYC पूर्ण होताच तुम्हाला +३ मोफत चॅट क्रेडिट्स मिळतील!\nनोंदणी लिंक: ${link}`
           : `Namaskar! Join MarathiMilan, a trusted Marathi matrimony platform.\nMy Referral Code: ${code}\nGet +3 free Chat Credits on KYC approval!\nRegister here: ${link}`;
         window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      },
+      viewReferAndEarn() {
+        const user = DBService.getUser(State.currentUserId);
+        if (!user) return `<div class="p-6 text-center text-sm text-gray-500">${isMr() ? 'कृपया आधी लॉगिन करा.' : 'Please sign in first.'}</div>`;
+        const code = this.getMyReferralCode();
+        const link = this.getMyReferralLink();
+        const allUsers = DBService.getUsers() || [];
+        const myCodes = new Set([code.toUpperCase(), String(user.refCode || '').toUpperCase(), ('MM-' + String(user.id || '').toUpperCase())].filter(Boolean));
+        const referredUsers = allUsers.filter(x => x.id !== user.id && myCodes.has(String(x.referredByCode || x.referredBy || '').trim().toUpperCase()));
+        const walletBal = Math.max(0, Number(user.walletBalance) || 0);
+        const walletEarned = Math.max(walletBal, Number(user.walletEarnedTotal) || 0);
+        const walletWithdrawn = Math.max(0, Number(user.walletWithdrawnTotal) || 0);
+        const minPayout = 500;
+        const pct = Math.min(100, Math.round((walletBal / minPayout) * 100));
+        const canPayout = walletBal >= minPayout;
+        const history = Array.isArray(user.walletHistory) ? user.walletHistory : [];
+        return `
+          <div class="space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h1 class="text-2xl font-extrabold text-brand-900">🎁 ${isMr() ? 'Refer & Earn — तुमचे वॉलेट' : 'Refer & Earn — Your Wallet'}</h1>
+                <p class="text-xs text-gray-600">${isMr() ? 'तुमच्या रेफरल लिंकवरून होणाऱ्या प्रत्येक Paid ID आणि Renewal वर १०% कमाई थेट वॉलेटमध्ये मिळवा! (किमान Payout: ₹500)' : 'Earn 10% directly in your wallet on every Paid ID and Plan Renewal via your referral link! (Min Payout: ₹500)'}</p>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">
+                ${isMr() ? 'किमान Payout: ₹500' : 'Min Payout: ₹500'}
+              </span>
+            </div>
+
+            <!-- User Wallet Card -->
+            <section class="rounded-3xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 text-white p-5 shadow-lg border border-saffron-500/40 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="bg-black/25 rounded-2xl p-4 border border-white/15">
+                  <div class="text-[11px] text-saffron-300 font-bold uppercase">${isMr() ? 'सध्याचे वॉलेट बॅलन्स' : 'Available Wallet Balance'}</div>
+                  <div class="text-3xl font-extrabold mt-1">${formatINR(walletBal)}</div>
+                  <div class="text-[10px] text-rose-100 mt-0.5">${canPayout ? (isMr() ? '✅ Payout साठी पात्र!' : '✅ Eligible for Payout!') : (isMr() ? `Payout साठी आणखी ${formatINR(minPayout - walletBal)} हवेत` : `${formatINR(minPayout - walletBal)} more for payout`)}</div>
+                </div>
+                <div class="bg-white/10 rounded-2xl p-4 border border-white/15">
+                  <div class="text-[11px] text-emerald-200 font-bold uppercase">${isMr() ? 'एकूण कमाई (Earned)' : 'Total Earned'}</div>
+                  <div class="text-2xl font-extrabold mt-1 text-emerald-300">${formatINR(walletEarned)}</div>
+                  <div class="text-[10px] text-rose-100 mt-0.5">${isMr() ? 'Paid ID + Renewal कमाई' : 'Paid ID + Renewal earnings'}</div>
+                </div>
+                <div class="bg-white/10 rounded-2xl p-4 border border-white/15">
+                  <div class="text-[11px] text-saffron-200 font-bold uppercase">${isMr() ? 'एकूण काढलेली रक्कम' : 'Total Withdrawn'}</div>
+                  <div class="text-2xl font-extrabold mt-1">${formatINR(walletWithdrawn)}</div>
+                  <div class="text-[10px] text-rose-100 mt-0.5">${referredUsers.length} ${isMr() ? 'रेफर केलेले युजर्स' : 'Referred users'}</div>
+                </div>
+              </div>
+
+              <div class="bg-black/20 rounded-2xl p-3.5 border border-white/10 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-saffron-300"><i class="fa-solid fa-wallet mr-1"></i>${isMr() ? '₹500 किमान Payout प्रगती' : '₹500 Minimum Payout Progress'}</span>
+                  <span class="font-extrabold">${formatINR(walletBal)} / ₹500 (${pct}%)</span>
+                </div>
+                <div class="h-2.5 rounded-full bg-white/15 overflow-hidden">
+                  <div class="h-full rounded-full bg-gradient-to-r from-saffron-400 to-emerald-400 transition-all" style="width:${pct}%"></div>
+                </div>
+              </div>
+
+              <!-- Payout Request Form -->
+              <form onsubmit="App.requestUserWalletPayout(event)" class="bg-white/10 border border-white/20 rounded-2xl p-3.5 space-y-2.5 text-xs">
+                <div class="font-extrabold text-saffron-300"><i class="fa-solid fa-building-columns mr-1"></i>${isMr() ? 'Payout / पैसे काढा (किमान ₹500)' : 'Request Wallet Payout (Min ₹500)'}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input name="upiId" required placeholder="${isMr() ? 'तुमचा UPI ID (उदा. name@okaxis)' : 'Your UPI ID (e.g. name@okaxis)'}" value="${esc(user.payoutUpiId || '')}" class="sm:col-span-2 px-3 py-2 rounded-xl bg-white text-gray-900 font-semibold focus:outline-none" />
+                  <input name="amount" type="number" min="500" max="${Math.max(500, walletBal)}" required value="${canPayout ? walletBal : 500}" class="px-3 py-2 rounded-xl bg-white text-gray-900 font-mono font-bold focus:outline-none" />
+                </div>
+                <button type="submit" ${canPayout ? '' : 'disabled'}
+                  class="w-full sm:w-auto px-5 py-2.5 rounded-xl font-extrabold text-xs shadow transition ${canPayout ? 'bg-emerald-500 hover:bg-emerald-400 text-white' : 'bg-white/20 text-white/60 cursor-not-allowed'}">
+                  <i class="fa-solid fa-paper-plane mr-1"></i>${canPayout ? (isMr() ? 'Payout विनंती पाठवा' : 'Request Payout') : (isMr() ? 'किमान ₹500 बॅलन्स आवश्यक' : 'Minimum ₹500 Balance Required')}
+                </button>
+              </form>
+            </section>
+
+            <!-- Referral Link & Share Card -->
+            ${this._renderUserReferralDashboardCard(user)}
+
+            <!-- Referred Users & Wallet History -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <section class="bg-white rounded-2xl border border-saffron-500/25 p-4 shadow-sm space-y-2.5">
+                <div class="font-extrabold text-sm text-brand-900 flex items-center justify-between">
+                  <span><i class="fa-solid fa-users text-brand-700 mr-1.5"></i>${isMr() ? 'रेफर केलेले युजर्स' : 'Referred Users'}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-cream text-brand-900 text-[11px] font-bold">${referredUsers.length}</span>
+                </div>
+                <div class="divide-y divide-gray-100 max-h-64 overflow-y-auto text-xs">
+                  ${referredUsers.length ? referredUsers.map(u => `
+                    <div class="py-2.5 flex items-center justify-between gap-2">
+                      <div>
+                        <div class="font-bold text-brand-900">${esc(isMr() ? u.name : (u.nameEn || u.name))}</div>
+                        <div class="text-[10px] text-gray-500">${esc(u.city || '')} • KYC: ${esc(u.kycStatus || 'pending')}</div>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${u.planId && u.planId !== 'free' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600'}">${esc(u.planId || 'free')}</span>
+                    </div>
+                  `).join('') : `<div class="py-6 text-center text-gray-400">${isMr() ? 'अद्याप तुमच्या लिंकवरून कोणी नोंदणी केलेली नाही.' : 'No users have joined via your link yet.'}</div>`}
+                </div>
+              </section>
+
+              <section class="bg-white rounded-2xl border border-saffron-500/25 p-4 shadow-sm space-y-2.5">
+                <div class="font-extrabold text-sm text-brand-900 flex items-center justify-between">
+                  <span><i class="fa-solid fa-clock-rotate-left text-emerald-700 mr-1.5"></i>${isMr() ? 'वॉलेट इतिहास (Earnings & Payouts)' : 'Wallet History'}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold">${history.length}</span>
+                </div>
+                <div class="divide-y divide-gray-100 max-h-64 overflow-y-auto text-xs">
+                  ${history.length ? history.map(h => `
+                    <div class="py-2.5 flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="font-bold text-gray-800 truncate">${esc(h.note || (h.type === 'payout' ? 'Payout Request' : 'Referral Earning'))}</div>
+                        <div class="text-[10px] text-gray-400">${esc(formatDate(h.at))}${h.status ? ' • ' + esc(h.status) : ''}</div>
+                      </div>
+                      <span class="font-extrabold shrink-0 ${h.type === 'payout' ? 'text-rose-600' : 'text-emerald-700'}">${h.type === 'payout' ? '-' : '+'}${formatINR(h.amount)}</span>
+                    </div>
+                  `).join('') : `<div class="py-6 text-center text-gray-400">${isMr() ? 'प्रत्येक Paid ID व Renewal नंतर कमाई येथे दिसेल.' : 'Earnings from Paid IDs & Renewals will appear here.'}</div>`}
+                </div>
+              </section>
+            </div>
+          </div>
+        `;
+      },
+      requestUserWalletPayout(e) {
+        e.preventDefault();
+        const user = DBService.getUser(State.currentUserId);
+        if (!user) return;
+        const walletBal = Math.max(0, Number(user.walletBalance) || 0);
+        const amt = Math.round(Number(e.target.amount?.value) || 0);
+        const upiId = (e.target.upiId?.value || '').trim();
+        if (walletBal < 500 || amt < 500) {
+          toast(isMr() ? 'किमान Payout मर्यादा ₹500 आहे.' : 'Minimum payout amount is ₹500.', 'warn');
+          return;
+        }
+        if (amt > walletBal) {
+          toast(isMr() ? 'वॉलेटमध्ये पुरेशी रक्कम नाही.' : 'Insufficient wallet balance.', 'error');
+          return;
+        }
+        if (!upiId) {
+          toast(isMr() ? 'कृपया तुमचा UPI ID टाका.' : 'Please enter your UPI ID.', 'warn');
+          return;
+        }
+        const history = Array.isArray(user.walletHistory) ? [...user.walletHistory] : [];
+        history.unshift({
+          id: 'w_pay_' + Date.now(),
+          type: 'payout',
+          amount: amt,
+          upiId,
+          status: 'pending',
+          note: isMr() ? `Payout विनंती (${upiId})` : `Payout Request (${upiId})`,
+          at: new Date().toISOString()
+        });
+        DBService.updateUser(user.id, {
+          walletBalance: walletBal - amt,
+          walletWithdrawnTotal: (Number(user.walletWithdrawnTotal) || 0) + amt,
+          payoutUpiId: upiId,
+          walletHistory: history.slice(0, 50)
+        });
+        DBService.logActivity(`User Wallet Payout Requested: ${user.name} -> ${formatINR(amt)} (UPI: ${upiId})`);
+        toast(isMr() ? `✔ ${formatINR(amt)} ची Payout विनंती Admin कडे पाठवली आहे!` : `✔ Payout request of ${formatINR(amt)} submitted!`, 'success');
+        this.render();
+      },
+      _creditUserReferralEarning(buyerUserId, plan, paidAmount = 0, isRenewal = false) {
+        const u = DBService.getUser(buyerUserId);
+        if (!u || !plan || Number(plan.price) <= 0) return;
+        const refCode = String(u.referredByCode || u.referredBy || '').trim().toUpperCase();
+        if (!refCode) return;
+        const allUsers = DBService.getUsers() || [];
+        const referrer = allUsers.find(x => {
+          if (x.id === u.id) return false;
+          const xCode = String(x.refCode || ('MM-' + String(x.id || '').toUpperCase())).trim().toUpperCase();
+          return xCode === refCode;
+        });
+        if (!referrer) return;
+        const baseAmt = Number(paidAmount) > 0 ? Number(paidAmount) : Number(plan.price || 0);
+        const earnAmt = Math.max(50, Math.round(baseAmt * 0.10));
+        const history = Array.isArray(referrer.walletHistory) ? [...referrer.walletHistory] : [];
+        history.unshift({
+          id: 'w_earn_' + Date.now(),
+          type: 'credit',
+          amount: earnAmt,
+          buyerId: u.id,
+          planId: plan.id,
+          isRenewal: !!isRenewal,
+          note: isMr()
+            ? `${u.name} (${plan.nameMr}${isRenewal ? ' Renewal' : ' Paid ID'})`
+            : `${u.nameEn || u.name} (${plan.nameEn}${isRenewal ? ' Renewal' : ' Paid ID'})`,
+          at: new Date().toISOString()
+        });
+        DBService.updateUser(referrer.id, {
+          walletBalance: (Number(referrer.walletBalance) || 0) + earnAmt,
+          walletEarnedTotal: (Number(referrer.walletEarnedTotal) || 0) + earnAmt,
+          walletHistory: history.slice(0, 50)
+        });
+        DBService.addNotification({
+          toUserId: referrer.id,
+          type: 'referral_reward',
+          titleMr: `💰 वॉलेटमध्ये +${formatINR(earnAmt)} जमा झाले!`,
+          titleEn: `💰 +${formatINR(earnAmt)} Credited to Your Wallet!`,
+          bodyMr: `${u.name} यांनी ${plan.nameMr} ${isRenewal ? 'Renewal' : 'Paid ID'} घेतल्यामुळे तुम्हाला ${formatINR(earnAmt)} रेफरल कमाई मिळाली.`,
+          bodyEn: `You earned ${formatINR(earnAmt)} because ${u.nameEn || u.name} purchased ${plan.nameEn}${isRenewal ? ' (Renewal)' : ''}.`
+        });
+        DBService.logActivity(`User Referral Wallet Credit: ${referrer.name} +${formatINR(earnAmt)} (${u.name} -> ${plan.nameEn})`);
       },
       _renderUserReferralDashboardCard(user) {
         if (!user) return '';
@@ -22392,6 +22603,9 @@ Object.assign(App, {
                         <td class="p-3">${formatINR(s.earnings)} / <span class="text-emerald-700">${formatINR(s.paid)}</span></td>
                         <td class="p-3">
                           <div class="flex items-center gap-1.5">
+                            <button onclick="App.openStaffWorkHistoryModal('${s.id}')" class="px-2 py-1 rounded-lg border border-sky-300 bg-sky-50 text-sky-800 text-[10px] font-bold" title="${isMr() ? 'काम व रेफरल इतिहास पहा' : 'View Work & Referral History'}">
+                              <i class="fa-solid fa-clock-rotate-left"></i>
+                            </button>
                             <button onclick="App.resetStaffPassword('${s.id}')" class="px-2 py-1 rounded-lg border border-brand-200 bg-rose-50 text-brand-800 text-[10px] font-bold" title="Reset Login Password">
                               <i class="fa-solid fa-key"></i>
                             </button>
@@ -22471,6 +22685,64 @@ Object.assign(App, {
         DBService.logActivity('Updated event commission rates');
         DBService.save();
         toast(isMr() ? 'कमिशन नियम जतन केले!' : 'Commission rates saved!', 'success');
+      },
+      openStaffWorkHistoryModal(staffId) {
+        const s = DBService.getStaff().find(x => x.id === staffId);
+        if (!s) return;
+        const myCodes = new Set([String(s.refCode || '').toUpperCase(), String(s.id || '').toUpperCase()].filter(Boolean));
+        const referredUsers = (DBService.getUsers() || []).filter(u => {
+          const rb = String(u.referredBy || u.referredByCode || '').trim().toUpperCase();
+          return rb && myCodes.has(rb);
+        });
+        const ledger = (DBService.getCommissionLedger() || []).filter(c => c && c.agentId === s.id);
+        const leads = (typeof DBService.getStaffLeads === 'function' ? DBService.getStaffLeads() : []).filter(l => l && l.staffId === s.id);
+        const acts = (DBService.getActivityLog() || []).filter(a => {
+          const txt = String(a?.action || '');
+          return txt.includes(s.id) || (s.name && txt.includes(s.name));
+        }).slice(0, 20);
+        openModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+              <div>
+                <h3 class="font-extrabold text-brand-900 text-base"><i class="fa-solid fa-clock-rotate-left text-sky-600 mr-1.5"></i>${isMr() ? 'स्टाफ काम व रेफरल इतिहास' : 'Staff Work & Referral History'}</h3>
+                <p class="text-[11px] text-gray-500"><b>${esc(s.name)}</b> • ${esc(s.role)} • Ref: <b class="font-mono text-brand-800">${esc(s.refCode || s.id)}</b></p>
+              </div>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="grid grid-cols-4 gap-2 text-center text-xs">
+              <div class="p-2 rounded-xl bg-cream border"><div class="font-extrabold text-brand-900 text-sm">${Math.max(referredUsers.length, Number(s.referrals) || 0)}</div><div class="text-[10px] text-gray-500">${isMr() ? 'रेफरल्स' : 'Referrals'}</div></div>
+              <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200"><div class="font-extrabold text-emerald-800 text-sm">${s.premium || 0}</div><div class="text-[10px] text-emerald-700">${isMr() ? 'प्रीमियम' : 'Premium'}</div></div>
+              <div class="p-2 rounded-xl bg-sky-50 border border-sky-200"><div class="font-extrabold text-sky-800 text-sm">${leads.length}</div><div class="text-[10px] text-sky-700">${isMr() ? 'लीड्स' : 'CRM Leads'}</div></div>
+              <div class="p-2 rounded-xl bg-amber-50 border border-amber-200"><div class="font-extrabold text-amber-800 text-sm">${formatINR(s.earnings || 0)}</div><div class="text-[10px] text-amber-700">${isMr() ? 'कमाई' : 'Earned'}</div></div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="text-xs font-extrabold text-brand-900">${isMr() ? `रेफर केलेले युजर्स (${referredUsers.length})` : `Referred Users (${referredUsers.length})`}</div>
+              <div class="max-h-36 overflow-y-auto border rounded-xl divide-y text-xs">
+                ${referredUsers.length ? referredUsers.map(u => `
+                  <div class="p-2.5 flex items-center justify-between gap-2">
+                    <div><b>${esc(isMr() ? u.name : (u.nameEn || u.name))}</b> <span class="text-[10px] text-gray-500">(${esc(u.city || '')})</span></div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-saffron-100 text-brand-900 uppercase">${esc(u.planId || 'free')}</span>
+                      <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${u.kycStatus === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${esc(u.kycStatus || 'pending')}</span>
+                    </div>
+                  </div>
+                `).join('') : `<div class="p-3 text-center text-gray-400">${isMr() ? 'अद्याप या रेफरल कोडने नोंदणी नाही.' : 'No referrals recorded yet.'}</div>`}
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="text-xs font-extrabold text-brand-900">${isMr() ? `कमिशन व कामाचा इतिहास (${ledger.length + acts.length})` : `Work & Commission History (${ledger.length + acts.length})`}</div>
+              <div class="max-h-36 overflow-y-auto border rounded-xl divide-y text-[11px]">
+                ${ledger.map(c => `<div class="p-2 flex justify-between gap-2"><span>💰 ${esc(c.event)}</span><b class="text-emerald-700">+${formatINR(c.amount)}</b></div>`).join('')}
+                ${acts.map(a => `<div class="p-2 flex justify-between gap-2 text-gray-600"><span>📝 ${esc(a.action)}</span><span class="text-[10px] text-gray-400 shrink-0">${esc(formatDate(a.at))}</span></div>`).join('')}
+                ${(!ledger.length && !acts.length) ? `<div class="p-3 text-center text-gray-400">${isMr() ? 'अद्याप नोंदी नाहीत.' : 'No history entries yet.'}</div>` : ''}
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="App.exportStaffCSV()" class="flex-1 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold"><i class="fa-solid fa-file-excel mr-1"></i>${isMr() ? 'CSV डाउनलोड करा' : 'Export CSV'}</button>
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-gray-100 text-gray-700 text-xs font-bold">${isMr() ? 'बंद करा' : 'Close'}</button>
+            </div>
+          </div>
+        `);
       },
       exportStaffCSV() {
         const rows = [['ID', 'Name', 'Role', 'District', 'RefCode', 'Referrals', 'Approved', 'PremiumConv', 'Earnings', 'Paid', 'Status']];
@@ -24659,12 +24931,16 @@ Object.assign(App, {
         if (!plan || !targetUser) return;
         const planStartIso = new Date().toISOString();
         const planExpiryIso = addDaysISO(plan.durationDays);
+        const isRenewal = !!(targetUser.planId && targetUser.planId !== 'free');
         DBService.updateUser(userId, {
           planId: plan.id,
           planStart: planStartIso,
           planExpiry: planExpiryIso,
           usage: { matchesUsed: 0, interestsUsed: 0, viewsUsed: 0, boostsLeft: plan.limits.boosts }
         });
+        if (plan.price > 0 && typeof this._creditUserReferralEarning === 'function') {
+          this._creditUserReferralEarning(targetUser.id, plan, plan.price, isRenewal);
+        }
         DBService.logActivity(`Admin activated plan ${plan.nameEn} for ${targetUser.name}`);
 
         if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
@@ -25907,6 +26183,7 @@ if (typeof App !== 'undefined' && typeof App.loadMoreProfilesFromSupabase !== 'f
         { label: mr ? '🔔 नोटिफिकेशन्स (Alerts)' : '🔔 Notifications', fn: "App.openNotificationsModal('received')" },
         { label: mr ? '👤 माझी माहिती (My Profile)' : '👤 My Profile', fn: "App.navigate('myprofile')" },
         { label: mr ? '📄 बायोडेटा डाउनलोड & शेअर' : '📄 Biodata Download & Share', fn: "App.navigate('biodata')" },
+        { label: mr ? '🎁 Refer & Earn (वॉलेट)' : '🎁 Refer & Earn (Wallet)', fn: "App.navigate('refer')" },
         { label: mr ? '👑 सदस्यत्व प्लॅन्स (Plans)' : '👑 Plans', fn: "App.navigate('plans')" },
         { label: mr ? '⚙️ सेटिंग्ज (Settings)' : '⚙️ Settings', fn: "App.navigate('settings')" },
         { label: mr ? '❓ मदत (Help)' : '❓ Help', fn: "App.navigate('help')" },
