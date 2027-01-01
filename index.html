@@ -2639,7 +2639,7 @@ main, #app, .dashboard-container {
           }
         }
         // Fallback if 0016_admin_delete_profiles.sql RPC is not yet applied
-        await sb.from('profile_private_contacts').delete().in('profile_id', cleanIds).catch(() => {});
+        try { await sb.from('profile_private_contacts').delete().in('profile_id', cleanIds); } catch (_) {}
         const { error: delErr } = await sb.from('profiles').delete().in('id', cleanIds);
         if (delErr) throw delErr;
         return { ok: true, profiles_deleted: cleanIds.length, fallback: true };
@@ -21907,7 +21907,7 @@ Object.assign(App, {
           const client = sb && sb.getClient ? sb.getClient() : null;
           const uid = u.supabaseUserId || u.id;
           if (client && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(uid || ''))) {
-            client.rpc('admin_set_user_temp_ban', { p_user_id: uid, p_banned_until: untilIso, p_ban_reason: reason }).catch(() => {});
+            Promise.resolve(client.rpc('admin_set_user_temp_ban', { p_user_id: uid, p_banned_until: untilIso, p_ban_reason: reason })).catch(() => {});
           }
         }
         if (alsoDelPost && postId) {
@@ -21932,7 +21932,7 @@ Object.assign(App, {
           const client = sb && sb.getClient ? sb.getClient() : null;
           const uid = u.supabaseUserId || u.id;
           if (client && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(uid || ''))) {
-            client.rpc('admin_set_user_temp_ban', { p_user_id: uid, p_banned_until: null, p_ban_reason: '' }).catch(() => {});
+            Promise.resolve(client.rpc('admin_set_user_temp_ban', { p_user_id: uid, p_banned_until: null, p_ban_reason: '' })).catch(() => {});
           }
         }
         DBService.logActivity(`Admin removed temporary ban for ${u.name || userId}`);
