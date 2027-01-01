@@ -326,22 +326,25 @@
 
 <style>
 /* === VOICE ROOM UI FIXES === */
-/* Sticky header is in normal flow; avoid extra top gap */
+/* Prevent top heading from clipping under fixed header */
 main, #app, .dashboard-container {
-  padding-top: 0;
+  padding-top: 84px;
 }
 
 /* Hide mobile bottom navigation bar on desktop screens */
-@media (min-width: 1024px) {
-  #bottom-nav.lg\:hidden {
+@media (min-width: 768px) {
+  nav.fixed.bottom-0,
+  .bottom-nav,
+  #bottomNav,
+  .mobile-bottom-nav {
     display: none !important;
   }
 }
 
 /* Ensure content isn't covered by bottom bar on mobile */
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   body {
-    padding-bottom: 72px;
+    padding-bottom: 88px;
   }
 }
 
@@ -352,288 +355,6 @@ main, #app, .dashboard-container {
   flex-wrap: wrap !important;
   gap: 8px !important;
 }
-</style>
-
-<!-- MM_UI_V2_CSS_START -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@500;600;700;800;900&family=Poppins:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-<style id="mm-ui-v2-styles">
-  :root {
-    --mm-primary-start: #6C5CE7;
-    --mm-primary-end: #A29BFE;
-    --mm-accent-cta: #00D2A8;
-    --mm-accent-cta-end: #00B894;
-    --mm-bg-canvas: #F8F9FC;
-    --mm-bg-surface: #FFFFFF;
-    --mm-border-subtle: #E4E7F1;
-    --mm-text-primary: #1A1A2E;
-    --mm-text-secondary: #4A4E69;
-    --mm-space-1: 8px;
-    --mm-space-2: 16px;
-    --mm-space-3: 24px;
-    --mm-radius-card: 24px;
-    --mm-radius-btn: 14px;
-  }
-  .dark {
-    --mm-bg-canvas: #121223;
-    --mm-bg-surface: #1A1A2E;
-    --mm-border-subtle: #2D2D4A;
-    --mm-text-primary: #F8F9FC;
-    --mm-text-secondary: #B8BBD1;
-  }
-  .dark body {
-    background: var(--mm-bg-canvas) !important;
-    color: var(--mm-text-primary) !important;
-  }
-  .dark .bg-white,
-  .dark #bottom-nav,
-  .dark #mm-clean-dropdown {
-    background-color: var(--mm-bg-surface) !important;
-    color: var(--mm-text-primary) !important;
-    border-color: var(--mm-border-subtle) !important;
-  }
-  .dark .bg-cream,
-  .dark .bg-gray-50 {
-    background-color: #202038 !important;
-    color: var(--mm-text-primary) !important;
-  }
-  .dark .text-brand-900,
-  .dark .text-gray-900,
-  .dark .text-gray-800,
-  .dark .text-gray-700 {
-    color: var(--mm-text-primary) !important;
-  }
-  .dark .text-gray-600,
-  .dark .text-gray-500 {
-    color: var(--mm-text-secondary) !important;
-  }
-  .dark #mm-clean-dropdown button {
-    background: #252542;
-    color: #F8F9FC;
-  }
-  .dark .mm-qa-btn.secondary {
-    background: #2A2A48;
-    color: #F8F9FC;
-  }
-  *, *::before, *::after {
-    box-sizing: border-box;
-  }
-  body {
-    font-family: 'Poppins', 'Noto Sans Devanagari', system-ui, sans-serif !important;
-    font-weight: 500;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-  #app-root h1, #app-root h2, #app-root h3, #app-root p, #app-root span, #app-root div {
-    overflow-wrap: break-word;
-  }
-  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-    outline: 2px solid var(--mm-primary-start);
-    outline-offset: 2px;
-  }
-  h1, h2, h3, .mm-heading-bold {
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-  }
-  .mm-hero-title {
-    font-weight: 900;
-    font-size: clamp(1.5rem, 4vw, 2.5rem);
-    letter-spacing: -0.025em;
-    line-height: 1.1;
-  }
-  .mm-big-card-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  @media (min-width: 768px) {
-    .mm-big-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (min-width: 1024px) {
-    .mm-big-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  }
-  .mm-big-card {
-    background: var(--mm-bg-surface);
-    color: var(--mm-text-primary);
-    border: 1px solid var(--mm-border-subtle);
-    border-radius: var(--mm-radius-card);
-    padding: 18px;
-    min-height: 232px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 14px;
-    box-shadow: 0 8px 24px rgba(26, 26, 46, 0.07);
-    transition: transform 0.18s ease, box-shadow 0.18s ease;
-  }
-  .mm-big-card[role="button"] { cursor: pointer; }
-  .mm-big-card[role="button"]:active { transform: scale(0.985); }
-  .mm-big-card.primary {
-    background: linear-gradient(135deg, var(--mm-primary-start) 0%, var(--mm-primary-end) 100%);
-    color: #FFFFFF;
-    border-color: rgba(255, 255, 255, 0.25);
-    box-shadow: 0 14px 32px rgba(108, 92, 231, 0.28);
-  }
-  .mm-big-card.outline {
-    background: transparent;
-    border: 2px solid var(--mm-border-subtle);
-    box-shadow: none;
-  }
-  .mm-big-card.disabled {
-    opacity: 0.55;
-    pointer-events: none;
-  }
-  .mm-big-card-hero {
-    min-height: 120px;
-    border-radius: 18px;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    background: linear-gradient(135deg, rgba(108, 92, 231, 0.10), rgba(162, 155, 254, 0.16));
-  }
-  .mm-big-card.primary .mm-big-card-hero {
-    background: rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(8px);
-  }
-  .mm-big-card-title {
-    font-weight: 800;
-    font-size: clamp(1.125rem, 2.2vw, 1.375rem);
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-  }
-  .mm-big-card-sub {
-    font-weight: 500;
-    font-size: 13.5px;
-    line-height: 1.4;
-    opacity: 0.85;
-  }
-  .mm-big-card-metric {
-    font-weight: 900;
-    font-size: clamp(2rem, 4vw, 2.5rem);
-    letter-spacing: -0.03em;
-    line-height: 1.05;
-  }
-  .mm-qa-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .mm-qa-btn {
-    min-height: 44px;
-    min-width: 44px;
-    border-radius: var(--mm-radius-btn);
-    font-weight: 700;
-    font-size: 13px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 0 14px;
-    cursor: pointer;
-    border: none;
-    transition: transform 0.14s ease, filter 0.14s ease;
-    text-decoration: none;
-  }
-  .mm-qa-btn:active { transform: scale(0.95); }
-  .mm-qa-btn.primary {
-    flex: 1 1 auto;
-    background: linear-gradient(90deg, var(--mm-accent-cta), var(--mm-accent-cta-end));
-    color: #0F172A;
-    border-radius: 9999px;
-    font-weight: 800;
-  }
-  .mm-qa-btn.secondary {
-    background: #F1F3FA;
-    color: #1A1A2E;
-    font-weight: 600;
-  }
-  .mm-big-card.primary .mm-qa-btn.secondary {
-    background: rgba(255, 255, 255, 0.2);
-    color: #FFFFFF;
-  }
-  .mm-qa-btn.ghost {
-    background: transparent;
-    color: inherit;
-    border: 1.5px solid currentColor;
-    font-weight: 600;
-  }
-  @keyframes mmPulseSkel {
-    0%, 100% { opacity: 0.55; }
-    50% { opacity: 0.9; }
-  }
-  .mm-skeleton {
-    background: linear-gradient(110deg, #eceef6 25%, #f7f8fc 50%, #eceef6 75%);
-    border-radius: 16px;
-    animation: mmPulseSkel 1.4s ease-in-out infinite;
-  }
-  /* Step 2: Mobile-friendly Admin & Data Tables */
-  @media (max-width: 768px) {
-    #app-root .overflow-x-auto {
-      -webkit-overflow-scrolling: touch;
-      max-width: 100%;
-      border-radius: 14px;
-    }
-    #app-root table th,
-    #app-root table td {
-      padding: 10px 8px !important;
-      font-size: 11.5px !important;
-      vertical-align: middle;
-    }
-    #app-root table button,
-    #app-root table select {
-      min-height: 36px;
-    }
-  }
-</style>
-<!-- MM_UI_V2_CSS_END -->
-
-<!-- MM_HEADER_SPACING_FIX -->
-<style id="mm-header-spacing-fix">
-  @media (max-width: 768px) {
-    /* ☰ बटणाची जागा एकदम नीट आणि सुरक्षित */
-    #mm-mobile-menu-btn {
-      top: 6px !important;
-      right: 12px !important;
-      width: 44px !important;
-      height: 44px !important;
-      min-width: 44px !important;
-      min-height: 44px !important;
-      background: rgba(100, 16, 41, 0.92) !important;
-      backdrop-filter: blur(8px);
-      border: 1.5px solid rgba(255, 255, 255, 0.5) !important;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18) !important;
-    }
-
-    /* हेडरमध्ये उजवीकडे बटणासाठी मोकळी जागा */
-    header > div:first-of-type {
-      padding-right: 60px !important;
-    }
-
-    /* मोबाईलवर वरच्या हेडरमधील दुय्यम बटणे लपवा (ती सर्व ☰ मेनूमध्ये आहेत), पण लोगो व बेल आयकॉन ठेवा */
-    header > nav,
-    header #lang-toggle,
-    header button[onclick*="openPrivacy"],
-    header #hdr-user-area > button:not([onclick*="openNotificationsModal"]) {
-      display: none !important;
-    }
-
-    /* डॅशबोर्ड आणि मुख्य कंटेनर मोबाईलवर पूर्ण रुंदीत व सुरक्षित */
-    #app-shell {
-      padding-left: 0.75rem !important;
-      padding-right: 0.75rem !important;
-      padding-top: 0.75rem !important;
-      padding-bottom: 5.5rem !important;
-    }
-
-    /* तळाचा मोबाइल नेव्हिगेशन बार नेहमी स्पष्ट दिसू द्या */
-    #bottom-nav button {
-      display: flex !important;
-      min-height: 44px;
-    }
-  }
 </style>
 
 </head>
@@ -695,7 +416,7 @@ main, #app, .dashboard-container {
   </nav>
 
   <!-- Toast Container -->
-  <div id="toast-root" class="fixed bottom-20 sm:bottom-auto sm:top-16 right-3 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+  <div id="toast-root" class="fixed top-16 right-3 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
   <!-- Modal Container -->
   <div id="modal-root" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"></div>
@@ -1827,9 +1548,7 @@ main, #app, .dashboard-container {
             upiId: 'marathimilan@upi',
             publicKey: 'rzp_test_demo_key',
             gstPercent: 0,
-            autoActivate: true,
-            allowUpiUpgrade: true,
-            allowEpinUpgrade: true
+            autoActivate: true
           };
         }
         return this._data.paymentConfig;
@@ -2043,7 +1762,7 @@ main, #app, .dashboard-container {
           .from('profiles')
           .select('*')
           .eq('id', session.user.id)
-          .maybeSingle();
+          .single();
         if (error) throw error;
         return data;
       },
@@ -2484,41 +2203,6 @@ main, #app, .dashboard-container {
         }).select().single();
         if (error) throw error;
         return data;
-      },
-
-      async fetchMoments() {
-        const sb = this.getClient();
-        if (!sb) return [];
-        const { data, error } = await sb.from('moments').select('*').order('created_at', { ascending: false }).limit(100);
-        if (error) throw error;
-        return data || [];
-      },
-
-      async upsertMoment(m) {
-        const sb = this.getClient();
-        if (!sb || !m || !m.id) return null;
-        const { data, error } = await sb.from('moments').upsert({
-          id: m.id,
-          user_id: String(m.userId || ''),
-          author_name: String(m.authorName || 'Member'),
-          category: String(m.category || 'विचार'),
-          text: String(m.text || ''),
-          likes: Array.isArray(m.likes) ? m.likes : [],
-          dislikes: Array.isArray(m.dislikes) ? m.dislikes : [],
-          comments: Array.isArray(m.comments) ? m.comments : [],
-          created_at: m.createdAt || new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        }).select().single();
-        if (error) throw error;
-        return data;
-      },
-
-      async deleteMomentRemote(momentId) {
-        const sb = this.getClient();
-        if (!sb || !momentId) return false;
-        const { error } = await sb.from('moments').delete().eq('id', momentId);
-        if (error) throw error;
-        return true;
       },
 
       async fetchStaffLeads() {
@@ -5978,10 +5662,6 @@ main, #app, .dashboard-container {
 
         // Main View
         const root = document.getElementById('app-root');
-        if (State._loadingSkeleton && window.UIKit && typeof window.UIKit.SkeletonGrid === 'function') {
-          root.innerHTML = window.UIKit.SkeletonGrid(3);
-          return;
-        }
         switch (State.view) {
           case 'landing': root.innerHTML = this.viewLanding(); break;
           case 'about': root.innerHTML = this.viewAbout(); break;
@@ -5998,7 +5678,6 @@ main, #app, .dashboard-container {
           case 'moments': root.innerHTML = this.viewMoments(); break;
           case 'profile': root.innerHTML = this.viewProfile(State.selectedProfileId); break;
           case 'myprofile': root.innerHTML = this.viewMyProfile(); break;
-          case 'biodata': root.innerHTML = this.viewBiodataHub(); break;
           case 'settings': root.innerHTML = this.viewSettings(); break;
           case 'help': root.innerHTML = this.viewHelp(); break;
           case 'chat': root.innerHTML = this.viewChat(); break;
@@ -6009,7 +5688,6 @@ main, #app, .dashboard-container {
           case 'privacy': root.innerHTML = this.viewPrivacyPage(false); break;
           default: root.innerHTML = State.role === 'user' ? this.viewHome() : this.viewLanding();
         }
-        if (typeof window.MM_updateMobileMenu === 'function') window.MM_updateMobileMenu();
       },
       renderDesktopSidebar() {
         const aside = document.getElementById('desktop-sidebar');
@@ -6033,7 +5711,6 @@ main, #app, .dashboard-container {
           { id: 'moments', emoji: '✍️', labelMr: 'माझे विचार', subMr: 'चारोळी, कविता, Moments', labelEn: 'Moments', subEn: 'Thoughts & poems' },
           { id: 'chat', emoji: '💬', labelMr: 'Messages', subMr: 'वैयक्तिक चॅट', labelEn: 'Messages', subEn: 'Personal chat' },
           { id: 'myprofile', emoji: '👤', labelMr: 'My Profile', subMr: 'माझी माहिती', labelEn: 'My Profile', subEn: 'My biodata' },
-          { id: 'biodata', emoji: '📄', labelMr: 'बायोडेटा & शेअर', subMr: 'PDF डाउनलोड व WhatsApp शेअर', labelEn: 'Biodata & Share', subEn: 'Download PDF & Share' },
           { id: 'settings', emoji: '⚙️', labelMr: 'Settings', subMr: 'सेटिंग्ज', labelEn: 'Settings', subEn: 'Privacy & language' },
           { id: 'help', emoji: '❓', labelMr: 'Help', subMr: 'मदत', labelEn: 'Help', subEn: 'Support & FAQ' }
         ];
@@ -6115,11 +5792,11 @@ main, #app, .dashboard-container {
           ];
         } else if (State.role === 'agent') {
           items = [
-            { id: 'agent_home', icon: 'fa-house', label: isMr() ? 'होम' : 'Home', action: () => { State.view = 'agent'; State.agentTab = 'referral'; App.render(); } },
-            { id: 'agent_crm', icon: 'fa-address-book', label: 'CRM', action: () => { State.view = 'agent'; State.agentTab = 'crm'; App.render(); } },
-            { id: 'agent_clients', icon: 'fa-users', label: isMr() ? 'क्लायंट्स' : 'Clients', action: () => { State.view = 'agent'; State.agentTab = 'clients'; App.render(); } },
-            { id: 'agent_wallet', icon: 'fa-wallet', label: isMr() ? 'वॉलेट' : 'Wallet', action: () => { State.view = 'agent'; State.agentTab = 'wallet'; App.render(); } },
-            { id: 'agent_host', icon: 'fa-microphone-lines', label: isMr() ? 'रूम' : 'Rooms', action: () => { State.view = 'agent'; State.agentTab = 'host'; App.render(); } }
+            { id: 'agent', icon: 'fa-handshake', label: t('agent') },
+            { id: 'plans', icon: 'fa-crown', label: t('plans') },
+            { id: 'matches', icon: 'fa-users', label: t('matches') },
+            { id: 'privacy', icon: 'fa-shield-halved', label: t('privacyShort') },
+            { id: 'logout', icon: 'fa-right-from-bracket', label: t('logout'), action: 'logout' }
           ];
         } else if (State.role === 'admin') {
           items = [
@@ -6133,11 +5810,6 @@ main, #app, .dashboard-container {
         inner.className = `max-w-5xl mx-auto grid grid-cols-${items.length} h-16`;
         inner.innerHTML = items.map(it => {
           const isActive = State.view === it.id ||
-            (it.id === 'agent_home' && State.view === 'agent' && (!State.agentTab || State.agentTab === 'referral')) ||
-            (it.id === 'agent_crm' && State.view === 'agent' && State.agentTab === 'crm') ||
-            (it.id === 'agent_clients' && State.view === 'agent' && State.agentTab === 'clients') ||
-            (it.id === 'agent_wallet' && State.view === 'agent' && State.agentTab === 'wallet') ||
-            (it.id === 'agent_host' && State.view === 'agent' && State.agentTab === 'host') ||
             (it.id === 'admin_sub' && State.view === 'admin' && State.adminTab === 'subscriptions') ||
             (it.id === 'admin_kyc' && State.view === 'admin' && State.adminTab === 'kyc') ||
             (it.id === 'admin_unlock' && State.view === 'admin' && State.adminTab === 'unlocks') ||
@@ -6148,7 +5820,7 @@ main, #app, .dashboard-container {
               ? `onclick="App._navAction('${it.id}')"`
               : `onclick="App.navigate('${it.id}')"`;
           return `
-            <button ${clickAttr} ${isActive ? 'aria-current="page"' : ''} class="flex flex-col items-center justify-center gap-0.5 text-[11px] transition ${isActive ? 'text-brand-700 font-bold' : 'text-gray-500 font-medium hover:text-brand-600'}">
+            <button ${clickAttr} class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition ${isActive ? 'text-brand-700 font-bold' : 'text-gray-500 hover:text-brand-600'}">
               <i class="fa-solid ${it.icon} text-base"></i>
               <span class="truncate max-w-full px-1">${esc(it.label)}</span>
             </button>
@@ -6156,12 +5828,7 @@ main, #app, .dashboard-container {
         }).join('');
       },
       _navAction(id) {
-        if (id === 'agent_home') { State.view = 'agent'; State.agentTab = 'referral'; }
-        else if (id === 'agent_crm') { State.view = 'agent'; State.agentTab = 'crm'; }
-        else if (id === 'agent_clients') { State.view = 'agent'; State.agentTab = 'clients'; }
-        else if (id === 'agent_wallet') { State.view = 'agent'; State.agentTab = 'wallet'; }
-        else if (id === 'agent_host') { State.view = 'agent'; State.agentTab = 'host'; }
-        else if (id === 'admin_sub') { State.view = 'admin'; State.adminTab = 'subscriptions'; }
+        if (id === 'admin_sub') { State.view = 'admin'; State.adminTab = 'subscriptions'; }
         else if (id === 'admin_kyc') { State.view = 'admin'; State.adminTab = 'kyc'; }
         else if (id === 'admin_unlock') { State.view = 'admin'; State.adminTab = 'unlocks'; }
         else if (id === 'admin_acct') { State.view = 'admin'; State.adminTab = 'account'; }
@@ -6639,10 +6306,9 @@ Object.assign(App, {
         const savePass = !!document.getElementById('login-save-pass')?.checked;
         const cleanMob = userId.replace(/\D/g, '');
         const mob10 = cleanMob.length >= 10 ? cleanMob.slice(-10) : '';
-        const hasEmailInput = userId.includes('@');
-        const isSupabaseLogin = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive() && (mob10.length === 10 || hasEmailInput);
+        const isSupabaseLogin = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive() && mob10.length === 10;
         if (isSupabaseLogin) {
-          const authEmail = hasEmailInput ? userId.toLowerCase() : `${mob10}@marathimilan.in`;
+          const authEmail = `${mob10}@marathimilan.in`;
           DBService.getSupabase().signIn(authEmail, password).then(async (data) => {
             const profile = await DBService.getSupabase().getCurrentProfile();
             if (profile && profile.is_blocked) {
@@ -6681,19 +6347,7 @@ Object.assign(App, {
             this.render();
           }).catch((err) => {
             // Strict Supabase Auth: लोकल पासवर्ड बायपास बंद
-            const rawMsg = String(err?.message || err?.error_description || '').toLowerCase();
-            const errCode = String(err?.code || '').toLowerCase();
-            let friendlyMsg = err?.message || 'Invalid credentials';
-            if (errCode === 'invalid_credentials' || rawMsg.includes('invalid login credentials')) {
-              friendlyMsg = isMr()
-                ? 'मोबाईल नंबर किंवा पासवर्ड चुकीचा आहे, किंवा हे खाते अद्याप Supabase वर नोंदणीकृत नाही. कृपया नवीन नोंदणी करा किंवा पासवर्ड रीसेट करा.'
-                : 'Invalid mobile number or password, or account is not registered yet. Please register or reset your password.';
-            } else if (errCode === 'email_not_confirmed' || rawMsg.includes('email not confirmed')) {
-              friendlyMsg = isMr()
-                ? 'खाते अद्याप पडताळलेले नाही (Email not confirmed). कृपया Admin शी संपर्क साधा.'
-                : 'Account email is not confirmed yet. Please contact Admin.';
-            }
-            toast((isMr() ? 'लॉगिन अयशस्वी: ' : 'Login failed: ') + friendlyMsg, 'error');
+            toast((isMr() ? 'लॉगिन अयशस्वी (Supabase Auth): ' : 'Login failed: ') + (err?.message || 'Invalid credentials'), 'error');
             return;
             // Legacy fallback disabled:
             const normIn = userId.replace(/\s+/g, '').toLowerCase();
@@ -6895,13 +6549,9 @@ Object.assign(App, {
             <div class="rounded-xl ${isAgent ? 'bg-amber-50 border-amber-200' : 'bg-slate-50 border-slate-200'} border p-3 text-[11px] text-slate-600 leading-relaxed">
               <strong class="text-slate-800">${isMr() ? 'Phase 1 डेमो सूचना:' : 'Phase 1 Demo Note:'}</strong>
               ${isAgent
-                ? (agents.some(a => a && a.mobile)
-                    ? (isMr()
-                        ? `डेमो मध्यस्थ मोबाईल: ${agents.filter(a => a && a.mobile).map(a => `<code>${esc(a.mobile)}</code>`).join(' किंवा ')}.`
-                        : `Demo Agent mobile: ${agents.filter(a => a && a.mobile).map(a => `<code>${esc(a.mobile)}</code>`).join(' or ')}.`)
-                    : (isMr()
-                        ? 'Admin ने दिलेल्या Staff Login ID / मोबाईल नंबर आणि पासवर्डने लॉगिन करा.'
-                        : 'Sign in using the Staff Login ID / mobile and password provided by Admin.'))
+                ? (isMr()
+                    ? `डेमो मध्यस्थ मोबाईल: ${agents.map(a => `<code>${esc(a.mobile)}</code>`).join(' किंवा ')}.`
+                    : `Demo Agent mobile: ${agents.map(a => `<code>${esc(a.mobile)}</code>`).join(' or ')}.`)
                 : (isMr()
                     ? `अ‍ॅडमिन ईमेल: <code>${esc(ap.email)}</code> किंवा मोबाईल: <code>${esc(ap.mobile)}</code>. ${hasPassword ? 'अ‍ॅडमिन अकाउंटमध्ये सेट केलेला पासवर्ड वापरा.' : 'सध्या पासवर्ड सेट नाही (Admin → Account मध्ये पासवर्ड सेट करा).'}`
                     : `Admin email: <code>${esc(ap.email)}</code> or mobile: <code>${esc(ap.mobile)}</code>. ${hasPassword ? 'Use the password configured in Admin Account.' : 'No password set yet (configure one in Admin → Account).'}`)}
@@ -7547,8 +7197,7 @@ Object.assign(App, {
         box.innerHTML = files.map(f => `<span class="inline-flex items-center gap-1 mr-1.5 mb-1 px-2 py-0.5 rounded-full bg-white border border-gray-200 text-emerald-800 font-semibold"><i class="fa-solid fa-paperclip text-[10px]"></i>${esc(f.name)}</span>`).join('');
       },
       checkUniqueIdentity({ mobile = '', aadhaar = '', pan = '', excludeUserId = null }) {
-        const sbOn = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive();
-        const users = DBService.getUsers().filter(u => u.id !== excludeUserId && (!sbOn || !!u.supabaseUserId || String(u.id || '').includes('-')));
+        const users = DBService.getUsers().filter(u => u.id !== excludeUserId);
         const normMob = String(mobile || '').replace(/\D/g, '').slice(-10);
         const normAadhaar = String(aadhaar || '').replace(/\D/g, '');
         const normPan = String(pan || '').trim().toUpperCase();
@@ -7665,9 +7314,7 @@ Object.assign(App, {
           msgEl.className = 'text-[11px] mt-1 font-semibold';
           return;
         }
-        const sbOn = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive();
         const dup = DBService.getUsers().find(u =>
-          (!sbOn || !!u.supabaseUserId || String(u.id || '').includes('-')) &&
           [u.phone, u.mobile, u.loginId].some(v => String(v || '').replace(/\D/g, '').slice(-10) === digits)
         );
         if (dup) {
@@ -7680,7 +7327,7 @@ Object.assign(App, {
           msgEl.textContent = isMr() ? '✓ हा मोबाईल नंबर उपलब्ध आहे.' : '✓ Mobile number is available.';
         }
       },
-      async submitQuickRegister(e) {
+      submitQuickRegister(e) {
         e.preventDefault();
         const mobile = String(document.getElementById('qreg-mobile')?.value || '').replace(/\D/g, '').slice(-10);
         const name = (document.getElementById('qreg-name')?.value || '').trim();
@@ -7709,9 +7356,7 @@ Object.assign(App, {
           toast(isMr() ? 'वय किमान 18 वर्षे असणे आवश्यक आहे.' : 'Age must be between 18 and 80 years.', 'error');
           return;
         }
-        const sbOnLocal = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive();
         const dup = DBService.getUsers().find(u =>
-          (!sbOnLocal || !!u.supabaseUserId || String(u.id || '').includes('-')) &&
           [u.phone, u.mobile, u.loginId].some(v => String(v || '').replace(/\D/g, '').slice(-10) === mobile)
         );
         if (dup) {
@@ -7751,45 +7396,25 @@ Object.assign(App, {
           likedIds: [],
           savedIds: []
         };
+        DBService.addUser(newUser);
         const sbActive = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive();
         if (sbActive) {
-          try {
-            const sb = DBService.getSupabase();
-            if (typeof sb.checkMobileExistsRemote === 'function') {
-              const existsRemote = await sb.checkMobileExistsRemote(mobile);
-              if (existsRemote) {
-                toast(isMr() ? 'हा मोबाईल नंबर आधीच नोंदणीकृत आहे! कृपया लॉगिन करा.' : 'This mobile number is already registered! Please log in.', 'error');
-                return;
-              }
-            }
-            const res = await sb.signUp(authEmail, loginPassword, {
-              nameMr: name,
-              nameEn: name,
-              phone: mobile
-            });
+          DBService.getSupabase().signUp(authEmail, loginPassword, {
+            nameMr: name,
+            nameEn: name,
+            phone: mobile
+          }).then(async (res) => {
             if (res?.user?.id) {
-              newUser.supabaseUserId = res.user.id;
-              newUser.email = authEmail;
+              DBService.updateUser(newUser.id, { supabaseUserId: res.user.id, email: authEmail });
               try {
-                await sb.updateProfile(res.user.id, newUser);
-                await sb.updatePrivateContact(res.user.id, { phone: mobile, email: authEmail });
-              } catch (err) {
-                console.warn('Quick reg profile sync warning:', err?.message || err);
-              }
+                await DBService.getSupabase().updateProfile(res.user.id, newUser);
+                await DBService.getSupabase().updatePrivateContact(res.user.id, { phone: mobile, email: authEmail });
+              } catch (err) {}
+              toast(isMr() ? 'त्वरित नोंदणी यशस्वी व Supabase वर ऑनलाइन सेव्ह झाली!' : 'Quick registration saved online to Supabase!', 'success');
             }
-          } catch (err) {
-            const msg = String(err?.message || '').toLowerCase();
-            if (msg.includes('already registered') || msg.includes('already exists') || msg.includes('duplicate')) {
-              toast(isMr() ? 'हा मोबाईल नंबर आधीच नोंदणीकृत आहे! कृपया लॉगिन करा.' : 'This mobile number is already registered! Please log in.', 'error');
-            } else {
-              toast((isMr() ? 'नोंदणी अयशस्वी (Supabase): ' : 'Registration failed (Supabase): ') + (err?.message || 'Error'), 'error');
-            }
-            return;
-          }
-        }
-        DBService.addUser(newUser);
-        if (sbActive) {
-          toast(isMr() ? 'त्वरित नोंदणी यशस्वी व Supabase वर ऑनलाइन सेव्ह झाली!' : 'Quick registration saved online to Supabase!', 'success');
+          }).catch((err) => {
+            toast((isMr() ? 'Supabase सेव्ह त्रुटी: ' : 'Supabase warning: ') + (err?.message || 'Error'), 'warn');
+          });
         }
         closeModal();
         State.role = 'user';
@@ -7812,9 +7437,7 @@ Object.assign(App, {
           msgEl.className = 'text-[11px] mt-1 font-semibold';
           return;
         }
-        const sbOn = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive();
         const dup = DBService.getUsers().find(u => {
-          if (sbOn && !u.supabaseUserId && !String(u.id || '').includes('-')) return false;
           const vals = [u.phone, u.mobile, u.loginId];
           return vals.some(v => String(v || '').replace(/\D/g, '').slice(-10) === digits);
         });
@@ -8001,37 +7624,42 @@ Object.assign(App, {
           bioEn: `New member from ${cityEn}. Education: ${edu}, Occupation: ${occupation}.`
         };
         State.regPhotoDataUrls = [];
+        DBService.addUser(newUser);
         let activePlan = DBService.getPlan('free');
         let localEPinOk = false;
+        if (regEPinCode) {
+          const pinRes = DBService.redeemEPin(regEPinCode, newUser.id);
+          if (pinRes.ok) {
+            localEPinOk = true;
+            activePlan = pinRes.plan || activePlan;
+            toast(isMr()
+              ? `अभिनंदन! ई-पिनद्वारे ${activePlan.nameMr} प्लॅन सक्रिय झाला! 🎉`
+              : `E-Pin redeemed! ${activePlan.nameEn} plan activated! 🎉`, 'success');
+          }
+        }
         const sbRegActive = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive();
         if (sbRegActive) {
           const regMob10 = String(check.mobile || '').replace(/\D/g, '').slice(-10);
           const authEmail = `${regMob10}@marathimilan.in`;
-          try {
-            const sb = DBService.getSupabase();
-            const res = await sb.signUp(authEmail, loginPassword, {
-              nameMr: name,
-              nameEn: name,
-              phone: check.mobile
-            });
+          DBService.getSupabase().signUp(authEmail, loginPassword, {
+            nameMr: name,
+            nameEn: name,
+            phone: check.mobile
+          }).then(async (res) => {
             if (res?.user?.id) {
-              newUser.supabaseUserId = res.user.id;
-              newUser.email = authEmail;
-              DBService.addUser(newUser);
+              DBService.updateUser(newUser.id, { supabaseUserId: res.user.id, email: authEmail });
               try {
-                await sb.updateProfile(res.user.id, newUser);
-                await sb.updatePrivateContact(res.user.id, {
+                await DBService.getSupabase().updateProfile(res.user.id, newUser);
+                await DBService.getSupabase().updatePrivateContact(res.user.id, {
                   phone: newUser.phone,
                   parentMobile: newUser.parentMobile,
                   email: authEmail,
                   fullAddress: newUser.address
                 });
-                if (regEPinCode && typeof sb.redeemEPinRemote === 'function') {
-                  const r = await sb.redeemEPinRemote(regEPinCode);
-                  if (r && r.ok) {
+                if (regEPinCode && typeof DBService.getSupabase().redeemEPinRemote === 'function') {
+                  const r = await DBService.getSupabase().redeemEPinRemote(regEPinCode);
+                  if (r && r.ok && !localEPinOk) {
                     const rp = DBService.getPlan(r.plan_id);
-                    activePlan = rp || activePlan;
-                    localEPinOk = true;
                     DBService.updateUser(newUser.id, {
                       planId: r.plan_id,
                       planStart: new Date().toISOString(),
@@ -8040,7 +7668,8 @@ Object.assign(App, {
                     toast(isMr()
                       ? `अभिनंदन! ई-पिनद्वारे ${rp ? rp.nameMr : r.plan_id} प्लॅन सक्रिय झाला! 🎉`
                       : `E-Pin redeemed! Plan activated! 🎉`, 'success');
-                  } else if (r && !r.ok) {
+                    this.render();
+                  } else if (!localEPinOk && r && !r.ok) {
                     toast(isMr() ? 'नोंदणी पूर्ण झाली (Free प्लॅन), पण ई-पिन अवैध किंवा आधीच वापरलेला आहे.' : 'Registered on Free plan, but E-Pin is invalid or already used.', 'warn');
                   }
                 }
@@ -8048,32 +7677,18 @@ Object.assign(App, {
                 console.warn('Supabase profile/contact sync warning:', e?.message || e);
               }
               toast(isMr() ? 'नोंदणी यशस्वी व Supabase वर ऑनलाइन सुरक्षित जतन झाली!' : 'Registration successful & saved online to Supabase!', 'success');
-            } else {
-              DBService.addUser(newUser);
             }
-          } catch (err) {
+          }).catch((err) => {
             const msg = String(err?.message || '').toLowerCase();
             if (msg.includes('already registered') || msg.includes('already exists') || msg.includes('duplicate')) {
               toast(isMr() ? 'हा ईमेल/मोबाईल आधीच नोंदणीकृत आहे! कृपया लॉगिन करा.' : 'This email/mobile is already registered! Please log in.', 'error');
             } else {
-              toast((isMr() ? 'नोंदणी अयशस्वी (Supabase): ' : 'Registration failed (Supabase): ') + (err?.message || 'Check connection'), 'error');
+              console.warn('Supabase signup sync skipped:', err?.message || err);
+              toast((isMr() ? 'Supabase सेव्ह त्रुटी: ' : 'Supabase save warning: ') + (err?.message || 'Check Email Confirmation setting'), 'warn');
             }
-            return;
-          }
-        } else {
-          DBService.addUser(newUser);
-          if (regEPinCode) {
-            const pinRes = DBService.redeemEPin(regEPinCode, newUser.id);
-            if (pinRes.ok) {
-              localEPinOk = true;
-              activePlan = pinRes.plan || activePlan;
-              toast(isMr()
-                ? `अभिनंदन! ई-पिनद्वारे ${activePlan.nameMr} प्लॅन सक्रिय झाला! 🎉`
-                : `E-Pin redeemed! ${activePlan.nameEn} plan activated! 🎉`, 'success');
-            } else {
-              toast(isMr() ? 'नोंदणी पूर्ण झाली (Free प्लॅन), पण ई-पिन अवैध किंवा आधीच वापरलेला आहे.' : 'Registered on Free plan, but E-Pin is invalid or already used.', 'warn');
-            }
-          }
+          });
+        } else if (regEPinCode && !localEPinOk) {
+          toast(isMr() ? 'नोंदणी पूर्ण झाली (Free प्लॅन), पण ई-पिन अवैध किंवा आधीच वापरलेला आहे.' : 'Registered on Free plan, but E-Pin is invalid or already used.', 'warn');
         }
         State.role = 'user';
         State.currentUserId = newUser.id;
@@ -8529,10 +8144,10 @@ Object.assign(App, {
               <button type="button" onclick="document.getElementById('mm-quick-room-user-card')?.remove(); App.mentionUserInPublicRoom('${esc(roomId)}', '${esc(name)}')" class="py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 shadow">
                 <i class="fa-solid fa-at block mb-0.5 text-xs"></i>${isMr() ? 'मेन्शन' : 'Mention'}
               </button>
-              <button type="button" onclick="document.getElementById('mm-quick-room-user-card')?.remove(); closeModal(); App.openInboxWith('${esc(u.id)}');" ${isMe ? 'disabled' : ''} class="py-2 rounded-xl ${isMe ? 'bg-white/10 text-white/40 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow'}">
+              <button type="button" onclick="document.getElementById('mm-quick-room-user-card')?.remove(); closeModal(); if(typeof App.openInbox==='function'){App.openInbox('${esc(u.id)}');}else if(typeof App.openChat==='function'){App.openChat('${esc(u.id)}');}else{App.navigate('inbox');}" ${isMe ? 'disabled' : ''} class="py-2 rounded-xl ${isMe ? 'bg-white/10 text-white/40 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow'}">
                 <i class="fa-solid fa-comment-dots block mb-0.5 text-xs"></i>${isMr() ? 'चॅट' : 'Chat'}
               </button>
-              <button type="button" onclick="document.getElementById('mm-quick-room-user-card')?.remove(); closeModal(); State.selectedProfileId='${esc(u.id)}'; App.navigate('profile');" class="py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20">
+              <button type="button" onclick="document.getElementById('mm-quick-room-user-card')?.remove(); closeModal(); if(typeof App.viewProfile==='function'){App.viewProfile('${esc(u.id)}');}else if(typeof App.openProfile==='function'){App.openProfile('${esc(u.id)}');}else{App.navigate('matches');}" class="py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20">
                 <i class="fa-solid fa-id-card block mb-0.5 text-xs"></i>${isMr() ? 'प्रोफाईल' : 'Profile'}
               </button>
             </div>
@@ -8673,56 +8288,34 @@ Object.assign(App, {
 
             ${item.price > 0 ? (() => {
               const pg = DBService.getPaymentConfig();
-              const allowUpi = pg.enabled && pg.allowUpiUpgrade !== false;
-              const allowEpin = itemType === 'plan' && pg.allowEpinUpgrade !== false;
-              let html = '';
-              if (allowEpin) {
-                html += `
-                  <div class="rounded-2xl border border-emerald-300 bg-emerald-50/70 p-3.5 space-y-2">
-                    <div class="text-xs font-extrabold text-emerald-900"><i class="fa-solid fa-key mr-1 text-emerald-700"></i>${isMr() ? 'E-Pin द्वारे झटपट अपग्रेड करा' : 'Upgrade Instantly via E-Pin'}</div>
-                    <div class="flex gap-2">
-                      <input id="co-epin-code" placeholder="${isMr() ? 'E-Pin कोड टाका (उदा. MM-XXXX)' : 'Enter E-Pin code'}" class="flex-1 px-3 py-2 rounded-xl border border-emerald-300 bg-white text-xs font-mono uppercase" />
-                      <button type="button" onclick="App.redeemCheckoutEPin()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shrink-0">
-                        ${isMr() ? 'E-Pin वापरा' : 'Apply E-Pin'}
-                      </button>
+              if (!pg.enabled) return `<div class="text-xs p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold">${isMr() ? 'सध्या ऑनलाइन पेमेंट तात्पुरते बंद आहे. कृपया अ‍ॅडमिनशी संपर्क साधा.' : 'Online payments are currently paused by Admin.'}</div>`;
+              return `
+                <div class="rounded-2xl border border-saffron-500/30 bg-cream p-3.5 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold text-brand-900"><i class="fa-solid fa-bolt text-saffron-600 mr-1"></i>${esc(pg.gateway)} ${isMr() ? 'ऑनलाइन पेमेंट' : 'Online Payment'}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">SECURE</span>
+                  </div>
+                  <div class="flex flex-col items-center text-center gap-3 py-1">
+                    <div class="bg-white p-2.5 rounded-2xl border border-saffron-500/30 shadow-sm">
+                      <img src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(`upi://pay?pa=${pg.upiId}&pn=MarathiMilan&am=${item.price}&cu=INR`)}" alt="UPI QR"
+                        class="w-52 h-52 object-contain rounded-lg" onerror="this.style.display='none'" />
                     </div>
-                  </div>`;
-              }
-              if (allowUpi) {
-                html += `
-                  <div class="rounded-2xl border border-saffron-500/30 bg-cream p-3.5 space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-xs font-extrabold text-brand-900"><i class="fa-solid fa-bolt text-saffron-600 mr-1"></i>${esc(pg.gateway)} ${isMr() ? 'ऑनलाइन पेमेंट (UPI)' : 'Online Payment (UPI)'}</span>
-                      <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">SECURE</span>
+                    <div class="text-xs space-y-1.5">
+                      <div class="text-gray-700">UPI ID: <b class="font-mono text-brand-900 text-sm">${esc(pg.upiId)}</b></div>
+                      <button type="button" onclick="navigator.clipboard?.writeText('${esc(pg.upiId)}'); toast('UPI ID Copied!','success');" class="px-3.5 py-1.5 rounded-lg bg-white border border-saffron-500/40 text-xs font-bold text-brand-800 shadow-sm"><i class="fa-solid fa-copy mr-1"></i>Copy UPI</button>
                     </div>
-                    <div class="flex flex-col items-center text-center gap-3 py-1">
-                      <div class="bg-white p-2.5 rounded-2xl border border-saffron-500/30 shadow-sm">
-                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(`upi://pay?pa=${pg.upiId}&pn=MarathiMilan&am=${item.price}&cu=INR`)}" alt="UPI QR"
-                          class="w-52 h-52 object-contain rounded-lg" onerror="this.style.display='none'" />
-                      </div>
-                      <div class="text-xs space-y-1.5">
-                        <div class="text-gray-700">UPI ID: <b class="font-mono text-brand-900 text-sm">${esc(pg.upiId)}</b></div>
-                        <button type="button" onclick="navigator.clipboard?.writeText('${esc(pg.upiId)}'); toast('UPI ID Copied!','success');" class="px-3.5 py-1.5 rounded-lg bg-white border border-saffron-500/40 text-xs font-bold text-brand-800 shadow-sm"><i class="fa-solid fa-copy mr-1"></i>Copy UPI</button>
-                      </div>
-                    </div>
-                    <input id="co-txref" placeholder="${isMr() ? 'UTR / ट्रान्झॅक्शन रेफरन्स नंबर (ऐच्छिक)' : 'UTR / Transaction Reference (optional)'}" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs" />
-                  </div>`;
-              }
-              if (!allowUpi && !allowEpin) {
-                html += `<div class="text-xs p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold">${isMr() ? 'सध्या प्लॅन अपग्रेड (UPI / E-Pin) तात्पुरते बंद आहे. कृपया अ‍ॅडमिनशी संपर्क साधा.' : 'Plan upgrade payment options (UPI / E-Pin) are currently paused by Admin.'}</div>`;
-              }
-              return html;
+                  </div>
+                  <input id="co-txref" placeholder="${isMr() ? 'UTR / ट्रान्झॅक्शन रेफरन्स नंबर (ऐच्छिक)' : 'UTR / Transaction Reference (optional)'}" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs" />
+                </div>`;
             })() : ''}
 
             <div class="text-[11px] text-gray-500 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
               <i class="fa-solid fa-lock mr-1 text-amber-700"></i>${t('contactLockNote')}
             </div>
 
-            ${(item.price === 0 || (DBService.getPaymentConfig().enabled && DBService.getPaymentConfig().allowUpiUpgrade !== false)) ? `
-              <button onclick="App.completeCheckout('${itemType}','${itemId}')" class="w-full py-3 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold text-sm shadow">
-                ${item.price === 0 ? (isMr() ? 'मोफत प्लॅन सक्रिय करा' : 'Activate Free Plan') : t('payNow')}
-              </button>
-            ` : ''}
+            <button onclick="App.completeCheckout('${itemType}','${itemId}')" class="w-full py-3 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold text-sm shadow">
+              ${item.price === 0 ? (isMr() ? 'मोफत प्लॅन सक्रिय करा' : 'Activate Free Plan') : t('payNow')}
+            </button>
           </div>
         `);
       },
@@ -8733,27 +8326,6 @@ Object.assign(App, {
         if (price < c.minAmount) return { discount: 0, msg: isMr() ? `किमान ${formatINR(c.minAmount)} आवश्यक` : `Min order ${formatINR(c.minAmount)} required`, validCode: null, err: true };
         const disc = c.type === 'percent' ? Math.round((price * c.value) / 100) : Math.min(c.value, price);
         return { discount: disc, msg: isMr() ? `कूपन लागू! ${formatINR(disc)} बचत` : `Coupon applied! Saved ${formatINR(disc)}`, validCode: c.code };
-      },
-      redeemCheckoutEPin() {
-        const pg = DBService.getPaymentConfig();
-        if (pg.allowEpinUpgrade === false) {
-          toast(isMr() ? 'E-Pin द्वारे प्लॅन अपग्रेड सध्या बंद आहे.' : 'E-Pin plan upgrade is currently disabled.', 'error');
-          return;
-        }
-        const code = (document.getElementById('co-epin-code')?.value || '').trim().toUpperCase();
-        if (!code) {
-          toast(isMr() ? 'कृपया E-Pin कोड टाका.' : 'Please enter an E-Pin code.', 'warn');
-          return;
-        }
-        const res = DBService.redeemEPin(code, State.currentUserId);
-        if (!res || !res.ok) {
-          toast((isMr() ? res?.errorMr : res?.errorEn) || (isMr() ? 'अवैध E-Pin कोड.' : 'Invalid E-Pin code.'), 'error');
-          return;
-        }
-        closeModal();
-        toast(isMr() ? '✔ E-Pin यशस्वीरित्या वापरला! प्लॅन सक्रिय झाला.' : '✔ E-Pin redeemed! Plan activated.', 'success');
-        State.view = 'dashboard';
-        this.render();
       },
       recalcCheckout(itemType, itemId) {
         const item = itemType === 'plan' ? DBService.getPlan(itemId) : DBService.getAddons().find(a => a.id === itemId);
@@ -8928,12 +8500,12 @@ Object.assign(App, {
 
         return `
           <div class="space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h1 class="text-xl sm:text-2xl font-extrabold text-brand-900">${isMr() ? 'माझे सदस्यत्व डॅशबोर्ड' : 'My Subscription Dashboard'}</h1>
+                <h1 class="text-2xl font-extrabold text-brand-900">${isMr() ? 'माझे सदस्यत्व डॅशबोर्ड' : 'My Subscription Dashboard'}</h1>
                 <p class="text-xs text-gray-600">${esc(user.name)} • ${esc(user.city)} • KYC: <b class="${user.kycStatus === 'approved' ? 'text-emerald-700' : 'text-amber-700'}">${esc((user.kycStatus || 'pending').toUpperCase())}</b></p>
               </div>
-              <button onclick="App.navigate('plans')" class="w-full sm:w-auto px-4 py-2.5 min-h-[42px] rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-bold text-xs shadow">
+              <button onclick="App.navigate('plans')" class="px-4 py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-bold text-xs shadow">
                 <i class="fa-solid fa-crown mr-1"></i>${t('upgrade')}
               </button>
             </div>
@@ -8952,61 +8524,44 @@ Object.assign(App, {
               </div>
             ` : ''}
 
-            <!-- Big Feature Cards Grid (User Dashboard) -->
-            <section class="mm-big-card-grid">
-              ${UIKit.BigCard({
-                variant: 'primary',
-                icon: 'fa-crown',
-                badge: t(statusKey),
-                title: isMr() ? plan.nameMr : plan.nameEn,
-                subtitle: `${isMr() ? 'वैधता:' : 'Expires:'} ${plan.price === 0 ? t('forever') : formatDate(user.planExpiry)}`,
-                metric: {
-                  value: plan.price === 0 ? '∞' : `${Math.max(0, daysLeft)}d`,
-                  label: plan.price === 0 ? t('forever') : (isMr() ? 'शिल्लक दिवस' : 'Days Left')
-                },
-                onPress: "App.navigate('plans')",
-                actions: [
-                  { icon: 'fa-arrow-up-right-from-square', label: isMr() ? 'प्लॅन अपग्रेड' : 'Upgrade Plan', variant: 'primary', onClick: "App.navigate('plans')", ariaLabel: 'Upgrade Plan' },
-                  { icon: 'fa-rocket', label: '', variant: 'secondary', onClick: "App.activateBoost()", ariaLabel: 'Use Boost' },
-                  { icon: 'fa-receipt', label: '', variant: 'secondary', onClick: payments[0] ? `App.openInvoice('${payments[0].id}')` : "App.navigate('plans')", ariaLabel: 'View Latest Invoice' }
-                ]
-              })}
+            <!-- Current Plan Summary Card -->
+            <section class="bg-gradient-to-br from-brand-800 to-rose-700 text-white rounded-2xl p-5 shadow-lg grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+              <div class="sm:col-span-2 space-y-1.5">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${statusCls}">${t(statusKey)}</span>
+                  <span class="text-xs text-rose-100">${isMr() ? 'वैधता:' : 'Expires:'} <b>${plan.price === 0 ? t('forever') : formatDate(user.planExpiry)}</b></span>
+                </div>
+                <h2 class="text-2xl font-extrabold">${esc(isMr() ? plan.nameMr : plan.nameEn)}</h2>
+                <p class="text-xs text-rose-100">
+                  <i class="fa-solid fa-shield-halved mr-1"></i>
+                  ${isMr() ? 'संपर्क नंबर फक्त परस्पर संमती किंवा अ‍ॅडमिन मंजुरीनेच उघड होतील.' : 'Contacts unlock strictly with mutual consent or Admin approval.'}
+                </p>
+              </div>
+              <div class="flex sm:flex-col gap-2">
+                <button onclick="App.navigate('plans')" class="flex-1 px-4 py-2.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-bold text-xs shadow text-center">
+                  ${isMr() ? 'प्लॅन बदला / अपग्रेड' : 'Upgrade / Change'}
+                </button>
+                <button onclick="App.activateBoost()" class="flex-1 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-semibold text-xs text-center">
+                  <i class="fa-solid fa-rocket mr-1"></i>${isMr() ? `बूस्ट वापरा (${usage.boostsLeft})` : `Use Boost (${usage.boostsLeft})`}
+                </button>
+              </div>
+            </section>
 
-              ${UIKit.BigCard({
-                variant: 'secondary',
-                icon: 'fa-heart',
-                badge: isMr() ? 'दैनिक मर्यादा' : 'Daily Quota',
-                title: isMr() ? 'जुळण्या आणि व्ह्यूज' : 'Matches & Profile Views',
-                subtitle: `${isMr() ? 'आज वापरलेले:' : 'Used today:'} ${usage.matchesUsed} / ${limitLabel(plan.limits.dailyMatches)} • ${isMr() ? 'व्ह्यूज:' : 'Views:'} ${usage.viewsUsed} / ${limitLabel(plan.limits.profileViewsPerDay)}`,
-                metric: {
-                  value: plan.limits.dailyMatches === -1 ? '∞' : Math.max(0, plan.limits.dailyMatches - usage.matchesUsed),
-                  label: isMr() ? 'आजच्या शिल्लक जुळण्या' : 'Matches Left Today'
-                },
-                onPress: "App.navigate('matches')",
-                actions: [
-                  { icon: 'fa-heart', label: isMr() ? 'जुळण्या पहा' : 'View Matches', variant: 'primary', onClick: "App.navigate('matches')", ariaLabel: 'View Matches' },
-                  { icon: 'fa-bookmark', label: '', variant: 'secondary', onClick: "App.navigate('saved')", ariaLabel: 'Saved Profiles' },
-                  { icon: 'fa-comments', label: '', variant: 'secondary', onClick: "App.navigate('chat')", ariaLabel: 'Open Chat' }
-                ]
-              })}
-
-              ${UIKit.BigCard({
-                variant: 'secondary',
-                icon: 'fa-rocket',
-                badge: isMr() ? 'पसंती व बूस्ट' : 'Interests & Boosts',
-                title: isMr() ? 'पसंती विनंत्या व बूस्ट्स' : 'Interests & Profile Boosts',
-                subtitle: `${isMr() ? 'पसंती:' : 'Interests:'} ${usage.interestsUsed} / ${limitLabel(plan.limits.interestsPerDay)} • ${isMr() ? 'संमती आधारित संपर्क' : 'Consent-locked contacts'}`,
-                metric: {
-                  value: usage.boostsLeft,
-                  label: isMr() ? 'शिल्लक प्रोफाइल बूस्ट्स' : 'Boosts Remaining'
-                },
-                onPress: "App.navigate('interests')",
-                actions: [
-                  { icon: 'fa-bolt', label: isMr() ? 'बूस्ट घ्या' : 'Buy Boost', variant: 'primary', onClick: "App.openCheckout('addon','boost_7d')", ariaLabel: 'Buy 7-Day Boost' },
-                  { icon: 'fa-paper-plane', label: '', variant: 'secondary', onClick: "App.navigate('interests')", ariaLabel: 'View Interests' },
-                  { icon: 'fa-microphone-lines', label: '', variant: 'secondary', onClick: "App.navigate('voicerooms')", ariaLabel: 'Voice Rooms' }
-                ]
-              })}
+            <!-- Usage Limits -->
+            <section class="bg-white rounded-2xl border border-rose-100 p-4 shadow-sm space-y-3">
+              <h3 class="font-bold text-brand-900 text-sm"><i class="fa-solid fa-gauge-high mr-1.5"></i>${isMr() ? 'आजच्या मर्यादा आणि बूस्ट्स' : 'Remaining Daily Limits & Boosts'}</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                ${meter(isMr() ? 'दैनिक जुळण्या' : 'Daily Matches', usage.matchesUsed, plan.limits.dailyMatches)}
+                ${meter(isMr() ? 'पसंती विनंत्या / दिवस' : 'Interest Requests / Day', usage.interestsUsed, plan.limits.interestsPerDay)}
+                ${meter(isMr() ? 'प्रोफाइल व्ह्यू / दिवस' : 'Profile Views / Day', usage.viewsUsed, plan.limits.profileViewsPerDay)}
+                <div class="bg-amber-50 rounded-xl p-3 border border-amber-200 flex flex-col justify-between">
+                  <div class="text-xs font-semibold text-amber-900"><i class="fa-solid fa-rocket mr-1"></i>${isMr() ? 'शिल्लक प्रोफाइल बूस्ट्स' : 'Boosts Remaining'}</div>
+                  <div class="flex items-end justify-between mt-1">
+                    <span class="text-2xl font-extrabold text-amber-800">${usage.boostsLeft}</span>
+                    <button onclick="App.openCheckout('addon','boost_7d')" class="text-[11px] font-bold text-brand-700 underline">+ ${isMr() ? 'बूस्ट घ्या' : 'Buy Boost'}</button>
+                  </div>
+                </div>
+              </div>
             </section>
 
             <!-- Payment History & Invoices -->
@@ -9027,9 +8582,9 @@ Object.assign(App, {
                           </div>
                           <div class="text-xs text-gray-500 mt-0.5">${esc(p.id)} • ${formatDate(p.createdAt)} • ${esc(p.method)}</div>
                         </div>
-                        <div class="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pt-1 sm:pt-0">
+                        <div class="flex items-center gap-3">
                           <span class="font-extrabold text-brand-800">${formatINR(p.amount)}</span>
-                          <button onclick="App.openInvoice('${p.id}')" class="px-3 py-2 min-h-[38px] rounded-lg border border-brand-200 text-brand-700 hover:bg-brand-50 text-xs font-semibold">
+                          <button onclick="App.openInvoice('${p.id}')" class="px-3 py-1.5 rounded-lg border border-brand-200 text-brand-700 hover:bg-brand-50 text-xs font-semibold">
                             <i class="fa-solid fa-file-invoice mr-1"></i>${t('downloadInvoice')}
                           </button>
                         </div>
@@ -9374,7 +8929,6 @@ Object.assign(App, {
             <div class="lg:hidden flex gap-2 overflow-x-auto hide-scrollbar pb-1 -mx-1 px-1">
               ${[
                 { id: 'moments', icon: '✍️', label: isMr() ? 'माझे विचार' : 'Moments', cls: 'bg-saffron-500 text-brand-950 border-saffron-400' },
-                { id: 'biodata', icon: '📄', label: isMr() ? 'बायोडेटा' : 'Biodata', cls: 'bg-white text-brand-900 border-saffron-500/30' },
                 { id: 'interests', icon: '❤️', label: isMr() ? 'Interests' : 'Interests', cls: 'bg-white text-brand-900 border-saffron-500/30' },
                 { id: 'saved', icon: '🔖', label: isMr() ? 'Saved' : 'Saved', cls: 'bg-white text-brand-900 border-saffron-500/30' },
                 { id: 'secondmarriage', icon: '🌸', label: isMr() ? 'पुनर्विवाह' : 'Remarriage', cls: 'bg-white text-brand-900 border-saffron-500/30' },
@@ -9382,49 +8936,71 @@ Object.assign(App, {
                 { id: 'settings', icon: '⚙️', label: isMr() ? 'Settings' : 'Settings', cls: 'bg-white text-brand-900 border-saffron-500/30' },
                 { id: 'help', icon: '❓', label: isMr() ? 'Help' : 'Help', cls: 'bg-white text-brand-900 border-saffron-500/30' }
               ].map(s => `
-                <button type="button" onclick="App.navigate('${s.id}')" class="shrink-0 min-h-[38px] px-3.5 py-1.5 rounded-full border text-xs font-bold shadow-sm flex items-center gap-1.5 ${s.cls}">
+                <button type="button" onclick="App.navigate('${s.id}')" class="shrink-0 px-3 py-1.5 rounded-full border text-xs font-bold shadow-sm flex items-center gap-1.5 ${s.cls}">
                   <span>${s.icon}</span><span>${esc(s.label)}</span>
                 </button>
               `).join('')}
             </div>
 
-            <!-- 1. Home Big Feature Cards Grid -->
-            <section class="mm-big-card-grid">
-              ${UIKit.BigCard({
-                variant: 'primary',
-                icon: 'fa-heart',
-                badge: isMr() ? `${esc(plan.nameMr)} सदस्य` : `${esc(plan.nameEn)} Member`,
-                title: isMr() ? `नमस्कार, ${esc(me.name.split(' ')[0])} 🙏` : `Welcome, ${esc(me.nameEn.split(' ')[0])} 🙏`,
-                subtitle: isMr() ? 'आज तुमच्यासाठी निवडक मराठी स्थळे, थेट व्हॉइस रूम्स आणि संदेश तयार आहेत.' : 'Your daily curated Marathi matches, live voice rooms, and messages are ready.',
-                metric: {
-                  value: recommended.length,
-                  label: isMr() ? 'निवडक जुळण्या तयार' : 'Curated Matches Ready'
-                },
-                onPress: "App.navigate('matches')",
-                actions: [
-                  { icon: 'fa-heart', label: isMr() ? 'जुळण्या पहा' : 'View Matches', variant: 'primary', onClick: "App.navigate('matches')", ariaLabel: 'View Matches' },
-                  { icon: 'fa-crown', label: '', variant: 'secondary', onClick: "App.navigate('dashboard')", ariaLabel: 'Subscription Dashboard' },
-                  { icon: 'fa-microphone-lines', label: '', variant: 'secondary', onClick: "App.navigate('voicerooms')", ariaLabel: 'Voice Rooms' }
-                ]
-              })}
+            <!-- Sticky Welcome User Name Bar -->
+            <div class="sticky top-14 sm:top-16 z-30 -mx-1 px-3 py-2 rounded-2xl bg-brand-900/95 backdrop-blur-md text-white shadow-md border border-saffron-400/40 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot shrink-0"></span>
+                <span class="font-extrabold text-sm sm:text-base truncate">
+                  ${isMr() ? `नमस्कार, ${esc(me.name.split(' ')[0])} 🙏` : `Welcome, ${esc(me.nameEn.split(' ')[0])} 🙏`}
+                </span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-saffron-500/20 border border-saffron-400/50 text-[10px] font-bold text-saffron-300 shrink-0">
+                ${isMr() ? esc(plan.nameMr) : esc(plan.nameEn)}
+              </span>
+            </div>
 
-              ${UIKit.BigCard({
-                variant: 'secondary',
-                icon: 'fa-shield-halved',
-                badge: isMr() ? myTrust.labelMr : myTrust.labelEn,
-                title: isMr() ? 'Trust Score व प्रोफाइल' : 'Trust Score & Profile',
-                subtitle: isMr() ? `प्रोफाइल पूर्णता: ${completion.pct}% • KYC ने +25 गुण मिळतात` : `Profile ${completion.pct}% complete • KYC adds +25 pts`,
-                metric: {
-                  value: `${myTrust.score}/100`,
-                  label: isMr() ? 'विश्वसनीयता गुण' : 'Trust Score'
-                },
-                onPress: `App.openUserTrustRulesModal('${me.id}')`,
-                actions: [
-                  { icon: 'fa-list-check', label: isMr() ? 'नियम पहा (+/-)' : 'Trust Rules', variant: 'primary', onClick: `App.openUserTrustRulesModal('${me.id}')`, ariaLabel: 'View Trust Rules' },
-                  { icon: 'fa-user-pen', label: '', variant: 'secondary', onClick: "App.navigate('myprofile')", ariaLabel: 'Edit My Profile' },
-                  { icon: 'fa-comments', label: '', variant: 'secondary', onClick: "App.navigate('chat')", ariaLabel: 'Messages' }
-                ]
-              })}
+            <!-- 1. Welcome Banner -->
+            <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 text-white p-5 sm:p-7 shadow-lg border border-saffron-500/30">
+              <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-saffron-400/20 blur-2xl"></div>
+              <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="space-y-1.5">
+                  <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-saffron-400/40 text-[11px] font-semibold text-saffron-400">
+                    <i class="fa-solid fa-sparkles"></i>
+                    ${isMr() ? `${esc(plan.nameMr)} सदस्य` : `${esc(plan.nameEn)} Member`}
+                  </div>
+                  <h1 class="text-2xl sm:text-3xl font-extrabold">
+                    ${isMr() ? `नमस्कार, ${esc(me.name.split(' ')[0])} 🙏` : `Welcome, ${esc(me.nameEn.split(' ')[0])} 🙏`}
+                  </h1>
+                  <p class="text-xs sm:text-sm text-rose-100 max-w-xl">
+                    ${isMr() ? 'आज तुमच्यासाठी निवडक मराठी स्थळे, थेट व्हॉइस रूम्स आणि नवीन संदेश तयार आहेत.' : 'Your daily curated Marathi matches, live voice rooms, and recent messages are ready.'}
+                  </p>
+                </div>
+                <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto shrink-0">
+                  <button onclick="App.navigate('matches')" class="px-4 py-2.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-bold text-xs shadow transition text-center">
+                    <i class="fa-solid fa-heart mr-1"></i>${isMr() ? 'जुळण्या पहा' : 'View Matches'}
+                  </button>
+                  <button onclick="App.navigate('dashboard')" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-semibold text-xs transition text-center">
+                    <i class="fa-solid fa-crown mr-1 text-saffron-400"></i>${isMr() ? 'माझे सदस्यत्व' : 'Subscription'}
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- 1b. User Trust Score Card (Positive & Negative Point Rules) -->
+            <section class="bg-white rounded-2xl border border-saffron-500/25 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1.5 flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-extrabold text-sm text-brand-900">
+                    <i class="fa-solid fa-shield-halved text-emerald-600 mr-1"></i>${isMr() ? `तुमचा Trust Score: ${myTrust.score}/100` : `Your Trust Score: ${myTrust.score}/100`}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${myTrust.badgeCls}">${esc(isMr() ? myTrust.labelMr : myTrust.labelEn)}</span>
+                </div>
+                <div class="w-full max-w-md h-2 rounded-full bg-gray-100 overflow-hidden">
+                  <div class="h-full rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-500 transition-all" style="width:${myTrust.score}%"></div>
+                </div>
+                <div class="text-[11px] text-gray-500">
+                  ${isMr() ? 'KYC (+25), प्रोफाइल पूर्णता (+15), फोटो (+10) ने गुण वाढतात • तक्रार (-15) / KYC नाकारल्यास (-25) कमी होतात.' : 'Earn points for KYC (+25), completion (+15), photo (+10) • Deducted for reports (-15) or rejected KYC (-25).'}
+                </div>
+              </div>
+              <button type="button" onclick="App.openUserTrustRulesModal('${me.id}')" class="px-4 py-2 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold shrink-0">
+                <i class="fa-solid fa-list-check mr-1"></i>${isMr() ? 'नियम पहा (+/-)' : 'View Rules (+/-)'}
+              </button>
             </section>
 
             <!-- 1c. Free User Engagement Pack (Daily Check-in, Refresh Countdown & Referral Reward) -->
@@ -9826,35 +9402,6 @@ Object.assign(App, {
       },
 
       viewMoments() {
-        if (!State._momentsSyncedOnce && typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
-          State._momentsSyncedOnce = true;
-          const sb = DBService.getSupabase();
-          if (sb && typeof sb.fetchMoments === 'function') {
-            sb.fetchMoments().then(rows => {
-              if (!Array.isArray(rows) || !rows.length) return;
-              const local = DBService.getMoments();
-              rows.forEach(r => {
-                const mapped = {
-                  id: r.id,
-                  userId: r.user_id,
-                  authorName: r.author_name || 'Member',
-                  category: r.category || 'विचार',
-                  text: r.text || '',
-                  likes: Array.isArray(r.likes) ? r.likes : [],
-                  dislikes: Array.isArray(r.dislikes) ? r.dislikes : [],
-                  comments: Array.isArray(r.comments) ? r.comments : [],
-                  createdAt: r.created_at || new Date().toISOString()
-                };
-                const idx = local.findIndex(x => x.id === mapped.id);
-                if (idx >= 0) local[idx] = mapped;
-                else local.push(mapped);
-              });
-              local.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-              DBService.save();
-              if (State.view === 'moments') App.render();
-            }).catch(() => {});
-          }
-        }
         const mr = isMr();
         const me = DBService.getUser(State.currentUserId);
         const isAdmin = State.role === 'admin';
@@ -9980,7 +9527,7 @@ Object.assign(App, {
         const me = DBService.getUser(State.currentUserId);
         const isAdmin = State.role === 'admin';
         const authorName = me ? (isMr() ? me.name : me.nameEn) : (isAdmin ? (DBService.getAdminProfile()?.name || 'Admin') : 'Member');
-        const entry = {
+        DBService.addMoment({
           id: 'mom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           userId: me?.id || (isAdmin ? 'admin' : 'guest'),
           authorName: String(authorName || 'Member').trim().split(/\s+/)[0],
@@ -9990,12 +9537,7 @@ Object.assign(App, {
           dislikes: [],
           comments: [],
           createdAt: new Date().toISOString()
-        };
-        DBService.addMoment(entry);
-        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
-          const sb = DBService.getSupabase();
-          if (sb && typeof sb.upsertMoment === 'function') sb.upsertMoment(entry).catch(() => {});
-        }
+        });
         toast(isMr() ? 'तुमची पोस्ट शेअर झाली!' : 'Your moment has been posted!', 'success');
         this.render();
       },
@@ -10007,11 +9549,6 @@ Object.assign(App, {
           return;
         }
         DBService.toggleMomentReaction(postId, actorId, type);
-        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
-          const sb = DBService.getSupabase();
-          const post = DBService.getMoments().find(p => p.id === postId);
-          if (sb && post && typeof sb.upsertMoment === 'function') sb.upsertMoment(post).catch(() => {});
-        }
         this.render();
       },
       submitMomentComment(e, postId) {
@@ -10028,11 +9565,6 @@ Object.assign(App, {
           text,
           createdAt: new Date().toISOString()
         });
-        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
-          const sb = DBService.getSupabase();
-          const post = DBService.getMoments().find(p => p.id === postId);
-          if (sb && post && typeof sb.upsertMoment === 'function') sb.upsertMoment(post).catch(() => {});
-        }
         toast(isMr() ? 'कमेंट जोडली!' : 'Comment added!', 'success');
         this.render();
       },
@@ -10041,10 +9573,6 @@ Object.assign(App, {
         const me = DBService.getUser(State.currentUserId);
         const ok = DBService.deleteMoment(postId, me?.id || '', State.role === 'admin');
         if (ok) {
-          if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
-            const sb = DBService.getSupabase();
-            if (sb && typeof sb.deleteMomentRemote === 'function') sb.deleteMomentRemote(postId).catch(() => {});
-          }
           toast(isMr() ? 'पोस्ट हटवली!' : 'Post deleted!', 'info');
           this.render();
         } else {
@@ -10836,7 +10364,7 @@ Object.assign(App, {
               <i class="fa-solid fa-check mr-1"></i>${isMr() ? 'निमंत्रण स्वीकारा व प्रवेश करा' : 'Accept Invitation & Enter'}
             </button>
             <form onsubmit="App.verifyPrivateRoomPassword(event,'${pr.id}')" class="space-y-2.5 border-t pt-3">
-              <input name="password" type="password" required placeholder="${isMr() ? 'रूम पासवर्ड टाका' : 'Enter room password'}" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-mono" autocomplete="off" />
+              <input name="password" type="password" required placeholder="${isMr() ? 'रूम पासवर्ड टाका' : 'Enter room password'}" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-mono" / autocomplete="off">
               <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold text-xs shadow">
                 <i class="fa-solid fa-key mr-1"></i>${isMr() ? 'पासवर्डने प्रवेश करा' : 'Unlock with Password'}
               </button>
@@ -10864,71 +10392,6 @@ Object.assign(App, {
         toast(isMr() ? 'पासवर्ड पडताळला! खाजगी रूममध्ये स्वागत आहे.' : 'Password verified! Entering private room.', 'success');
         this.render();
         this.openPrivateRoom(pr.id);
-      },
-      getPrivateVideoPlaylist(roomId) {
-        try {
-          const all = JSON.parse(localStorage.getItem('mm_priv_video_playlist_v1') || '{}');
-          return Array.isArray(all[roomId]) ? all[roomId] : [];
-        } catch (e) {
-          return [];
-        }
-      },
-      _savePrivateVideoPlaylist(roomId, list) {
-        try {
-          const all = JSON.parse(localStorage.getItem('mm_priv_video_playlist_v1') || '{}');
-          all[roomId] = list;
-          localStorage.setItem('mm_priv_video_playlist_v1', JSON.stringify(all));
-        } catch (e) {}
-      },
-      _extractYouTubeId(url) {
-        const m = String(url || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
-        return m ? m[1] : '';
-      },
-      _renderLightweightVideoPlayer(v) {
-        if (!v || !v.url) return '';
-        const ytId = this._extractYouTubeId(v.url);
-        if (ytId) {
-          return `<iframe class="w-full aspect-video" src="https://www.youtube-nocookie.com/embed/${esc(ytId)}?autoplay=1&rel=0" title="${esc(v.title || 'Video')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
-        }
-        return `<video class="w-full aspect-video bg-black" src="${esc(v.url)}" controls playsinline autoplay preload="metadata"></video>`;
-      },
-      playOrSavePrivateVideo(e, roomId) {
-        e.preventDefault();
-        const url = (e.target.url?.value || '').trim();
-        if (!url) return;
-        const rawTitle = (e.target.title?.value || '').trim();
-        const ytId = this._extractYouTubeId(url);
-        const title = rawTitle || (ytId ? `YouTube (${ytId})` : url.split('/').pop()?.split('?')[0] || 'Online Stream');
-        const item = { id: 'vid_' + Date.now(), url, title };
-        const action = e.target.dataset.action || 'play';
-        const list = this.getPrivateVideoPlaylist(roomId);
-        if (action === 'save' || !list.some(x => x.url === url)) {
-          list.unshift(item);
-          this._savePrivateVideoPlaylist(roomId, list.slice(0, 30));
-        }
-        State.privCurrentVideo = State.privCurrentVideo || {};
-        State.privCurrentVideo[roomId] = item;
-        toast(action === 'save'
-          ? (isMr() ? 'व्हिडिओ प्लेलिस्टमध्ये सेव्ह झाला!' : 'Video saved to playlist!')
-          : (isMr() ? 'व्हिडिओ स्ट्रीम सुरू झाले!' : 'Streaming video!'), 'success');
-        this.openPrivateRoom(roomId);
-      },
-      selectPrivateVideo(roomId, videoId) {
-        const list = this.getPrivateVideoPlaylist(roomId);
-        const item = list.find(x => x.id === videoId);
-        if (!item) return;
-        State.privCurrentVideo = State.privCurrentVideo || {};
-        State.privCurrentVideo[roomId] = item;
-        this.openPrivateRoom(roomId);
-      },
-      deletePrivateVideo(roomId, videoId) {
-        const list = this.getPrivateVideoPlaylist(roomId).filter(x => x.id !== videoId);
-        this._savePrivateVideoPlaylist(roomId, list);
-        if (State.privCurrentVideo && State.privCurrentVideo[roomId]?.id === videoId) {
-          State.privCurrentVideo[roomId] = list[0] || null;
-        }
-        toast(isMr() ? 'व्हिडिओ प्लेलिस्ट मधून काढला.' : 'Removed from playlist.', 'info');
-        this.openPrivateRoom(roomId);
       },
       openPrivateRoom(roomId) {
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
@@ -10996,10 +10459,6 @@ Object.assign(App, {
             : 'Welcome to the room! Chat here is temporary — old messages clear when you leave. Contacts stay locked.'
         };
         const msgs = [welcomeMsg, ...tempMsgs];
-        if (!State.privRoomMode || typeof State.privRoomMode !== 'object') State.privRoomMode = {};
-        const roomMode = State.privRoomMode[pr.id] || 'chat';
-        const videoPlaylist = this.getPrivateVideoPlaylist(pr.id);
-        const curVideo = (State.privCurrentVideo && State.privCurrentVideo[pr.id]) || videoPlaylist[0] || null;
         openModal(`
           <div class="voice-room-fullscreen relative overflow-hidden text-white rounded-none sm:rounded-2xl flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90vh] w-full"
                style="background: radial-gradient(circle at 20% 0%, #8f1d3d 0%, #3b0a22 48%, #18091c 100%);">
@@ -11025,21 +10484,6 @@ Object.assign(App, {
                 <!-- Delete Room button removed from private voice room header -->
                 <button onclick="App.exitPrivateRoom('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 shrink-0" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}"><i class="fa-solid fa-chevron-down text-xs"></i></button>
               </div>
-            </div>
-
-            <!-- Chat Room / Video Player Room Switch Bar -->
-            <div class="px-4 py-1.5 bg-black/20 border-b border-white/10 flex items-center justify-between gap-2 text-[11px] font-bold">
-              <div class="flex items-center gap-1.5 bg-black/30 p-0.5 rounded-xl">
-                <button type="button" onclick="State.privRoomMode=State.privRoomMode||{}; State.privRoomMode['${pr.id}']='chat'; App.openPrivateRoom('${pr.id}');"
-                  class="px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${roomMode === 'chat' ? 'bg-saffron-500 text-brand-950 shadow' : 'text-white/80 hover:text-white'}">
-                  <i class="fa-solid fa-comments"></i><span>${isMr() ? 'चॅट रूम' : 'Chat Room'}</span>
-                </button>
-                <button type="button" onclick="State.privRoomMode=State.privRoomMode||{}; State.privRoomMode['${pr.id}']='video'; App.openPrivateRoom('${pr.id}');"
-                  class="px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${roomMode === 'video' ? 'bg-saffron-500 text-brand-950 shadow' : 'text-white/80 hover:text-white'}">
-                  <i class="fa-solid fa-circle-play"></i><span>${isMr() ? 'व्हिडिओ रूम' : 'Video Room'}</span>
-                </button>
-              </div>
-              ${roomMode === 'video' ? `<span class="text-[10px] text-emerald-300 font-semibold truncate">${isMr() ? `प्लेलिस्ट: ${videoPlaylist.length}` : `Playlist: ${videoPlaylist.length}`}</span>` : ''}
             </div>
 
             <!-- 2-Chair Yo Voice Stage -->
@@ -11103,65 +10547,6 @@ Object.assign(App, {
               </div>
             </div>
 
-            ${roomMode === 'video' ? `
-              <!-- Lightweight Online Video Streamer + Saved Playlist -->
-              <div class="mx-3 sm:mx-4 my-2 flex-1 min-h-0 overflow-y-auto space-y-2.5 hide-scrollbar">
-                <div class="rounded-2xl overflow-hidden bg-black/80 border border-white/15 shadow-lg">
-                  ${curVideo ? this._renderLightweightVideoPlayer(curVideo) : `
-                    <div class="aspect-video flex flex-col items-center justify-center text-center p-4 text-xs text-white/70 space-y-1.5">
-                      <i class="fa-solid fa-film text-3xl text-saffron-400"></i>
-                      <div class="font-bold text-white">${isMr() ? 'ऑनलाइन व्हिडिओ लिंक पेस्ट करा (YouTube किंवा MP4)' : 'Paste an online video URL (YouTube or MP4)'}</div>
-                      <div class="text-[10px] text-white/50">${isMr() ? 'प्ले करा आणि खाली प्लेलिस्टमध्ये सेव्ह करा' : 'Stream live and save to your playlist below'}</div>
-                    </div>
-                  `}
-                </div>
-
-                <!-- Add / Stream Video URL Form -->
-                <form onsubmit="App.playOrSavePrivateVideo(event, '${pr.id}')" class="glass-card p-2.5 space-y-2 text-xs">
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-                    <input name="url" type="url" required placeholder="${isMr() ? 'व्हिडिओ लिंक (YouTube / .mp4)' : 'Video URL (YouTube / .mp4)'}" class="sm:col-span-2 px-3 py-2 rounded-xl bg-white/15 border border-white/20 text-white placeholder-rose-200/70 text-xs focus:outline-none" />
-                    <input name="title" type="text" placeholder="${isMr() ? 'नाव (ऐच्छिक)' : 'Title (optional)'}" class="px-3 py-2 rounded-xl bg-white/15 border border-white/20 text-white placeholder-rose-200/70 text-xs focus:outline-none" />
-                  </div>
-                  <div class="flex gap-1.5">
-                    <button type="submit" onclick="this.form.dataset.action='play'" class="flex-1 py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-xs">
-                      <i class="fa-solid fa-play mr-1"></i>${isMr() ? 'आता प्ले करा' : 'Stream Now'}
-                    </button>
-                    <button type="submit" onclick="this.form.dataset.action='save'" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">
-                      <i class="fa-solid fa-bookmark mr-1"></i>${isMr() ? 'प्लेलिस्टमध्ये सेव्ह' : 'Save to Playlist'}
-                    </button>
-                  </div>
-                </form>
-
-                <!-- Saved Playlist -->
-                <div class="glass-card p-2.5 space-y-1.5 text-xs">
-                  <div class="flex items-center justify-between text-[11px] font-bold text-saffron-300 px-1">
-                    <span><i class="fa-solid fa-list-ul mr-1"></i>${isMr() ? `सेव्ह केलेली प्लेलिस्ट (${videoPlaylist.length})` : `Saved Playlist (${videoPlaylist.length})`}</span>
-                  </div>
-                  ${videoPlaylist.length === 0
-                    ? `<div class="text-[11px] text-white/60 text-center py-2">${isMr() ? 'अद्याप प्लेलिस्ट रिकामी आहे. वर लिंक टाकून सेव्ह करा.' : 'Playlist is empty. Add a video URL above.'}</div>`
-                    : `<div class="space-y-1 max-h-36 overflow-y-auto hide-scrollbar">
-                        ${videoPlaylist.map((v, idx) => {
-                          const isPlaying = curVideo && curVideo.id === v.id;
-                          return `
-                            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl ${isPlaying ? 'bg-saffron-500/25 border border-saffron-400/50' : 'bg-white/10'}">
-                              <button type="button" onclick="App.selectPrivateVideo('${pr.id}', '${esc(v.id)}')" class="flex items-center gap-2 min-w-0 flex-1 text-left">
-                                <span class="w-6 h-6 rounded-full ${isPlaying ? 'bg-saffron-500 text-brand-950' : 'bg-white/15 text-white'} flex items-center justify-center shrink-0 text-[10px]"><i class="fa-solid fa-play"></i></span>
-                                <div class="min-w-0">
-                                  <div class="font-bold text-white truncate text-[11px]">${idx + 1}. ${esc(v.title || 'Video')}</div>
-                                  <div class="text-[9px] text-white/60 truncate">${esc(v.url)}</div>
-                                </div>
-                              </button>
-                              <button type="button" onclick="App.deletePrivateVideo('${pr.id}', '${esc(v.id)}')" class="w-7 h-7 rounded-lg bg-rose-600/30 hover:bg-rose-600 text-white flex items-center justify-center shrink-0" title="${isMr() ? 'काढून टाका' : 'Remove'}">
-                                <i class="fa-solid fa-trash text-[10px]"></i>
-                              </button>
-                            </div>
-                          `;
-                        }).join('')}
-                      </div>`
-                  }
-                </div>
-              </div>
-            ` : `
             <!-- Live In-Room Chat Feed (WhatsApp Style) -->
             <div id="priv-room-feed-${pr.id}" class="glass-card mx-3 sm:mx-4 mb-2 p-2.5 sm:p-3 space-y-2 flex-1 min-h-[120px] max-h-48 sm:max-h-44 overflow-y-auto hide-scrollbar text-xs">
               ${msgs.map(m => this._buildPrivateChatBubbleHtml(m, State.currentUserId)).join('')}
@@ -11201,7 +10586,6 @@ Object.assign(App, {
                   </button>`
                 : ''}
             </div>
-            `}
 
             <!-- Bottom Floating Yo Chat + Voice Controls Bar -->
             <div class="px-3 sm:px-4 py-2.5 sm:py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-black/35 border-t border-white/10 flex items-center gap-1.5 sm:gap-2">
@@ -11423,7 +10807,7 @@ Object.assign(App, {
             <form onsubmit="App.saveEditPrivateRoom(event,'${pr.id}')" class="space-y-3 text-xs">
               <label class="block font-semibold text-gray-700">${isMr() ? 'रूमचे नाव *' : 'Room Name *'}
                 <input name="title" required value="${esc(pr.title || '')}" placeholder="${isMr() ? 'उदा. माझा खाजगी रूम' : 'e.g. My Private Room'}"
-                  class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" autocomplete="off" />
+                  class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" / autocomplete="off">
               </label>
               <label class="block font-semibold text-gray-700">${isMr() ? 'रूम पासवर्ड (४-१२ अक्षरे/अंक) *' : 'Room Password *'}
                 <input name="password" required value="${esc(pr.password || '')}" placeholder="${isMr() ? 'उदा. 4821' : 'e.g. 4821'}"
@@ -11537,27 +10921,6 @@ Object.assign(App, {
         closeModal();
         this.renderVoiceMiniBar();
         toast(isMr() ? 'व्हॉइस रूम लहान केला आहे — ऑडिओ सुरू राहील.' : 'Voice room minimized — audio stays live.', 'info');
-      },
-      editPublicRoomWelcomeMessage(roomId) {
-        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
-        if (!r) return;
-        const nextMsg = window.prompt(
-          isMr() ? 'रूममधील नवीन स्वागत संदेश (Welcome Message) लिहा:' : 'Enter new room welcome message:',
-          r.welcomeMessage || ''
-        );
-        if (nextMsg === null) return;
-        DBService.updateVoiceRoom(roomId, { welcomeMessage: String(nextMsg).trim() });
-        toast(isMr() ? 'स्वागत संदेश अपडेट झाला!' : 'Welcome message updated!', 'success');
-        this.openPublicVoiceRoom(roomId, !!State._activePubCanSpeak);
-      },
-      minimizeAndNavigate(roomId, canSpeak, view) {
-        this.minimizePublicVoiceRoom(roomId, canSpeak);
-        if (view === 'agent' && State.role === 'agent') {
-          State.view = 'agent';
-          this.render();
-        } else if (view) {
-          this.navigate(view);
-        }
       },
       restorePublicVoiceRoom() {
         const min = State.minimizedVoiceRoom;
@@ -11990,12 +11353,6 @@ Object.assign(App, {
             DBService.updateVoiceRoom(roomId, { messages: [] });
           }
         }
-        State._activePubCanSpeak = !!canSpeak;
-        try {
-          if (!history.state || history.state.mmVoiceRoom !== roomId) {
-            history.pushState({ mmVoiceRoom: roomId }, '', location.href);
-          }
-        } catch (_) {}
         const tempPubMsgs = Array.isArray(State.tempPublicRoomMsgs[roomId]) ? State.tempPublicRoomMsgs[roomId] : [];
         const defaultPubWelcome = isMr()
           ? 'रूममध्ये स्वागत आहे! येथील चॅट तात्पुरते (Temporary) आहे — बाहेर पडल्यावर जुने संदेश दिसणार नाहीत. कृपया आदराने संवाद साधा.'
@@ -12039,7 +11396,7 @@ Object.assign(App, {
                   class="w-8 h-8 rounded-full bg-[#25D366]/90 hover:bg-[#25D366] text-white flex items-center justify-center shadow" title="${isMr() ? 'WhatsApp आमंत्रण' : 'Invite on WhatsApp'}">
                   <i class="fa-brands fa-whatsapp text-sm"></i>
                 </a>
-                <button type="button" onclick="App.minimizePublicVoiceRoom('${r.id}', ${canSpeak})" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center" title="${isMr() ? 'लहान करा (Minimize & Browse)' : 'Minimize Room'}"><i class="fa-solid fa-chevron-down text-xs"></i></button>
+                <button type="button" onclick="App.minimizePublicVoiceRoom('${r.id}', ${canSpeak})" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center" title="${isMr() ? 'लहान करा (Minimize)' : 'Minimize Room'}"><i class="fa-solid fa-minus text-xs"></i></button>
                 <button onclick="App.exitPublicVoiceRoom('${r.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-rose-700" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}"><i class="fa-solid fa-xmark text-xs"></i></button>
               </div>
             </div>
@@ -12052,14 +11409,6 @@ Object.assign(App, {
               <span class="shrink-0 px-2 py-0.5 rounded-full bg-black/30 text-emerald-300 font-bold">
                 <i class="fa-solid fa-headphones mr-1"></i>${r.listeners || 0}
               </span>
-            </div>
-            <!-- In-Room Quick Navigation (Minimizes room & keeps audio live) -->
-            <div class="px-3 sm:px-4 py-1.5 bg-black/20 border-b border-white/10 flex items-center gap-1.5 overflow-x-auto hide-scrollbar text-[10px]">
-              <span class="text-white/60 font-semibold shrink-0">${isMr() ? 'रूम सुरू ठेवून:' : 'Browse:'}</span>
-              <button type="button" onclick="App.minimizeAndNavigate('${r.id}', ${canSpeak}, '${State.role === 'agent' ? 'agent' : 'home'}')" class="shrink-0 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold flex items-center gap-1"><i class="fa-solid fa-house text-[9px]"></i>${isMr() ? 'होम' : 'Home'}</button>
-              <button type="button" onclick="App.minimizeAndNavigate('${r.id}', ${canSpeak}, 'matches')" class="shrink-0 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold flex items-center gap-1"><i class="fa-solid fa-heart text-[9px] text-rose-300"></i>${isMr() ? 'जुळण्या' : 'Matches'}</button>
-              <button type="button" onclick="App.minimizeAndNavigate('${r.id}', ${canSpeak}, 'chat')" class="shrink-0 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold flex items-center gap-1"><i class="fa-solid fa-comments text-[9px] text-emerald-300"></i>${isMr() ? 'चॅट' : 'Chat'}</button>
-              <button type="button" onclick="App.minimizeAndNavigate('${r.id}', ${canSpeak}, '${State.role === 'agent' ? 'agent' : 'dashboard'}')" class="shrink-0 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold flex items-center gap-1"><i class="fa-solid fa-crown text-[9px] text-saffron-300"></i>${isMr() ? 'डॅशबोर्ड' : 'Dashboard'}</button>
             </div>
             ${(() => {
               const allRooms = DBService.getVoiceRooms().filter(rm => rm.id !== r.id && rm.active !== false).slice(0, 3);
@@ -12875,17 +12224,12 @@ Object.assign(App, {
         const r = pr || DBService.getVoiceRooms().find(x => x.id === roomId);
         if (!r || (!pr && r.gamesEnabled === false)) return;
         const roomTitle = pr ? pr.title : (isMr() ? r.titleMr : r.titleEn);
-        const isPub = !pr;
-        const isMod = isPub && this.canManagePublicRoom(r);
-        const usedIce = (State.pubIcebreakerCounts && State.pubIcebreakerCounts[roomId]) || 0;
-        const maxIce = 3;
-        const iceLeft = Math.max(0, maxIce - usedIce);
         openModal(`
           <div class="p-5 space-y-4 max-w-md mx-auto">
             <div class="flex items-center justify-between border-b pb-3">
               <div>
                 <h3 class="font-extrabold text-brand-900 text-base"><i class="fa-solid fa-gamepad text-saffron-600 mr-1.5"></i>${isMr() ? 'रूम गेम्स व मनोरंजन' : 'Room Games & Activities'}</h3>
-                <p class="text-[11px] text-gray-500">${esc(roomTitle || '')}${isPub && !isMod ? ` • ${isMr() ? `Icebreaker शिल्लक: ${iceLeft}/${maxIce}` : `Icebreakers left: ${iceLeft}/${maxIce}`}` : ''}</p>
+                <p class="text-[11px] text-gray-500">${esc(roomTitle || '')}</p>
               </div>
               <button type="button" onclick="App._reopenAnyRoom('${r.id}')" class="w-8 h-8 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -12916,33 +12260,7 @@ Object.assign(App, {
           </div>
         `);
       },
-      _consumePublicIcebreakerLimit(roomId) {
-        const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
-        if (pr) return true;
-        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
-        if (r && this.canManagePublicRoom(r)) return true;
-        State.pubIcebreakerCounts = State.pubIcebreakerCounts || {};
-        State.pubIcebreakerLastAt = State.pubIcebreakerLastAt || {};
-        const used = Number(State.pubIcebreakerCounts[roomId] || 0);
-        const maxPerRoom = 3;
-        if (used >= maxPerRoom) {
-          toast(isMr() ? `या पब्लिक रूमसाठी कमाल ${maxPerRoom} Icebreaker मर्यादा पूर्ण झाली आहे.` : `Max ${maxPerRoom} icebreakers reached for this public room.`, 'warn');
-          return false;
-        }
-        const now = Date.now();
-        const last = Number(State.pubIcebreakerLastAt[roomId] || 0);
-        const cooldownMs = 10000;
-        if (last && (now - last) < cooldownMs) {
-          const waitSec = Math.ceil((cooldownMs - (now - last)) / 1000);
-          toast(isMr() ? `कृपया पुढील Icebreaker साठी ${waitSec} सेकंद थांबा.` : `Please wait ${waitSec}s before next icebreaker.`, 'info');
-          return false;
-        }
-        State.pubIcebreakerCounts[roomId] = used + 1;
-        State.pubIcebreakerLastAt[roomId] = now;
-        return true;
-      },
       playSpinWheel(roomId) {
-        if (!this._consumePublicIcebreakerLimit(roomId)) return;
         const prompts = isMr()
           ? ['तुमची सर्वात आवडती सुट्टीची जागा कोणती?', 'चहा की कॉफी — आणि का?', 'तुमचा आवडता मराठी चित्रपट कोणता?', 'तुम्हाला कोणता छंद खूप आवडतो?', 'स्वप्नातील जोडीदाराचा एक खास गुण सांगा.', 'सकाळी लवकर उठणारे आहात की रात्री उशिरा जागणार?']
           : ['What is your favorite vacation destination?', 'Chai or Coffee — and why?', 'Favorite Marathi movie?', 'What hobby makes you happiest?', 'One quality you admire most in a partner?', 'Early bird or night owl?'];
@@ -12952,7 +12270,6 @@ Object.assign(App, {
         this._postGameMsgToRoom(roomId, `🎡 [Spin the Wheel]: ${pick}`);
       },
       playMatchQuiz(roomId) {
-        if (!this._consumePublicIcebreakerLimit(roomId)) return;
         const qs = isMr()
           ? ['विवाहानंतर कुटुंबासोबत राहणे आवडेल की वेगळे शहर?', 'फिरायला जास्त आवडते की घरात शांत वेळ?', 'सणावाराला पारंपारिक पोशाख आवडतो का?', 'कामानिमित्त दुसऱ्या शहरात स्थलांतर चालेल का?']
           : ['Joint family or independent setup after marriage?', 'Love travelling or cozy home weekends?', 'Enjoy traditional festivals together?', 'Open to relocating for career?'];
@@ -12962,7 +12279,6 @@ Object.assign(App, {
         this._postGameMsgToRoom(roomId, `💞 [Match Quiz]: ${pick}`);
       },
       playTwoTruths(roomId) {
-        if (!this._consumePublicIcebreakerLimit(roomId)) return;
         const msg = isMr()
           ? '🤫 [Two Truths & A Lie]: मी २ खऱ्या आणि १ खोट्या गोष्टी सांगतो/सांगते — कोणती खोटी आहे ते चॅटमध्ये ओळखा!'
           : '🤫 [Two Truths & A Lie]: Share 2 truths and 1 lie — everyone guess the lie in chat!';
@@ -13455,116 +12771,6 @@ Object.assign(App, {
         `);
       },
 
-      viewBiodataHub() {
-        const mr = isMr();
-        const me = DBService.getUser(State.currentUserId);
-        if (!me) return `<div class="max-w-md mx-auto bg-white rounded-2xl border p-6 text-center text-xs text-gray-600 mt-6">${mr ? 'कृपया आधी लॉगिन करा.' : 'Please sign in first.'}</div>`;
-        const completion = calcProfileCompletion(me);
-        const profileId = getProfileId(me);
-        const shareUrl = `https://marathimilan.in/?profile=${encodeURIComponent(profileId)}`;
-        if (!State.biodataHidden || typeof State.biodataHidden !== 'object') State.biodataHidden = {};
-        const hid = State.biodataHidden;
-        const fields = [
-          { key: 'photo', mr: 'फोटो', en: 'Photo' },
-          { key: 'dob', mr: 'जन्म तारीख', en: 'DOB' },
-          { key: 'location', mr: 'शहर / जिल्हा', en: 'Location' },
-          { key: 'community', mr: 'जात / समाज', en: 'Community' },
-          { key: 'eduJob', mr: 'शिक्षण व व्यवसाय', en: 'Edu & Job' },
-          { key: 'kundali', mr: 'राशी / नक्षत्र', en: 'Kundali' },
-          { key: 'family', mr: 'कुटुंब माहिती', en: 'Family' }
-        ];
-        const allHidden = fields.every(f => !!hid[f.key]);
-        const row = (lbl, val) => val ? `<div class="flex justify-between gap-3 py-2 border-b border-gray-100 text-xs"><span class="text-gray-500 font-semibold shrink-0">${esc(lbl)}</span><span class="font-bold text-brand-900 text-right">${esc(val)}</span></div>` : '';
-        return `
-          <div class="max-w-3xl mx-auto space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h1 class="text-xl sm:text-2xl font-extrabold text-brand-900"><i class="fa-solid fa-file-pdf text-saffron-600 mr-1.5"></i>${mr ? 'माझा बायोडेटा • डाउनलोड व शेअर' : 'My Biodata • Download & Share'}</h1>
-                <p class="text-xs text-gray-600">${mr ? 'तुमचा अधिकृत मराठी मिलन बायोडेटा PDF डाउनलोड करा किंवा WhatsApp वर शेअर करा.' : 'Download your official Marathi Milan Biodata PDF or share on WhatsApp.'}</p>
-              </div>
-              <button type="button" onclick="App.navigate('myprofile')" class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-cream border border-saffron-500/30 text-brand-900 text-xs font-bold">
-                <i class="fa-solid fa-pen mr-1"></i>${mr ? 'माहिती एडिट करा' : 'Edit Info'}
-              </button>
-            </div>
-
-            ${UIKit.BigCard({
-              variant: 'primary',
-              icon: 'fa-file-pdf',
-              badge: `ID: ${profileId}`,
-              title: mr ? (me.name || me.nameEn) : (me.nameEn || me.name),
-              subtitle: `${me.age || '—'} yrs • ${!hid.location ? (formatDistrictTaluka(me) || me.city || '') + ' • ' : ''}${mr ? `पूर्णता: ${completion.pct}%` : `${completion.pct}% Complete`}`,
-              metric: { value: `${completion.pct}%`, label: mr ? 'बायोडेटा पूर्णता' : 'Biodata Readiness' },
-              actions: [
-                { icon: 'fa-download', label: mr ? 'PDF डाउनलोड / प्रिंट' : 'Download PDF', variant: 'primary', onClick: `App.openBiodataPdf('${esc(me.id)}')`, ariaLabel: 'Download Biodata PDF' },
-                { icon: 'fa-brands fa-whatsapp', label: '', variant: 'secondary', onClick: `App.openShareProfileModal('${esc(me.id)}')`, ariaLabel: 'Share on WhatsApp' },
-                { icon: 'fa-copy', label: '', variant: 'secondary', onClick: `navigator.clipboard?.writeText('${esc(shareUrl)}');toast('${mr ? 'बायोडेटा लिंक कॉपी केली!' : 'Biodata link copied!'}','success')`, ariaLabel: 'Copy Biodata Link' }
-              ]
-            })}
-
-            <!-- Biodata Privacy Filter (Hide / Show Fields + Hide All) -->
-            <section class="bg-white rounded-2xl border border-saffron-500/25 p-4 shadow-sm space-y-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="text-xs font-extrabold text-brand-900">
-                  <i class="fa-solid fa-eye-slash text-brand-700 mr-1.5"></i>${mr ? 'बायोडेटा फिल्टर (कोणती माहिती लपवायची ते निवडा)' : 'Biodata Privacy Filter (Hide / Show)'}
-                </div>
-                <div class="flex gap-1.5">
-                  <button type="button" onclick="State.biodataHidden={photo:true,dob:true,location:true,community:true,eduJob:true,kundali:true,family:true}; App.render();"
-                    class="px-3 py-1.5 rounded-lg text-[11px] font-bold ${allHidden ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
-                    <i class="fa-solid fa-eye-slash mr-1"></i>${mr ? 'सर्व लपवा (Hide All)' : 'Hide All'}
-                  </button>
-                  <button type="button" onclick="State.biodataHidden={}; App.render();"
-                    class="px-3 py-1.5 rounded-lg text-[11px] font-bold ${!allHidden && Object.values(hid).every(v=>!v) ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
-                    <i class="fa-solid fa-eye mr-1"></i>${mr ? 'सर्व दाखवा (Show All)' : 'Show All'}
-                  </button>
-                </div>
-              </div>
-              <div class="flex flex-wrap gap-1.5 text-[11px]">
-                ${fields.map(f => {
-                  const isHid = !!hid[f.key];
-                  return `
-                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border cursor-pointer font-semibold ${isHid ? 'bg-rose-50 border-rose-200 text-rose-700 line-through' : 'bg-cream border-saffron-500/25 text-brand-900'}">
-                      <input type="checkbox" ${isHid ? 'checked' : ''} onchange="State.biodataHidden=State.biodataHidden||{}; State.biodataHidden['${f.key}']=this.checked; App.render();" class="accent-rose-600" />
-                      <span>${mr ? f.mr : f.en}</span>
-                    </label>
-                  `;
-                }).join('')}
-              </div>
-            </section>
-
-            <section class="bg-white rounded-3xl border border-saffron-500/25 p-5 shadow-sm space-y-3">
-              <div class="flex items-center gap-3 pb-3 border-b border-gray-100">
-                ${!hid.photo && getUserPhoto(me)
-                  ? `<img src="${esc(getUserPhoto(me))}" alt="" class="w-16 h-16 rounded-2xl object-cover object-top border-2 border-saffron-400 shrink-0" />`
-                  : `<div class="w-16 h-16 rounded-2xl bg-brand-800 text-white font-extrabold text-lg flex items-center justify-center shrink-0">${hid.photo ? '<i class="fa-solid fa-eye-slash"></i>' : esc(getAvatarInitials(me.name))}</div>`}
-                <div class="min-w-0">
-                  <div class="font-extrabold text-base text-brand-900 truncate">${esc(mr ? me.name : (me.nameEn || me.name))}</div>
-                  ${!hid.eduJob ? `<div class="text-xs text-gray-600 truncate">${esc(me.education || '—')} • ${esc(me.occupation || '—')}</div>` : ''}
-                  <div class="text-[11px] font-mono text-brand-700 font-bold mt-0.5">ID: ${esc(profileId)}</div>
-                </div>
-              </div>
-              <div>
-                ${row(mr ? 'वय / उंची' : 'Age / Height', `${me.age || '—'} yrs • ${me.height || '—'}`)}
-                ${!hid.dob ? row(mr ? 'जन्म तारीख' : 'Date of Birth', me.dob || '') : ''}
-                ${!hid.location ? row(mr ? 'शहर / जिल्हा' : 'City / District', formatDistrictTaluka(me) || me.city || '') : ''}
-                ${!hid.community ? row(mr ? 'जात / समाज' : 'Community', me.community || '') : ''}
-                ${!hid.eduJob ? row(mr ? 'शिक्षण' : 'Education', me.education || '') : ''}
-                ${!hid.eduJob ? row(mr ? 'व्यवसाय / उत्पन्न' : 'Occupation / Income', [me.occupation, me.income].filter(Boolean).join(' • ')) : ''}
-                ${!hid.kundali ? row(mr ? 'राशी / नक्षत्र / गोत्र' : 'Rashi / Nakshatra', [me.rashi, me.nakshatra, me.gotra].filter(Boolean).join(' • ')) : ''}
-                ${!hid.family ? row(mr ? 'कुटुंबाची माहिती' : 'Family', me.familyInfo || '') : ''}
-                ${allHidden ? `<div class="py-3 text-center text-xs text-rose-700 font-semibold">${mr ? 'सर्व अतिरिक्त तपशील लपवले आहेत (Hide All सक्रिय).' : 'All optional details are currently hidden.'}</div>` : ''}
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
-                <button type="button" onclick="App.openBiodataPdf('${esc(me.id)}')" class="min-h-[44px] py-2.5 px-4 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold shadow">
-                  <i class="fa-solid fa-file-pdf mr-1.5"></i>${mr ? 'बायोडेटा PDF पहा व डाउनलोड करा' : 'Preview & Download PDF'}
-                </button>
-                <button type="button" onclick="App.openShareProfileModal('${esc(me.id)}')" class="min-h-[44px] py-2.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#1ebe57] text-white text-xs font-bold shadow">
-                  <i class="fa-brands fa-whatsapp mr-1.5"></i>${mr ? 'WhatsApp वर शेअर करा' : 'Share on WhatsApp'}
-                </button>
-              </div>
-            </section>
-          </div>
-        `;
-      },
       viewMyProfile() {
         let me = DBService.getUser(State.currentUserId);
         if (!me) {
@@ -14994,8 +14200,18 @@ Object.assign(App, {
         };
         const copy = copyMap[type] || copyMap.like;
 
-        // Do NOT trigger a local browser Notification on the sender's own device when notifying another user
-        const pushStatus = 'queued (target device)';
+        const pushSupported = typeof window !== 'undefined' && 'Notification' in window;
+        let pushStatus = 'queued (mobile app)';
+        if (pushSupported && Notification.permission === 'granted') {
+          try {
+            new Notification(isMr() ? copy.titleMr : copy.titleEn, {
+              body: isMr() ? copy.msgMr : copy.msgEn
+            });
+            pushStatus = 'delivered (push)';
+          } catch (e) {
+            pushStatus = 'queued (mobile app)';
+          }
+        }
 
         const emailTarget = target.email || `${target.id}@marathimilan.example.com`;
         const sbCfg = DBService.getSupabaseConfig();
@@ -15884,20 +15100,20 @@ Object.assign(App, {
         const todayDueCount = allLeads.filter(l => l.followUpDate && l.followUpDate <= todayStr && l.status !== 'closed').length;
         return `
           <div class="space-y-5">
-            <div class="flex flex-col gap-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h1 class="text-xl sm:text-2xl font-extrabold text-brand-900">${esc(me.role)} ${isMr() ? 'डॅशबोर्ड' : 'Dashboard'}</h1>
-                <p class="text-xs text-gray-600 leading-relaxed">${esc(me.name)} • <b>${esc(me.id)}</b> • ${esc(me.district || '')} • ${isMr() ? 'वॉलेट शिल्लक:' : 'Wallet:'} <b class="text-emerald-700">${formatINR(availBal)}</b></p>
+                <h1 class="text-2xl font-extrabold text-brand-900">${esc(me.role)} ${isMr() ? 'डॅशबोर्ड' : 'Dashboard'}</h1>
+                <p class="text-xs text-gray-600">${esc(me.name)} • <b>${esc(me.id)}</b> • ${esc(me.district || '')} • ${isMr() ? 'वॉलेट शिल्लक:' : 'Wallet:'} <b class="text-emerald-700">${formatINR(availBal)}</b></p>
               </div>
-              <div class="flex flex-nowrap sm:flex-wrap gap-2 overflow-x-auto hide-scrollbar pb-1 -mx-1 px-1">
-                <button onclick="State.agentTab='referral'; App.render();" class="shrink-0 whitespace-nowrap min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold ${mode === 'referral' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-house mr-1"></i>${isMr() ? 'होम' : 'Home'}</button>
-                <button onclick="State.agentTab='crm'; App.render();" class="shrink-0 whitespace-nowrap min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold ${mode === 'crm' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-address-book mr-1"></i>${isMr() ? 'CRM / लीड्स' : 'CRM / Leads'}${todayDueCount > 0 ? ` <span class="ml-1 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px]">${todayDueCount}</span>` : ''}</button>
-                <button onclick="State.agentTab='clients'; App.render();" class="shrink-0 whitespace-nowrap min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold ${mode === 'clients' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-users mr-1"></i>${isMr() ? `क्लायंट्स (${clientList.length})` : `Clients (${clientList.length})`}</button>
-                <button onclick="State.agentTab='matchmaking'; App.render();" class="shrink-0 whitespace-nowrap min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold ${mode === 'matchmaking' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-file-pdf mr-1"></i>${isMr() ? 'मॅचमेकिंग & बायोडेटा' : 'Matchmaking & Biodata'}</button>
-                <button onclick="State.agentTab='wallet'; App.render();" class="shrink-0 whitespace-nowrap min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold ${mode === 'wallet' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-wallet mr-1"></i>${isMr() ? 'वॉलेट & टीम' : 'Wallet & Team'}</button>
-                <button onclick="State.agentTab='host'; App.render();" class="shrink-0 whitespace-nowrap min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold ${mode === 'host' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-microphone-lines mr-1"></i>${isMr() ? 'व्हॉइस रूम' : 'Voice Rooms'}</button>
-                <button onclick="State.agentTab='support'; App.render();" class="shrink-0 whitespace-nowrap min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold ${mode === 'support' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-bullhorn mr-1"></i>${isMr() ? 'सपोर्ट & बॅनर' : 'Support & Banners'}</button>
-                <button onclick="App.openStaffCreateRoomModal('${esc(me.id)}')" class="shrink-0 whitespace-nowrap min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold bg-saffron-500 hover:bg-saffron-400 text-brand-950 shadow"><i class="fa-solid fa-plus mr-1"></i>${isMr() ? 'नवीन रूम' : 'New Room'}</button>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="State.agentTab='referral'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'referral' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-house mr-1"></i>${isMr() ? 'होम' : 'Home'}</button>
+                <button onclick="State.agentTab='crm'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'crm' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-address-book mr-1"></i>${isMr() ? 'CRM / लीड्स' : 'CRM / Leads'}${todayDueCount > 0 ? ` <span class="ml-1 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px]">${todayDueCount}</span>` : ''}</button>
+                <button onclick="State.agentTab='clients'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'clients' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-users mr-1"></i>${isMr() ? `क्लायंट्स (${clientList.length})` : `Clients (${clientList.length})`}</button>
+                <button onclick="State.agentTab='matchmaking'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'matchmaking' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-file-pdf mr-1"></i>${isMr() ? 'मॅचमेकिंग & बायोडेटा' : 'Matchmaking & Biodata'}</button>
+                <button onclick="State.agentTab='wallet'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'wallet' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-wallet mr-1"></i>${isMr() ? 'वॉलेट & टीम' : 'Wallet & Team'}</button>
+                <button onclick="State.agentTab='host'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'host' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-microphone-lines mr-1"></i>${isMr() ? 'व्हॉइस रूम' : 'Voice Rooms'}</button>
+                <button onclick="State.agentTab='support'; App.render();" class="px-3 py-2 rounded-xl text-xs font-bold ${mode === 'support' ? 'bg-brand-800 text-white shadow' : 'bg-white border text-gray-700'}"><i class="fa-solid fa-bullhorn mr-1"></i>${isMr() ? 'सपोर्ट & बॅनर' : 'Support & Banners'}</button>
+                <button onclick="App.openStaffCreateRoomModal('${esc(me.id)}')" class="px-3 py-2 rounded-xl text-xs font-bold bg-saffron-500 hover:bg-saffron-400 text-brand-950 shadow"><i class="fa-solid fa-plus mr-1"></i>${isMr() ? 'नवीन रूम' : 'New Room'}</button>
               </div>
             </div>
 
@@ -15937,23 +15153,23 @@ Object.assign(App, {
                       onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
                     <i style="display:none" class="fa-solid fa-qrcode text-3xl text-brand-900"></i>
                   </div>
-                  <div class="space-y-1 min-w-0 flex-1">
+                  <div class="space-y-1">
                     <div class="text-xs text-saffron-400 font-bold uppercase">${isMr() ? 'तुमचा स्वतंत्र Referral Code' : 'Your Referral Code'}</div>
                     <div class="text-2xl font-mono font-extrabold tracking-wider">${esc(me.refCode)}</div>
-                    <div class="text-xs text-rose-100 truncate">https://marathimilan.in/?ref=${esc(me.refCode)}</div>
+                    <div class="text-xs text-rose-100 break-all">https://marathimilan.in/?ref=${esc(me.refCode)}</div>
                   </div>
                 </div>
-                <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
-                  <button onclick="navigator.clipboard?.writeText('https://marathimilan.in/?ref=${esc(me.refCode)}'); toast('${isMr() ? 'Referral link कॉपी केली!' : 'Referral link copied!'}','success');" class="min-h-[42px] px-3 py-2 rounded-xl bg-saffron-500 text-brand-950 font-bold text-xs text-center"><i class="fa-solid fa-copy mr-1"></i>${isMr() ? 'लिंक कॉपी' : 'Copy Link'}</button>
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="navigator.clipboard?.writeText('https://marathimilan.in/?ref=${esc(me.refCode)}'); toast('${isMr() ? 'Referral link कॉपी केली!' : 'Referral link copied!'}','success');" class="px-4 py-2 rounded-xl bg-saffron-500 text-brand-950 font-bold text-xs"><i class="fa-solid fa-copy mr-1"></i>${isMr() ? 'लिंक कॉपी' : 'Copy Link'}</button>
                   <a href="https://wa.me/?text=${encodeURIComponent(isMr()
                     ? `नमस्कार! मराठी मिलन (Marathi Milan) वर मोफत नोंदणी करण्यासाठी माझी रेफरल लिंक वापरा:\nhttps://marathimilan.in/?ref=${me.refCode}\nरेफरल कोड: ${me.refCode}\nसंदर्भ: ${me.name} (${me.role})`
                     : `Hello! Join Marathi Milan using my referral link:\nhttps://marathimilan.in/?ref=${me.refCode}\nReferral Code: ${me.refCode}\nReferred by: ${me.name} (${me.role})`)}"
                     target="_blank" rel="noopener noreferrer"
-                    class="min-h-[42px] px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe57] text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 shadow">
+                    class="px-4 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe57] text-white font-bold text-xs inline-flex items-center gap-1.5 shadow">
                     <i class="fa-brands fa-whatsapp text-sm"></i>${isMr() ? 'WhatsApp शेअर' : 'Share on WhatsApp'}
                   </a>
-                  <button onclick="App.openStaffPaymentModal('${me.id}')" class="min-h-[42px] px-3 py-2 rounded-xl bg-white/15 border border-white/30 text-white font-bold text-xs text-center"><i class="fa-solid fa-building-columns mr-1"></i>${isMr() ? 'UPI / बँक तपशील' : 'UPI / Bank Details'}</button>
-                  <button onclick="App.requestStaffPayout('${me.id}', ${availBal})" class="min-h-[42px] px-3 py-2 rounded-xl bg-emerald-500 text-white font-bold text-xs text-center"><i class="fa-solid fa-indian-rupee-sign mr-1"></i>${isMr() ? 'Payout विनंती' : 'Request Payout'}</button>
+                  <button onclick="App.openStaffPaymentModal('${me.id}')" class="px-4 py-2 rounded-xl bg-white/15 border border-white/30 text-white font-bold text-xs"><i class="fa-solid fa-building-columns mr-1"></i>${isMr() ? 'UPI / बँक तपशील' : 'UPI / Bank Details'}</button>
+                  <button onclick="App.requestStaffPayout('${me.id}', ${availBal})" class="px-4 py-2 rounded-xl bg-emerald-500 text-white font-bold text-xs"><i class="fa-solid fa-indian-rupee-sign mr-1"></i>${isMr() ? 'Payout विनंती' : 'Request Payout'}</button>
                 </div>
               </div>
 
@@ -15984,53 +15200,13 @@ Object.assign(App, {
                 `;
               })()}
 
-              <!-- Staff Big Feature Cards Grid -->
-              <section class="mm-big-card-grid">
-                ${UIKit.BigCard({
-                  variant: 'primary',
-                  icon: 'fa-wallet',
-                  badge: isMr() ? 'वॉलेट' : 'Wallet',
-                  title: isMr() ? 'उपलब्ध कमाई व Payouts' : 'Wallet & Earnings',
-                  subtitle: `${isMr() ? 'एकूण कमाई:' : 'Total:'} ${formatINR(totalEarnings)} • ${totalPremium} Premium`,
-                  metric: { value: formatINR(availBal), label: isMr() ? 'उपलब्ध शिल्लक' : 'Available Balance' },
-                  onPress: "State.agentTab='wallet';App.render()",
-                  actions: [
-                    { icon: 'fa-indian-rupee-sign', label: isMr() ? 'Payout विनंती' : 'Request Payout', variant: 'primary', onClick: `App.requestStaffPayout('${esc(me.id)}', ${availBal})`, ariaLabel: 'Request Payout' },
-                    { icon: 'fa-building-columns', label: '', variant: 'secondary', onClick: `App.openStaffPaymentModal('${esc(me.id)}')`, ariaLabel: 'UPI or Bank Details' },
-                    { icon: 'fa-wallet', label: '', variant: 'secondary', onClick: "State.agentTab='wallet';App.render()", ariaLabel: 'Open Wallet Tab' }
-                  ]
-                })}
-
-                ${UIKit.BigCard({
-                  variant: 'secondary',
-                  icon: 'fa-users',
-                  badge: `Ref: ${me.refCode}`,
-                  title: isMr() ? 'माझे Referrals व क्लायंट्स' : 'Referrals & Clients',
-                  subtitle: `${isMr() ? 'मंजूर सदस्य:' : 'Approved:'} ${totalApproved} • ${isMr() ? 'क्लायंट्स:' : 'Clients:'} ${clientList.length}`,
-                  metric: { value: totalReferrals, label: isMr() ? 'एकूण Referrals' : 'Total Referrals' },
-                  onPress: "State.agentTab='clients';App.render()",
-                  actions: [
-                    { icon: 'fa-copy', label: isMr() ? 'लिंक कॉपी' : 'Copy Link', variant: 'primary', onClick: `navigator.clipboard?.writeText('https://marathimilan.in/?ref=${esc(me.refCode)}');toast('${isMr() ? 'Referral link कॉपी केली!' : 'Referral link copied!'}','success')`, ariaLabel: 'Copy Referral Link' },
-                    { icon: 'fa-brands fa-whatsapp', label: '', variant: 'secondary', href: `https://wa.me/?text=${encodeURIComponent(isMr() ? `नमस्कार! मराठी मिलन वर मोफत नोंदणी करा:\nhttps://marathimilan.in/?ref=${me.refCode}\nकोड: ${me.refCode}` : `Join Marathi Milan:\nhttps://marathimilan.in/?ref=${me.refCode}\nCode: ${me.refCode}`)}`, ariaLabel: 'Share on WhatsApp' },
-                    { icon: 'fa-users', label: '', variant: 'secondary', onClick: "State.agentTab='clients';App.render()", ariaLabel: 'View Clients' }
-                  ]
-                })}
-
-                ${UIKit.BigCard({
-                  variant: 'secondary',
-                  icon: 'fa-address-book',
-                  badge: todayDueCount > 0 ? `${todayDueCount} ${isMr() ? 'आजचे कॉल्स' : 'Due Today'}` : 'CRM',
-                  title: isMr() ? 'CRM लीड्स व व्हॉइस रूम्स' : 'CRM Leads & Voice Rooms',
-                  subtitle: `${isMr() ? 'एकूण लीड्स:' : 'Total Leads:'} ${allLeads.length} • ${rooms.filter(r => r.active).length} LIVE ${isMr() ? 'रूम्स' : 'Rooms'}`,
-                  metric: { value: allLeads.length, label: isMr() ? 'सक्रिय लीड्स' : 'Active Leads' },
-                  onPress: "State.agentTab='crm';App.render()",
-                  actions: [
-                    { icon: 'fa-address-book', label: isMr() ? 'CRM उघडा' : 'Open CRM', variant: 'primary', onClick: "State.agentTab='crm';App.render()", ariaLabel: 'Open CRM' },
-                    { icon: 'fa-plus', label: '', variant: 'secondary', onClick: `App.openAddLeadModal('${esc(me.id)}')`, ariaLabel: 'Add New Lead' },
-                    { icon: 'fa-microphone-lines', label: '', variant: 'secondary', onClick: `App.openStaffCreateRoomModal('${esc(me.id)}')`, ariaLabel: 'Create Voice Room' }
-                  ]
-                })}
-              </section>
+              <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                <div class="bg-white rounded-2xl border border-saffron-500/20 p-4"><div class="text-xs text-gray-500">${isMr() ? 'एकूण Referrals' : 'Total Referrals'}</div><div class="text-2xl font-extrabold text-brand-900">${totalReferrals}</div></div>
+                <div class="bg-white rounded-2xl border border-saffron-500/20 p-4"><div class="text-xs text-gray-500">${isMr() ? 'मंजूर सदस्य' : 'Approved Members'}</div><div class="text-2xl font-extrabold text-emerald-700">${totalApproved}</div></div>
+                <div class="bg-white rounded-2xl border border-saffron-500/20 p-4"><div class="text-xs text-gray-500">${isMr() ? 'Premium विक्री' : 'Premium Conv.'}</div><div class="text-2xl font-extrabold text-saffron-600">${totalPremium}</div></div>
+                <div class="bg-white rounded-2xl border border-saffron-500/20 p-4"><div class="text-xs text-gray-500">${isMr() ? 'एकूण कमाई' : 'Total Earnings'}</div><div class="text-2xl font-extrabold text-brand-800">${formatINR(totalEarnings)}</div></div>
+                <div class="bg-white rounded-2xl border border-emerald-200 p-4 col-span-2 lg:col-span-1"><div class="text-xs text-gray-500">${isMr() ? 'उपलब्ध शिल्लक' : 'Available Balance'}</div><div class="text-2xl font-extrabold text-emerald-700">${formatINR(availBal)}</div></div>
+              </div>
 
               <!-- Agent Plan Selection -> New Registration -> Payment -> Credentials -->
               <section class="bg-white rounded-2xl border border-saffron-500/25 p-4 sm:p-5 shadow-sm space-y-3">
@@ -16238,8 +15414,8 @@ Object.assign(App, {
                   <span class="text-[10px] text-rose-100">${isMr() ? 'अ‍ॅडमिनने दिलेल्या ID / पासवर्डने थेट जॉईन करा' : 'Enter the ID & password shared by Admin'}</span>
                 </div>
                 <form onsubmit="App.joinPrivateRoomByPassword(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                  <input name="roomCode" required placeholder="${isMr() ? 'रूम कोड / ID (उदा. R1234)' : 'Room Code / ID (e.g. R1234)'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono uppercase" autocomplete="off" />
-                  <input name="roomPassword" type="password" required placeholder="${isMr() ? 'रूम पासवर्ड टाका' : 'Enter room password'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono" autocomplete="off" />
+                  <input name="roomCode" required placeholder="${isMr() ? 'रूम कोड / ID (उदा. R1234)' : 'Room Code / ID (e.g. R1234)'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono uppercase" / autocomplete="off">
+                  <input name="roomPassword" type="password" required placeholder="${isMr() ? 'रूम पासवर्ड टाका' : 'Enter room password'}" class="px-3 py-2.5 rounded-xl bg-white text-gray-900 font-mono" / autocomplete="off">
                   <button type="submit" class="px-4 py-2.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold shadow">
                     <i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'रूममध्ये प्रवेश करा' : 'Enter Room'}
                   </button>
@@ -16929,11 +16105,11 @@ Object.assign(App, {
                   <i class="fa-solid fa-plus mr-1"></i>${isMr() ? 'नवीन लीड जोडा' : 'Add New Lead'}
                 </button>
               </div>
-              <div class="px-4 py-2.5 border-b bg-gray-50/70 flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto hide-scrollbar text-[11px]">
-                <button type="button" onclick="State.crmStatusFilter=''; State.crmOnlyToday=false; App.render();" class="shrink-0 whitespace-nowrap min-h-[34px] px-3 py-1 rounded-lg font-bold ${!statusFilter && !onlyToday ? 'bg-brand-800 text-white' : 'bg-white border text-gray-700'}">${isMr() ? 'सर्व' : 'All'}</button>
-                <button type="button" onclick="State.crmOnlyToday=!State.crmOnlyToday; App.render();" class="shrink-0 whitespace-nowrap min-h-[34px] px-3 py-1 rounded-lg font-bold ${onlyToday ? 'bg-rose-600 text-white' : 'bg-white border border-rose-200 text-rose-700'}"><i class="fa-solid fa-bell mr-1"></i>${isMr() ? `आजचे कॉल्स (${todayDueCount})` : `Today's Calls (${todayDueCount})`}</button>
+              <div class="px-4 py-2.5 border-b bg-gray-50/70 flex flex-wrap items-center gap-1.5 text-[11px]">
+                <button type="button" onclick="State.crmStatusFilter=''; State.crmOnlyToday=false; App.render();" class="px-2.5 py-1 rounded-lg font-bold ${!statusFilter && !onlyToday ? 'bg-brand-800 text-white' : 'bg-white border text-gray-700'}">${isMr() ? 'सर्व' : 'All'}</button>
+                <button type="button" onclick="State.crmOnlyToday=!State.crmOnlyToday; App.render();" class="px-2.5 py-1 rounded-lg font-bold ${onlyToday ? 'bg-rose-600 text-white' : 'bg-white border border-rose-200 text-rose-700'}"><i class="fa-solid fa-bell mr-1"></i>${isMr() ? `आजचे कॉल्स (${todayDueCount})` : `Today's Calls (${todayDueCount})`}</button>
                 ${Object.entries(labels).map(([k, v]) => `
-                  <button type="button" onclick="State.crmStatusFilter='${k}'; App.render();" class="shrink-0 whitespace-nowrap min-h-[34px] px-3 py-1 rounded-lg font-bold ${statusFilter === k ? 'bg-brand-800 text-white' : 'bg-white border text-gray-700'}">${isMr() ? v.mr : v.en}</button>
+                  <button type="button" onclick="State.crmStatusFilter='${k}'; App.render();" class="px-2.5 py-1 rounded-lg font-bold ${statusFilter === k ? 'bg-brand-800 text-white' : 'bg-white border text-gray-700'}">${isMr() ? v.mr : v.en}</button>
                 `).join('')}
               </div>
               <div class="divide-y divide-gray-100">
@@ -17099,10 +16275,10 @@ Object.assign(App, {
             </div>
             <form onsubmit="App.submitStaffCreateRoom(event, '${esc(me.id)}')" class="space-y-3 text-xs">
               <label class="block font-semibold text-gray-700">${isMr() ? 'रूमचे नाव (मराठी) *' : 'Room Title (Marathi) *'}
-                <input name="titleMr" required placeholder="${isMr() ? 'उदा. क्लायंट ओळख व चर्चा रूम' : 'e.g. Client Intro Room'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" autocomplete="off" />
+                <input name="titleMr" required placeholder="${isMr() ? 'उदा. क्लायंट ओळख व चर्चा रूम' : 'e.g. Client Intro Room'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" / autocomplete="off">
               </label>
               <label class="block font-semibold text-gray-700">${isMr() ? 'रूमचे नाव (English)' : 'Room Title (English)'}
-                <input name="titleEn" placeholder="e.g. Client Intro & Discussion Room" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" autocomplete="off" />
+                <input name="titleEn" placeholder="e.g. Client Intro & Discussion Room" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" / autocomplete="off">
               </label>
               <div class="grid grid-cols-2 gap-2.5">
                 <label class="block font-semibold text-gray-700">${isMr() ? 'रूमचा प्रकार' : 'Room Type'}
@@ -17785,16 +16961,16 @@ Object.assign(App, {
                   <i class="fa-solid fa-right-from-bracket"></i><span class="hidden sm:inline">${isMr() ? 'लॉगआउट' : 'Logout'}</span>
                 </button>
               </div>
-              <div class="flex lg:flex-col gap-1.5 overflow-x-auto hide-scrollbar pb-1">
+              <div class="flex lg:flex-col gap-1 overflow-x-auto hide-scrollbar pb-1">
                 ${tabs.map(tb => `
                   <button onclick="State.adminTab='${tb.id}'; App.render();"
-                    class="shrink-0 whitespace-nowrap min-h-[40px] w-auto lg:w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-bold transition ${State.adminTab === tb.id ? 'bg-brand-800 text-white shadow' : 'text-gray-700 hover:bg-cream hover:text-brand-800'}">
+                    class="shrink-0 w-auto lg:w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-bold transition ${State.adminTab === tb.id ? 'bg-brand-800 text-white shadow' : 'text-gray-700 hover:bg-cream hover:text-brand-800'}">
                     <span class="flex items-center gap-2 truncate"><i class="fa-solid ${tb.icon} w-4 text-center"></i>${esc(tb.label)}</span>
                     ${tb.badge ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] ${State.adminTab === tb.id ? 'bg-saffron-400 text-brand-950' : 'bg-amber-100 text-amber-900'}">${tb.badge}</span>` : ''}
                   </button>
                 `).join('')}
                 <button onclick="App.logout()"
-                  class="shrink-0 whitespace-nowrap min-h-[40px] w-auto lg:w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
+                  class="shrink-0 w-auto lg:w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
                   <i class="fa-solid fa-right-from-bracket w-4 text-center"></i><span>${isMr() ? 'लॉगआउट (Logout)' : 'Logout'}</span>
                 </button>
               </div>
@@ -18674,20 +17850,16 @@ Object.assign(App, {
         const paidUsersCount = users.filter(u => u.planId && u.planId !== 'free').length;
         const freePct = users.length ? Math.round(((users.length - paidUsersCount) / users.length) * 100) : 0;
         const premPct = users.length ? 100 - freePct : 0;
-        const pendKyc = users.filter(u => u.kycStatus === 'pending').length;
-        const verifiedCount = users.filter(u => u.kycStatus === 'approved').length;
-        const activeCount = users.filter(u => u.online).length;
-        const activeStaffCount = staff.filter(s => s.status === 'Active').length;
         const kpis = [
-          { label: isMr() ? 'एकूण सदस्य' : 'Total Members', val: users.length, cls: 'text-brand-900', icon: 'fa-users', tab: 'members' },
-          { label: isMr() ? 'सक्रिय सदस्य' : 'Active Online', val: activeCount, cls: 'text-emerald-700', icon: 'fa-circle-check', tab: 'members' },
-          { label: isMr() ? 'आज नवीन नोंदणी' : 'New Today', val: newToday, cls: 'text-brand-800', icon: 'fa-user-plus', tab: 'members' },
-          { label: isMr() ? 'KYC प्रतीक्षेत' : 'Pending KYC', val: pendKyc, cls: 'text-amber-700', icon: 'fa-clock', tab: 'kyc' },
-          { label: isMr() ? 'पडताळलेली प्रोफाइल' : 'Verified', val: verifiedCount, cls: 'text-emerald-700', icon: 'fa-shield-check', tab: 'kyc' },
-          { label: isMr() ? 'सशुल्क सदस्यत्वे' : 'Paid Plans', val: paidUsersCount, cls: 'text-saffron-600', icon: 'fa-crown', tab: 'subscriptions' },
-          { label: isMr() ? 'Live Voice Rooms' : 'Live Rooms', val: liveRooms, cls: 'text-brand-700', icon: 'fa-microphone-lines', tab: 'moderation' },
-          { label: isMr() ? 'Pending Complaints' : 'Complaints', val: pendRep, cls: 'text-rose-700', icon: 'fa-flag', tab: 'reports' },
-          { label: isMr() ? 'Pending Payouts' : 'Payouts', val: pendPay, cls: 'text-rose-700', icon: 'fa-money-bill-transfer', tab: 'payouts' }
+          { label: isMr() ? 'एकूण सदस्य (Total Members)' : 'Total Members', val: users.length, cls: 'text-brand-900', icon: 'fa-users' },
+          { label: isMr() ? 'सक्रिय सदस्य (Active)' : 'Active Members', val: users.filter(u => u.online).length, cls: 'text-emerald-700', icon: 'fa-circle-check' },
+          { label: isMr() ? 'आज नवीन नोंदणी' : 'New Today', val: newToday, cls: 'text-brand-800', icon: 'fa-user-plus' },
+          { label: isMr() ? 'मंजुरीच्या प्रतीक्षेत' : 'Pending Profiles', val: users.filter(u => u.kycStatus === 'pending').length, cls: 'text-amber-700', icon: 'fa-clock' },
+          { label: isMr() ? 'पडताळलेली प्रोफाइल' : 'Verified Profiles', val: users.filter(u => u.kycStatus === 'approved').length, cls: 'text-emerald-700', icon: 'fa-shield-check' },
+          { label: isMr() ? 'सशुल्क सदस्यत्वे' : 'Active Subscriptions', val: paidUsersCount, cls: 'text-saffron-600', icon: 'fa-crown' },
+          { label: isMr() ? 'एकूण उत्पन्न (Revenue)' : 'Total Revenue', val: formatINR(revenue), cls: 'text-emerald-800', icon: 'fa-indian-rupee-sign' },
+          { label: isMr() ? 'Live Voice Rooms' : 'Live Voice Rooms', val: liveRooms, cls: 'text-brand-700', icon: 'fa-microphone-lines' },
+          { label: isMr() ? 'Pending Reports / Payouts' : 'Pending Reports / Payouts', val: `${pendRep} / ${pendPay}`, cls: 'text-rose-700', icon: 'fa-flag' }
         ];
         const cityMap = {};
         users.forEach(u => {
@@ -18702,68 +17874,12 @@ Object.assign(App, {
           .map(([name, count]) => ({ name, count, pct: Math.round((count / maxCity) * 100) }));
         return `
           <div class="space-y-4">
-            <!-- Usable Big Action Cards -->
-            <section class="mm-big-card-grid">
-              ${UIKit.BigCard({
-                variant: 'primary',
-                icon: 'fa-indian-rupee-sign',
-                badge: `${paidUsersCount} ${isMr() ? 'सशुल्क' : 'Paid'}`,
-                title: isMr() ? 'उत्पन्न व सदस्यत्व नियंत्रण' : 'Revenue & Subscriptions',
-                subtitle: `Free ${freePct}% / Premium ${premPct}% • ${isMr() ? 'UPI / E-Pin सेटिंग्ज' : 'UPI / E-Pin controls'}`,
-                metric: { value: formatINR(revenue), label: isMr() ? 'एकूण उत्पन्न (Revenue)' : 'Total Revenue' },
-                onPress: "State.adminTab='subscriptions';App.render()",
-                actions: [
-                  { icon: 'fa-crown', label: isMr() ? 'प्लॅन्स & पेमेंट' : 'Plans & Pay', variant: 'primary', onClick: "State.adminTab='subscriptions';State.adminSubTab='gateway';App.render()", ariaLabel: 'Open Payment Gateway Settings' },
-                  { icon: 'fa-key', label: '', variant: 'secondary', onClick: "State.adminTab='subscriptions';State.adminSubTab='epins';App.render()", ariaLabel: 'Manage E-Pins' },
-                  { icon: 'fa-chart-column', label: '', variant: 'secondary', onClick: "State.adminTab='analytics';App.render()", ariaLabel: 'Analytics Reports' }
-                ]
-              })}
-
-              ${UIKit.BigCard({
-                variant: 'secondary',
-                icon: 'fa-users',
-                badge: pendKyc > 0 ? `${pendKyc} KYC` : (isMr() ? 'सदस्य' : 'Members'),
-                title: isMr() ? 'सदस्य व KYC मंजुरी' : 'Members & KYC Approvals',
-                subtitle: `${isMr() ? 'आज नवीन:' : 'New today:'} ${newToday} • ${isMr() ? 'पडताळलेले:' : 'Verified:'} ${verifiedCount}`,
-                metric: { value: users.length, label: isMr() ? 'एकूण नोंदणीकृत सदस्य' : 'Total Members' },
-                onPress: "State.adminTab='members';App.render()",
-                actions: [
-                  { icon: 'fa-user-check', label: isMr() ? `KYC (${pendKyc})` : `KYC (${pendKyc})`, variant: 'primary', onClick: "State.adminTab='kyc';App.render()", ariaLabel: 'Review KYC Approvals' },
-                  { icon: 'fa-users', label: '', variant: 'secondary', onClick: "State.adminTab='members';App.render()", ariaLabel: 'All Members' },
-                  { icon: 'fa-lock-open', label: '', variant: 'secondary', onClick: "State.adminTab='unlocks';App.render()", ariaLabel: 'Contact Unlocks' }
-                ]
-              })}
-
-              ${UIKit.BigCard({
-                variant: 'secondary',
-                icon: 'fa-user-tie',
-                badge: `${activeStaffCount} ${isMr() ? 'स्टाफ' : 'Staff'}`,
-                title: isMr() ? 'स्टाफ, Payouts व रूम्स' : 'Staff, Payouts & Rooms',
-                subtitle: `Live Rooms: ${liveRooms} • ${isMr() ? 'तक्रारी:' : 'Complaints:'} ${pendRep}`,
-                metric: { value: pendPay, label: isMr() ? 'प्रलंबित Payout विनंत्या' : 'Pending Payouts' },
-                onPress: "State.adminTab='payouts';App.render()",
-                actions: [
-                  { icon: 'fa-money-bill-transfer', label: isMr() ? 'Payouts पहा' : 'View Payouts', variant: 'primary', onClick: "State.adminTab='payouts';App.render()", ariaLabel: 'Review Payout Requests' },
-                  { icon: 'fa-user-plus', label: '', variant: 'secondary', onClick: "State.adminTab='staff';App.render()", ariaLabel: 'Staff & Appointments' },
-                  { icon: 'fa-microphone-lines', label: '', variant: 'secondary', onClick: "State.adminTab='moderation';App.render()", ariaLabel: 'Voice Room Moderation' }
-                ]
-              })}
-            </section>
-
-            <!-- Clickable Quick-Jump KPI Grid -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
               ${kpis.map(k => `
-                <button type="button" onclick="State.adminTab='${k.tab}'; App.render();"
-                  class="text-left bg-white rounded-2xl border border-saffron-500/20 hover:border-brand-700/40 active:scale-[0.98] p-3.5 shadow-sm transition flex flex-col justify-between gap-1">
-                  <div class="flex items-center justify-between text-[11px] font-semibold text-gray-500">
-                    <span class="truncate">${esc(k.label)}</span>
-                    <i class="fa-solid ${k.icon} text-saffron-600 shrink-0"></i>
-                  </div>
-                  <div class="flex items-end justify-between gap-1">
-                    <span class="text-xl sm:text-2xl font-extrabold ${k.cls}">${esc(k.val)}</span>
-                    <span class="text-[10px] font-bold text-brand-700">›</span>
-                  </div>
-                </button>`).join('')}
+                <div class="bg-white rounded-2xl border border-saffron-500/20 p-4 shadow-sm">
+                  <div class="flex items-center justify-between text-xs text-gray-500"><span>${esc(k.label)}</span><i class="fa-solid ${k.icon} text-saffron-600"></i></div>
+                  <div class="text-2xl font-extrabold mt-1 ${k.cls}">${esc(k.val)}</div>
+                </div>`).join('')}
             </div>
 
             <!-- Charts Row -->
@@ -19888,7 +19004,7 @@ Object.assign(App, {
             <form onsubmit="App.createAdminVoiceRoom(event)" class="bg-white rounded-2xl border border-saffron-500/30 p-4 shadow-sm space-y-3">
               <h3 class="font-bold text-sm text-brand-900"><i class="fa-solid fa-plus-circle text-saffron-600 mr-1.5"></i>${isMr() ? 'नवीन Community Room तयार करा / वेळापत्रक ठरवा' : 'Create / Schedule New Community Room'}</h3>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
-                <input name="title" required placeholder="${isMr() ? 'रूमचे नाव (उदा. विकेंड मराठी संवाद)' : 'Room Title (e.g. Weekend Marathi Meet)'}" class="px-3 py-2 rounded-lg border" autocomplete="off" />
+                <input name="title" required placeholder="${isMr() ? 'रूमचे नाव (उदा. विकेंड मराठी संवाद)' : 'Room Title (e.g. Weekend Marathi Meet)'}" class="px-3 py-2 rounded-lg border" / autocomplete="off">
                 <select name="category" class="px-3 py-2 rounded-lg border bg-white">
                   ${categories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
                 </select>
@@ -20766,19 +19882,6 @@ Object.assign(App, {
                 <input name="gstPercent" type="number" min="0" max="28" value="${pg.gstPercent || 0}" class="mt-1 w-full px-3 py-2 rounded-xl border" />
               </label>
             </div>
-            <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 space-y-2">
-              <div class="text-xs font-extrabold text-brand-900">${isMr() ? 'प्लॅन अपग्रेड पेमेंट पर्याय (Plan Upgrade Methods)' : 'Plan Upgrade Payment Methods'}</div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                <label class="flex items-center gap-2 font-semibold text-gray-800 bg-white px-3 py-2 rounded-lg border border-amber-200 cursor-pointer">
-                  <input type="checkbox" name="allowUpiUpgrade" ${pg.allowUpiUpgrade !== false ? 'checked' : ''} class="accent-brand-800 w-4 h-4" />
-                  <span>${isMr() ? 'UPI द्वारे प्लॅन अपग्रेड' : 'Plan Upgrade via UPI'}</span>
-                </label>
-                <label class="flex items-center gap-2 font-semibold text-gray-800 bg-white px-3 py-2 rounded-lg border border-amber-200 cursor-pointer">
-                  <input type="checkbox" name="allowEpinUpgrade" ${pg.allowEpinUpgrade !== false ? 'checked' : ''} class="accent-emerald-600 w-4 h-4" />
-                  <span>${isMr() ? 'E-Pin द्वारे प्लॅन अपग्रेड' : 'Plan Upgrade via E-Pin'}</span>
-                </label>
-              </div>
-            </div>
             <label class="flex items-center gap-2 text-xs font-semibold text-gray-700">
               <input type="checkbox" name="autoActivate" ${pg.autoActivate ? 'checked' : ''} class="accent-brand-800" />
               ${isMr() ? 'पेमेंट यशस्वी होताच पॅकेज आपोआप सक्रिय करा' : 'Auto-activate package immediately after payment'}
@@ -20798,9 +19901,7 @@ Object.assign(App, {
           upiId: f.upiId.value.trim(),
           publicKey: f.publicKey.value.trim(),
           gstPercent: Number(f.gstPercent.value || 0),
-          autoActivate: f.autoActivate.checked,
-          allowUpiUpgrade: !!f.allowUpiUpgrade?.checked,
-          allowEpinUpgrade: !!f.allowEpinUpgrade?.checked
+          autoActivate: f.autoActivate.checked
         });
         toast(isMr() ? 'ऑनलाइन पेमेंट सेटिंग्ज जतन झाल्या!' : 'Payment gateway settings saved!', 'success');
         this.render();
@@ -21511,10 +20612,10 @@ if (typeof App !== 'undefined' && typeof App.loadMoreProfilesFromSupabase !== 'f
         const { error } = await sb.from('profiles').delete().eq('id', userId);
         if (error) throw error;
 
-        if (typeof toast === 'function') toast(`"${userName}" chi profile successfully delete zali!`, 'success');
-        setTimeout(() => location.reload(), 600);
+        alert(`"${userName}" chi profile successfully delete zali!`);
+        location.reload();
       } catch (err) {
-        if (typeof toast === 'function') toast('Profile delete error: ' + err.message, 'error');
+        alert("Profile delete error: " + err.message);
       }
     }
   </script>
@@ -21959,288 +21060,6 @@ if (typeof App !== 'undefined' && typeof App.loadMoreProfilesFromSupabase !== 'f
   });
 })();
 </script>
-
-<!-- MM_FLOATING_MENU_FIX_START -->
-<style id="mm-floating-menu-css">
-  #mm-mobile-menu-btn {
-    position: fixed;
-    top: 10px;
-    right: 12px;
-    z-index: 999999;
-    min-width: 44px;
-    min-height: 44px;
-    border-radius: 14px;
-    background: linear-gradient(135deg, #6C5CE7, #A29BFE);
-    color: #FFFFFF;
-    border: 2px solid #FFFFFF;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-    font-size: 18px;
-    font-weight: 800;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-  }
-  @media (min-width: 769px) {
-    #mm-mobile-menu-btn { display: none !important; }
-  }
-  #mm-clean-dropdown {
-    position: fixed;
-    top: 58px;
-    right: 12px;
-    left: 12px;
-    max-width: 320px;
-    max-height: calc(100dvh - 80px);
-    overflow-y: auto;
-    scrollbar-width: thin;
-    margin-left: auto;
-    background: #FFFFFF;
-    color: #1A1A2E;
-    border: 1px solid #E4E7F1;
-    border-radius: 22px;
-    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.28);
-    padding: 12px;
-    z-index: 999998;
-    display: none;
-    flex-direction: column;
-    gap: 6px;
-  }
-  #mm-clean-dropdown.open { display: flex !important; }
-  #mm-clean-dropdown button {
-    width: 100%;
-    min-height: 44px;
-    padding: 8px 14px;
-    border-radius: 14px;
-    border: none;
-    background: #F8F9FC;
-    color: #1A1A2E;
-    font-family: 'Poppins', 'Noto Sans Devanagari', sans-serif;
-    font-weight: 700;
-    font-size: 13px;
-    text-align: left;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  #mm-clean-dropdown button:active {
-    transform: scale(0.98);
-    background: #E4E7F1;
-  }
-  #mm-clean-dropdown .mm-dd-primary {
-    background: linear-gradient(90deg, #00D2A8, #00B894);
-    color: #0F172A;
-  }
-  #mm-clean-dropdown .mm-dd-danger {
-    background: #FFF1F2;
-    color: #BE123C;
-  }
-  #mm-dropdown-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.45);
-    z-index: 999997;
-    display: none;
-  }
-  #mm-dropdown-backdrop.open { display: block !important; }
-</style>
-
-<button id="mm-mobile-menu-btn" type="button" aria-label="मेनू उघडा" aria-haspopup="menu" aria-expanded="false" onclick="window.MM_toggleCleanMenu()">☰</button>
-<div id="mm-dropdown-backdrop" onclick="window.MM_closeCleanMenu()"></div>
-<div id="mm-clean-dropdown" role="menu" aria-label="मोबाईल मेनू"></div>
-
-<script id="mm-ui-kit-js">
-  window.UIKit = {
-    QuickActionButton: function(opts) {
-      var o = opts || {};
-      var variant = o.variant || 'secondary';
-      var label = o.label ? '<span>' + esc(o.label) + '</span>' : '';
-      var iconCls = o.icon && o.icon.indexOf(' ') === -1 && o.icon.indexOf('fa-') === 0 ? 'fa-solid ' + o.icon : (o.icon || 'fa-solid fa-bolt');
-      var aria = esc(o.ariaLabel || o.label || 'Action');
-      if (o.href) {
-        return '<a href="' + esc(o.href) + '" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" aria-label="' + aria + '" class="mm-qa-btn ' + variant + '"><i class="' + iconCls + '"></i>' + label + '</a>';
-      }
-      return '<button type="button" onclick="event.stopPropagation();' + (o.onClick || '') + '" aria-label="' + aria + '" class="mm-qa-btn ' + variant + '"><i class="' + iconCls + '"></i>' + label + '</button>';
-    },
-    BigCard: function(opts) {
-      var o = opts || {};
-      var variant = o.variant || 'secondary';
-      var disabledCls = o.disabled ? ' disabled' : '';
-      var iconCls = o.icon && o.icon.indexOf('fa-') === 0 ? 'fa-solid ' + o.icon : (o.icon || 'fa-solid fa-star');
-      var pressAttr = (o.onPress && !o.disabled)
-        ? ' role="button" tabindex="0" onclick="' + o.onPress + '" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();' + o.onPress + '}"'
-        : '';
-      var badgeHtml = o.badge ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ' + (variant === 'primary' ? 'bg-white/20 text-white' : 'bg-brand-50 text-brand-800') + '">' + esc(o.badge) + '</span>' : '';
-      var metricHtml = o.metric ? '<div><div class="mm-big-card-metric">' + esc(String(o.metric.value)) + '</div>' + (o.metric.label ? '<div class="text-xs font-semibold opacity-80 mt-0.5">' + esc(o.metric.label) + '</div>' : '') + '</div>' : '';
-      var actionsHtml = Array.isArray(o.actions) && o.actions.length
-        ? '<div class="mm-qa-row">' + o.actions.map(function(a) { return window.UIKit.QuickActionButton(a); }).join('') + '</div>'
-        : '';
-      return '<article class="mm-big-card ' + variant + disabledCls + '"' + pressAttr + '>' +
-        '<div class="mm-big-card-hero">' +
-          '<div class="flex items-center justify-between gap-2">' +
-            '<div class="w-11 h-11 rounded-2xl flex items-center justify-center text-lg ' + (variant === 'primary' ? 'bg-white/20 text-white' : 'bg-brand-800 text-white') + '"><i class="' + iconCls + '"></i></div>' +
-            badgeHtml +
-          '</div>' +
-          '<div class="mt-3">' +
-            '<h3 class="mm-big-card-title">' + esc(o.title || '') + '</h3>' +
-            (o.subtitle ? '<p class="mm-big-card-sub mt-1">' + esc(o.subtitle) + '</p>' : '') +
-          '</div>' +
-        '</div>' +
-        metricHtml +
-        actionsHtml +
-      '</article>';
-    },
-    SkeletonCard: function() {
-      return '<div class="mm-big-card"><div class="mm-skeleton h-32 w-full"></div><div class="mm-skeleton h-8 w-24"></div><div class="flex gap-2"><div class="mm-skeleton h-11 flex-1"></div><div class="mm-skeleton h-11 w-11"></div></div></div>';
-    },
-    SkeletonGrid: function(count) {
-      var n = Number(count) || 3;
-      var html = '';
-      for (var i = 0; i < n; i++) html += this.SkeletonCard();
-      return '<div class="mm-big-card-grid" aria-busy="true" aria-label="Loading">' + html + '</div>';
-    },
-    showLoading: function(ms) {
-      if (typeof State === 'undefined' || typeof App === 'undefined') return;
-      State._loadingSkeleton = true;
-      App.render();
-      setTimeout(function() {
-        State._loadingSkeleton = false;
-        App.render();
-      }, Number(ms) || 350);
-    }
-  };
-</script>
-
-<script id="mm-floating-menu-js">
-  window.MM_toggleCleanMenu = function() {
-    if (typeof window.MM_updateMobileMenu === 'function') window.MM_updateMobileMenu();
-    var dd = document.getElementById('mm-clean-dropdown');
-    var bd = document.getElementById('mm-dropdown-backdrop');
-    var btn = document.getElementById('mm-mobile-menu-btn');
-    if (!dd || !bd) return;
-    var isOpen = dd.classList.toggle('open');
-    bd.classList.toggle('open', isOpen);
-    if (btn) btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-  };
-  window.MM_closeCleanMenu = function() {
-    var dd = document.getElementById('mm-clean-dropdown');
-    var bd = document.getElementById('mm-dropdown-backdrop');
-    var btn = document.getElementById('mm-mobile-menu-btn');
-    if (dd) dd.classList.remove('open');
-    if (bd) bd.classList.remove('open');
-    if (btn) btn.setAttribute('aria-expanded', 'false');
-  };
-  window.MM_menuAction = function(fn) {
-    window.MM_closeCleanMenu();
-    if (typeof fn === 'function') fn();
-  };
-  window.MM_updateMobileMenu = function() {
-    var dd = document.getElementById('mm-clean-dropdown');
-    if (!dd || typeof State === 'undefined') return;
-    var mr = typeof isMr === 'function' ? isMr() : true;
-    var items = [];
-    if (State.role === 'user') {
-      items = [
-        { label: mr ? '🧭 Discover (मुख्य डॅशबोर्ड)' : '🧭 Discover (Home)', fn: "App.navigate('home')" },
-        { label: mr ? '💳 माझे सदस्यत्व डॅशबोर्ड' : '💳 Subscription Dashboard', fn: "App.navigate('dashboard')", cls: 'mm-dd-primary' },
-        { label: mr ? '💞 जुळणारी स्थळे (Matches)' : '💞 My Matches', fn: "App.navigate('matches')" },
-        { label: mr ? '🌸 पुनर्विवाह दालन (Remarriage)' : '🌸 Second Marriage', fn: "App.navigate('secondmarriage')" },
-        { label: mr ? '❤️ स्वारस्य (Interests)' : '❤️ Interests', fn: "App.navigate('interests')" },
-        { label: mr ? '🔖 जतन केलेली स्थळे (Saved)' : '🔖 Saved Profiles', fn: "App.navigate('saved')" },
-        { label: mr ? '🎙️ व्हॉइस रूम्स (Voice Rooms)' : '🎙️ Voice Rooms', fn: "App.navigate('voicerooms')" },
-        { label: mr ? '✍️ माझे विचार (Moments)' : '✍️ Moments', fn: "App.navigate('moments')" },
-        { label: mr ? '💬 संदेश (Messages)' : '💬 Messages', fn: "App.navigate('chat')" },
-        { label: mr ? '🔔 नोटिफिकेशन्स (Alerts)' : '🔔 Notifications', fn: "App.openNotificationsModal('received')" },
-        { label: mr ? '👤 माझी माहिती (My Profile)' : '👤 My Profile', fn: "App.navigate('myprofile')" },
-        { label: mr ? '📄 बायोडेटा डाउनलोड & शेअर' : '📄 Biodata Download & Share', fn: "App.navigate('biodata')" },
-        { label: mr ? '👑 सदस्यत्व प्लॅन्स (Plans)' : '👑 Plans', fn: "App.navigate('plans')" },
-        { label: mr ? '⚙️ सेटिंग्ज (Settings)' : '⚙️ Settings', fn: "App.navigate('settings')" },
-        { label: mr ? '❓ मदत (Help)' : '❓ Help', fn: "App.navigate('help')" },
-        { label: mr ? '🛡️ गोपनीयता धोरण (Privacy)' : '🛡️ Privacy Policy', fn: "App.navigate('privacy')" },
-        { label: (document.documentElement.classList.contains('dark') ? (mr ? '☀️ लाईट मोड (Light)' : '☀️ Light Mode') : (mr ? '🌙 डार्क मोड (Dark)' : '🌙 Dark Mode')), fn: "window.MM_toggleDarkMode()" },
-        { label: mr ? '🌐 भाषा बदला (EN / मराठी)' : '🌐 Switch Language (MR / EN)', fn: "App.toggleLang()" },
-        { label: mr ? '🚪 लॉगआउट (Logout)' : '🚪 Logout', fn: "App.logout()", cls: 'mm-dd-danger' }
-      ];
-    } else if (State.role === 'agent') {
-      items = [
-        { label: mr ? '🏠 स्टाफ होम (Staff Home)' : '🏠 Staff Home', fn: "State.view='agent';State.agentTab='referral';App.render()", cls: 'mm-dd-primary' },
-        { label: mr ? '📒 CRM / लीड्स' : '📒 CRM / Leads', fn: "State.view='agent';State.agentTab='crm';App.render()" },
-        { label: mr ? '👥 क्लायंट्स (Clients)' : '👥 Clients', fn: "State.view='agent';State.agentTab='clients';App.render()" },
-        { label: mr ? '📄 मॅचमेकिंग & बायोडेटा' : '📄 Matchmaking & Biodata', fn: "State.view='agent';State.agentTab='matchmaking';App.render()" },
-        { label: mr ? '💰 वॉलेट & टीम' : '💰 Wallet & Team', fn: "State.view='agent';State.agentTab='wallet';App.render()" },
-        { label: mr ? '🎙️ व्हॉइस रूम (Voice Rooms)' : '🎙️ Voice Rooms', fn: "State.view='agent';State.agentTab='host';App.render()" },
-        { label: mr ? '➕ नवीन व्हॉइस रूम बनवा' : '➕ New Voice Room', fn: "App.openStaffCreateRoomModal(State.currentAgentId||'')" },
-        { label: mr ? '📢 सपोर्ट & बॅनर' : '📢 Support & Banners', fn: "State.view='agent';State.agentTab='support';App.render()" },
-        { label: (document.documentElement.classList.contains('dark') ? (mr ? '☀️ लाईट मोड (Light)' : '☀️ Light Mode') : (mr ? '🌙 डार्क मोड (Dark)' : '🌙 Dark Mode')), fn: "window.MM_toggleDarkMode()" },
-        { label: mr ? '🌐 भाषा बदला (EN / मराठी)' : '🌐 Switch Language (MR / EN)', fn: "App.toggleLang()" },
-        { label: mr ? '🚪 लॉगआउट (Logout)' : '🚪 Logout', fn: "App.logout()", cls: 'mm-dd-danger' }
-      ];
-    } else if (State.role === 'admin') {
-      items = [
-        { label: mr ? '📊 Admin Dashboard' : '📊 Admin Dashboard', fn: "State.view='admin';State.adminTab='overview';App.render()", cls: 'mm-dd-primary' },
-        { label: mr ? '👥 सदस्य (Members)' : '👥 Members', fn: "State.view='admin';State.adminTab='members';App.render()" },
-        { label: mr ? '✅ KYC मंजुरी (Approvals)' : '✅ Approvals (KYC)', fn: "State.view='admin';State.adminTab='kyc';App.render()" },
-        { label: mr ? '🔓 संपर्क मंजुरी (Unlocks)' : '🔓 Contact Unlocks', fn: "State.view='admin';State.adminTab='unlocks';App.render()" },
-        { label: mr ? '🎙️ व्हॉइस रूम्स (Voice Rooms)' : '🎙️ Voice Rooms', fn: "State.view='admin';State.adminTab='moderation';App.render()" },
-        { label: mr ? '👔 स्टाफ व नेमणुका (Staff)' : '👔 Staff & Referrals', fn: "State.view='admin';State.adminTab='staff';App.render()" },
-        { label: mr ? '💸 पेआउट्स (Payouts)' : '💸 Payouts', fn: "State.view='admin';State.adminTab='payouts';App.render()" },
-        { label: mr ? '📈 अहवाल (Reports & Analytics)' : '📈 Reports & Analytics', fn: "State.view='admin';State.adminTab='analytics';App.render()" },
-        { label: mr ? '👑 सदस्यत्व व प्लॅन्स' : '👑 Subscriptions & Plans', fn: "State.view='admin';State.adminTab='subscriptions';App.render()" },
-        { label: mr ? '🚩 तक्रारी (Complaints)' : '🚩 Complaints', fn: "State.view='admin';State.adminTab='reports';App.render()" },
-        { label: mr ? '🕒 Activity Log' : '🕒 Activity Log', fn: "State.view='admin';State.adminTab='activity';App.render()" },
-        { label: mr ? '🗄️ Supabase DB' : '🗄️ Supabase DB', fn: "State.view='admin';State.adminTab='supabase';App.render()" },
-        { label: mr ? '📞 Contact Page' : '📞 Contact Page', fn: "State.view='admin';State.adminTab='contact_page';App.render()" },
-        { label: mr ? '🛡️ गोपनीयता व खाते' : '🛡️ Privacy & Account', fn: "State.view='admin';State.adminTab='account';App.render()" },
-        { label: mr ? '👁️ प्लॅन्स व्ह्यू' : '👁️ Plans Preview', fn: "App.navigate('plans')" },
-        { label: (document.documentElement.classList.contains('dark') ? (mr ? '☀️ लाईट मोड (Light)' : '☀️ Light Mode') : (mr ? '🌙 डार्क मोड (Dark)' : '🌙 Dark Mode')), fn: "window.MM_toggleDarkMode()" },
-        { label: mr ? '🌐 भाषा बदला (EN / मराठी)' : '🌐 Switch Language (MR / EN)', fn: "App.toggleLang()" },
-        { label: mr ? '🚪 लॉगआउट (Logout)' : '🚪 Logout', fn: "App.logout()", cls: 'mm-dd-danger' }
-      ];
-    } else {
-      items = [
-        { label: mr ? '🏠 मुख्यपृष्ठ' : '🏠 Home', fn: "App.goHome()" },
-        { label: mr ? 'ℹ️ आमच्याबद्दल' : 'ℹ️ About Us', fn: "App.navigate('about')" },
-        { label: mr ? '📞 संपर्क' : '📞 Contact Us', fn: "App.navigate('contact')" },
-        { label: mr ? '➕ त्वरित नोंदणी' : '➕ Quick Register', fn: "App.openQuickRegisterModal()", cls: 'mm-dd-primary' },
-        { label: mr ? '🔐 लॉगिन' : '🔐 Login', fn: "App.navigate('login')" },
-        { label: (document.documentElement.classList.contains('dark') ? (mr ? '☀️ लाईट मोड (Light)' : '☀️ Light Mode') : (mr ? '🌙 डार्क मोड (Dark)' : '🌙 Dark Mode')), fn: "window.MM_toggleDarkMode()" },
-      { label: mr ? '🌐 भाषा बदला (EN / मराठी)' : '🌐 Switch Language (MR / EN)', fn: "App.toggleLang()" }
-      ];
-    }
-    dd.innerHTML = items.map(function(it) {
-      return '<button type="button" class="' + (it.cls || '') + '" onclick="window.MM_closeCleanMenu();' + it.fn + '">' + it.label + ' <span>›</span></button>';
-    }).join('');
-  };
-  window.MM_toggleDarkMode = function() {
-    var isDark = document.documentElement.classList.toggle('dark');
-    try { localStorage.setItem('mm_theme_v1', isDark ? 'dark' : 'light'); } catch (_) {}
-    if (typeof window.MM_updateMobileMenu === 'function') window.MM_updateMobileMenu();
-    if (typeof toast === 'function') toast(isDark ? '🌙 Dark Mode सुरू' : '☀️ Light Mode सुरू', 'info');
-  };
-  window.addEventListener('popstate', function() {
-    var modalRoot = document.getElementById('modal-root');
-    var inFullscreenRoom = modalRoot && !modalRoot.classList.contains('hidden') && modalRoot.querySelector('.voice-room-fullscreen');
-    if (inFullscreenRoom && typeof State !== 'undefined' && State.activePublicRoomId && typeof App !== 'undefined') {
-      App.minimizePublicVoiceRoom(State.activePublicRoomId, !!State._activePubCanSpeak);
-      return;
-    }
-    if (typeof State !== 'undefined' && State.minimizedVoiceRoom && State.minimizedVoiceRoom.roomId && typeof App !== 'undefined') {
-      try { history.pushState({ mmVoiceRoomKeep: State.minimizedVoiceRoom.roomId }, '', location.href); } catch (_) {}
-      if (typeof toast === 'function') toast(typeof isMr === 'function' && isMr() ? 'व्हॉइस रूम सुरू आहे — बाहेर पडण्यासाठी मिनी बारवरील ✕ दाबा.' : 'Voice room is active — tap ✕ on mini bar to leave.', 'info');
-    }
-  });
-  document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') window.MM_closeCleanMenu();
-  });
-  window.addEventListener('DOMContentLoaded', function() {
-    try {
-      if (localStorage.getItem('mm_theme_v1') === 'dark') document.documentElement.classList.add('dark');
-    } catch (_) {}
-    window.MM_updateMobileMenu();
-  });
-</script>
-<!-- MM_FLOATING_MENU_FIX_END -->
 
 </body>
 </html>
