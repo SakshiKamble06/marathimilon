@@ -3765,7 +3765,15 @@ main, #app, .dashboard-container {
         if (State.onlineUserIds.has(u.id)) return true;
         if (u.supabaseUserId && State.onlineUserIds.has(u.supabaseUserId)) return true;
       }
-      return u.online === true && u.isLoggedIn === true;
+      if (u.online === true && u.isLoggedIn === true) return true;
+      if (u.isLoggedIn !== false) {
+        const raw = u.lastSeen || u.last_seen_at;
+        if (raw) {
+          const ts = new Date(raw).getTime();
+          if (!Number.isNaN(ts) && (Date.now() - ts) < 135000) return true;
+        }
+      }
+      return false;
     }
     function formatLastSeen(u, compact = false) {
       const mr = isMr();
@@ -5324,7 +5332,9 @@ main, #app, .dashboard-container {
             const sb = SupabaseService.getClient();
             const uid = (cur && cur.supabaseUserId) || State.currentUserId;
             if (sb && uid) {
-              await sb.from('profiles').update({ last_seen_at: nowIso }).eq('id', uid).catch(() => {});
+              try {
+                await sb.from('profiles').update({ last_seen_at: nowIso }).eq('id', uid);
+              } catch (e) {}
             }
           }
         } catch (e) {}
@@ -5938,8 +5948,19 @@ main, #app, .dashboard-container {
           }
 
           // Cross-device Live Online Presence (green dot synced across browsers/devices)
+          const meForPresence = State.role === 'user' ? DBService.getUser(State.currentUserId) : null;
+          const desiredPresenceUid = meForPresence ? meForPresence.id : null;
+          if (this._presenceChannel && desiredPresenceUid && this._presenceTrackedUserId !== desiredPresenceUid) {
+            try { this._presenceChannel.untrack(); } catch (e) {}
+            try { this._presenceChannel.unsubscribe(); } catch (e) {}
+            this._presenceChannel = null;
+          }
+          if (State.role === 'user' && typeof this.touchUserLastSeen === 'function') {
+            this.touchUserLastSeen(true);
+          }
           if (!this._presenceChannel) {
-            const me = State.role === 'user' ? DBService.getUser(State.currentUserId) : null;
+            const me = meForPresence;
+            this._presenceTrackedUserId = desiredPresenceUid;
             const myKey = (me && (me.supabaseUserId || me.id)) || State.currentUserId || ('guest_' + Math.random().toString(36).slice(2, 8));
             const presenceCh = sb.channel('mm-live-presence', { config: { presence: { key: myKey } } });
             const syncPresenceSet = () => {
@@ -5998,6 +6019,14 @@ main, #app, .dashboard-container {
                 if (!isForMe) return;
                 const senderLocal = DBService.getUser(payload.fromId) || (payload.fromSbId ? DBService.getUser(payload.fromSbId) : null);
                 const resolvedFromId = senderLocal ? senderLocal.id : (payload.fromId || payload.fromSbId);
+                if (senderLocal) {
+                  senderLocal.lastSeen = new Date().toISOString();
+                  senderLocal.online = true;
+                  senderLocal.isLoggedIn = true;
+                }
+                if (!(State.onlineUserIds instanceof Set)) State.onlineUserIds = new Set();
+                if (resolvedFromId) State.onlineUserIds.add(resolvedFromId);
+                if (payload.fromSbId) State.onlineUserIds.add(payload.fromSbId);
                 const existing = DBService.getChats().some(m => m.id === payload.id);
                 if (existing) return;
                 DBService.addChatMessage({
@@ -6052,6 +6081,7 @@ main, #app, .dashboard-container {
           try { this._presenceChannel.unsubscribe(); } catch (e) {}
           this._presenceChannel = null;
         }
+        this._presenceTrackedUserId = null;
         if (this._liveChatChannel) {
           try { this._liveChatChannel.unsubscribe(); } catch (e) {}
           this._liveChatChannel = null;
@@ -13990,21 +14020,51 @@ Object.assign(App, {
                style="background: ${this.getRoomThemeBg((State.userRoomTheme && State.userRoomTheme[r.id]) || r.theme)};">
             ${this.renderRoomEffectOverlay((State.userRoomEffect && State.userRoomEffect[r.id]) || r.effect)}
             <!-- Top Yo-Style Header -->
-            <div class="px-4 py-3 flex items-center justify-between gap-2 bg-black/25 border-b border-white/10">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-saffron-400 to-brand-600 flex items-center justify-center shadow shrink-0">
-                  <i class="fa-solid fa-microphone-lines text-brand-950 text-sm"></i>
-                </div>
-                <div class="min-w-0">
-                  <div class="font-extrabold text-sm truncate">${esc(isMr() ? r.titleMr : r.titleEn)}</div>
-                  <div class="text-[10px] text-saffron-400 flex items-center gap-2 flex-wrap">
-                    <span class="inline-flex items-center gap-1 text-emerald-400 font-bold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>LIVE</span>
-                    <span>${esc(r.category || 'Marathi Mingle')}</span>
-                    <button type="button" onclick="App.openRoomMembersModal('${r.id}')" class="hover:text-white underline decoration-dotted" title="${isMr() ? 'सदस्य यादी पहा' : 'View members'}"><i class="fa-solid fa-users mr-0.5"></i><b data-live-room="${r.id}">${r.listeners}</b></button>
+            <div class="px-3 sm:px-4 py-2.5 sm:py-3 bg-black/25 border-b border-white/10 space-y-1.5 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-2">
+              <div class="flex items-center justify-between gap-2 min-w-0 flex-1">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-saffron-400 to-brand-600 flex items-center justify-center shadow shrink-0">
+                    <i class="fa-solid fa-microphone-lines text-brand-950 text-xs sm:text-sm"></i>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="font-extrabold text-sm leading-snug text-white line-clamp-2 sm:truncate">${esc((isMr() ? (r.titleMr || r.titleEn) : (r.titleEn || r.titleMr)) || (isMr() ? 'व्हॉइस रूम' : 'Voice Room'))}</div>
+                    <div class="hidden sm:flex text-[10px] text-saffron-400 items-center gap-2 flex-wrap">
+                      <span class="inline-flex items-center gap-1 text-emerald-400 font-bold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>LIVE</span>
+                      <span>${esc(r.category || 'Marathi Mingle')}</span>
+                      <button type="button" onclick="App.openRoomMembersModal('${r.id}')" class="hover:text-white underline decoration-dotted" title="${isMr() ? 'सदस्य यादी पहा' : 'View members'}"><i class="fa-solid fa-users mr-0.5"></i><b data-live-room="${r.id}">${r.listeners}</b></button>
+                    </div>
                   </div>
                 </div>
+                <div class="flex sm:hidden items-center gap-1 shrink-0">
+                  <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-7 h-7 rounded-full flex items-center justify-center ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद (Mute) करा' : 'Mute Room')}"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-[11px]"></i></button>
+                  <button type="button" onclick="App.minimizePublicVoiceRoom('${r.id}', ${canSpeak})" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center" title="${isMr() ? 'लहान करा (Minimize & Browse)' : 'Minimize Room'}"><i class="fa-solid fa-chevron-down text-[11px]"></i></button>
+                  <button onclick="App.exitPublicVoiceRoom('${r.id}')" class="w-7 h-7 rounded-full bg-white/15 hover:bg-rose-700 flex items-center justify-center" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}"><i class="fa-solid fa-xmark text-[11px]"></i></button>
+                </div>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
+              <div class="flex sm:hidden items-center justify-between gap-2 pt-0.5">
+                <div class="text-[10px] text-saffron-400 flex items-center gap-2 min-w-0 truncate">
+                  <span class="inline-flex items-center gap-1 text-emerald-400 font-bold shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>LIVE</span>
+                  <span class="truncate">${esc(r.category || 'Marathi Mingle')}</span>
+                  <button type="button" onclick="App.openRoomMembersModal('${r.id}')" class="hover:text-white underline decoration-dotted shrink-0" title="${isMr() ? 'सदस्य यादी पहा' : 'View members'}"><i class="fa-solid fa-users mr-0.5"></i><b data-live-room="${r.id}">${r.listeners}</b></button>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="App.openRoomThemeModal('${r.id}', 'public')" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-saffron-200 flex items-center justify-center" title="${isMr() ? 'थीम बदला' : 'Change Theme'}"><i class="fa-solid fa-palette text-[11px]"></i></button>
+                  ${this.canManagePublicRoom(r) ? `
+                    <button type="button" onclick="App.openHostManageRoomModal('${r.id}')" class="w-7 h-7 rounded-full bg-saffron-500/90 hover:bg-saffron-400 text-brand-950 flex items-center justify-center shadow" title="${isMr() ? 'होस्ट कंट्रोल्स' : 'Host Controls'}">
+                      <i class="fa-solid fa-sliders text-[11px]"></i>
+                    </button>
+                  ` : ''}
+                  <button type="button" onclick="navigator.clipboard?.writeText(App.getRoomInviteLink ? App.getRoomInviteLink('${r.id}') : location.href); toast('${isMr() ? 'रूम लिंक कॉपी केली!' : 'Room link copied!'}','success');"
+                    class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center" title="${isMr() ? 'लिंक कॉपी' : 'Copy Room Link'}">
+                    <i class="fa-solid fa-link text-[11px]"></i>
+                  </button>
+                  <a href="${App.getRoomWhatsAppUrl ? esc(App.getRoomWhatsAppUrl(r)) : '#'}" target="_blank" rel="noopener noreferrer"
+                    class="w-7 h-7 rounded-full bg-[#25D366]/90 hover:bg-[#25D366] text-white flex items-center justify-center shadow" title="${isMr() ? 'WhatsApp आमंत्रण' : 'Invite on WhatsApp'}">
+                    <i class="fa-brands fa-whatsapp text-xs"></i>
+                  </a>
+                </div>
+              </div>
+              <div class="hidden sm:flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="App.openRoomThemeModal('${r.id}', 'public')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-saffron-200 flex items-center justify-center" title="${isMr() ? 'थीम बदला' : 'Change Theme'}"><i class="fa-solid fa-palette text-xs"></i></button>
                 <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-8 h-8 rounded-full flex items-center justify-center ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद (Mute) करा' : 'Mute Room')}"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
                 ${this.canManagePublicRoom(r) ? `
