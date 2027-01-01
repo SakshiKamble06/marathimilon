@@ -13617,13 +13617,16 @@ Object.assign(App, {
               const lockedArr = Array.isArray(r.lockedSeats) ? r.lockedSeats.map(Number) : [];
               const allLocked = !!r.allSeatsLocked;
               const canManage = this.canManagePublicRoom(r);
-              return canManage ? `
-                <div class="px-3 sm:px-4 pt-2 flex items-center justify-end gap-1.5 text-[10px]">
-                  <button type="button" onclick="App.toggleAllSeatsLock('${r.id}')" class="px-2.5 py-1 rounded-full font-bold transition ${allLocked ? 'bg-amber-500 text-brand-950' : 'bg-white/15 hover:bg-white/25 text-white border border-white/20'}">
-                    <i class="fa-solid ${allLocked ? 'fa-lock' : 'fa-lock-open'} mr-1"></i>${allLocked ? (isMr() ? 'सर्व सीट्स अनलॉक करा' : 'Unlock All Seats') : (isMr() ? 'सर्व सीट्स लॉक करा' : 'Lock All Seats')}
-                  </button>
+              return `
+                <div id="pub-room-ticker-row-${r.id}" class="px-3 sm:px-4 pt-2 flex items-center justify-between gap-2 text-[10px]">
+                  <div id="pub-room-ticker-slot-${r.id}" class="flex-1 min-w-0"></div>
+                  ${canManage ? `
+                    <button type="button" onclick="App.toggleAllSeatsLock('${r.id}')" class="shrink-0 px-2.5 py-1 rounded-full font-bold transition ${allLocked ? 'bg-amber-500 text-brand-950' : 'bg-white/15 hover:bg-white/25 text-white border border-white/20'}">
+                      <i class="fa-solid ${allLocked ? 'fa-lock' : 'fa-lock-open'} mr-1"></i>${allLocked ? (isMr() ? 'सर्व सीट्स अनलॉक करा' : 'Unlock All Seats') : (isMr() ? 'सर्व सीट्स लॉक करा' : 'Lock All Seats')}
+                    </button>
+                  ` : ''}
                 </div>
-              ` : '';
+              `;
             })()}
             <div id="pub-room-stage-${r.id}" class="relative px-2.5 sm:px-4 pt-3 sm:pt-4 pb-2 grid grid-cols-4 gap-x-1.5 sm:gap-x-2 gap-y-3 sm:gap-y-4 overflow-hidden">
               ${(() => {
@@ -13901,16 +13904,20 @@ Object.assign(App, {
         setTimeout(() => {
           const cfg = (typeof App.getPubTickerConfig === 'function') ? App.getPubTickerConfig() : { enabled: true, text: 'मराठी मिलन Public Voice Room मध्ये आपले स्वागत आहे! कृपया शांतता आणि आदर राखा.', speed: 18, bg: '#7c2d12', color: '#fef3c7' };
           if (!cfg.enabled || !cfg.text) return;
+          const slotEl = document.getElementById(`pub-room-ticker-slot-${roomId}`);
           const feedEl = document.getElementById(`pub-room-feed-${roomId}`);
-          if (!feedEl || document.getElementById(`pub-room-ticker-${roomId}`)) return;
+          if ((!slotEl && !feedEl) || document.getElementById(`pub-room-ticker-${roomId}`)) return;
           const bar = document.createElement('div');
           bar.id = `pub-room-ticker-${roomId}`;
-          bar.className = 'mm-pub-ticker-wrap mx-3 sm:mx-4 mb-2 rounded-xl overflow-hidden border border-saffron-400/40 shadow text-[11px] font-bold flex items-center gap-2 px-2 py-1.5';
+          bar.className = slotEl
+            ? 'mm-pub-ticker-wrap w-full rounded-full overflow-hidden border border-saffron-400/40 shadow text-[10px] sm:text-[11px] font-bold flex items-center gap-1.5 px-2.5 py-1'
+            : 'mm-pub-ticker-wrap mx-3 sm:mx-4 mb-2 rounded-xl overflow-hidden border border-saffron-400/40 shadow text-[11px] font-bold flex items-center gap-2 px-2 py-1.5';
           bar.style.background = cfg.bg || '#7c2d12';
           bar.style.color = cfg.color || '#fef3c7';
           bar.style.setProperty('--mm-ticker-speed', `${Number(cfg.speed) || 18}s`);
           bar.innerHTML = `<i class="fa-solid fa-bullhorn shrink-0 text-saffron-300"></i><div class="overflow-hidden flex-1"><div class="mm-pub-ticker-track">${esc(cfg.text)}</div></div>`;
-          feedEl.parentNode.insertBefore(bar, feedEl);
+          if (slotEl) slotEl.appendChild(bar);
+          else feedEl.parentNode.insertBefore(bar, feedEl);
         }, 30000);
 
         // Auto-hide system welcome notification after 30s
