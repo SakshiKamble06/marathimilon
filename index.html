@@ -1447,6 +1447,15 @@ main, #app, .dashboard-container {
         this.save();
         return this._data.users[idx];
       },
+      deleteUsers(ids = []) {
+        const idSet = new Set((Array.isArray(ids) ? ids : [ids]).filter(Boolean));
+        if (!idSet.size) return 0;
+        const before = this._data.users.length;
+        this._data.users = this._data.users.filter(u => !idSet.has(u.id) && !(u.supabaseUserId && idSet.has(u.supabaseUserId)));
+        const removed = before - this._data.users.length;
+        if (removed > 0) this.save();
+        return removed;
+      },
       getAgents() { return this._data.agents; },
       getPayments() { return this._data.payments; },
       addPayment(payment) {
@@ -2606,6 +2615,34 @@ main, #app, .dashboard-container {
         });
         if (error) throw error;
         return data;
+      },
+
+      async adminDeleteProfiles(userIds = [], reason = '') {
+        const sb = this.getClient();
+        if (!sb) throw new Error('Supabase is not configured.');
+        const cleanIds = [...new Set((Array.isArray(userIds) ? userIds : [userIds]).filter(Boolean))];
+        if (!cleanIds.length) return { ok: true, profiles_deleted: 0 };
+        try {
+          const { data, error } = await sb.rpc('admin_delete_profiles', {
+            p_user_ids: cleanIds,
+            p_reason: String(reason || '').trim()
+          });
+          if (!error) return data || { ok: true, profiles_deleted: cleanIds.length };
+          const msg = String(error?.message || '').toLowerCase();
+          if (!msg.includes('could not find the function') && !msg.includes('does not exist')) {
+            throw error;
+          }
+        } catch (rpcErr) {
+          const msg = String(rpcErr?.message || '').toLowerCase();
+          if (!msg.includes('could not find the function') && !msg.includes('does not exist')) {
+            throw rpcErr;
+          }
+        }
+        // Fallback if 0016_admin_delete_profiles.sql RPC is not yet applied
+        await sb.from('profile_private_contacts').delete().in('profile_id', cleanIds).catch(() => {});
+        const { error: delErr } = await sb.from('profiles').delete().in('id', cleanIds);
+        if (delErr) throw delErr;
+        return { ok: true, profiles_deleted: cleanIds.length, fallback: true };
       },
 
       // --- Staff Portal, CRM Leads & Family Meetings Sync ---
@@ -5342,6 +5379,8 @@ main, #app, .dashboard-container {
           email: (authUser && authUser.email) || '',
           kycStatus: p.kyc_status || 'pending',
           isBlocked: !!p.is_blocked,
+          bannedUntil: p.banned_until || null,
+          banReason: p.ban_reason || '',
           isVerified: !!p.is_verified,
           online: true,
           lastSeen: p.last_seen_at || p.updated_at || '',
@@ -10317,6 +10356,19 @@ Object.assign(App, {
               </div>
             </div>
 
+            ${(() => {
+              const ban = this.isUserTempBanned(me);
+              if (!ban.banned) return '';
+              const untilStr = ban.until.toLocaleString(mr ? 'mr-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+              return `<div class="rounded-2xl border border-rose-300 bg-rose-50 p-4 text-xs text-rose-900 flex items-start gap-2.5 shadow-sm">
+                <i class="fa-solid fa-user-clock text-rose-600 text-base mt-0.5"></i>
+                <div>
+                  <div class="font-extrabold">${mr ? `तुमच्या खात्यावर ${untilStr} पर्यंत तात्पुरते बॅन (Temporary Ban) आहे.` : `Your account is temporarily banned until ${untilStr}.`}</div>
+                  ${ban.reason ? `<div class="mt-0.5 text-rose-800">${mr ? 'कारण:' : 'Reason:'} ${esc(ban.reason)}</div>` : ''}
+                </div>
+              </div>`;
+            })()}
+
             <!-- Create New Post / Moment Card -->
             <form onsubmit="App.submitMomentPost(event)" class="bg-white rounded-3xl border border-saffron-500/30 p-4 sm:p-5 shadow-sm space-y-3">
               <div class="flex flex-wrap gap-1.5">
@@ -10373,11 +10425,18 @@ Object.assign(App, {
                           <div class="text-[10px] text-gray-500">${formatDate(p.createdAt)}</div>
                         </div>
                       </div>
-                      ${canDelete ? `
-                        <button type="button" onclick="App.deleteMomentPost('${esc(p.id)}')" class="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold border border-rose-200 shrink-0" title="${mr ? 'पोस्ट हटवा' : 'Delete Post'}">
-                          <i class="fa-solid fa-trash-can mr-1"></i>${mr ? 'हटवा' : 'Delete'}
-                        </button>
-                      ` : ''}
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        ${p.userId !== myId ? `
+                          <button type="button" onclick="App.openMomentReportModal('${esc(p.id)}')" class="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold border border-amber-200" title="${mr ? 'पोस्टबद्दल तक्रार नोंदवा' : 'Report Post'}">
+                            <i class="fa-solid fa-flag mr-1"></i>${mr ? 'तक्रार' : 'Report'}
+                          </button>
+                        ` : ''}
+                        ${canDelete ? `
+                          <button type="button" onclick="App.deleteMomentPost('${esc(p.id)}')" class="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold border border-rose-200" title="${mr ? 'पोस्ट हटवा' : 'Delete Post'}">
+                            <i class="fa-solid fa-trash-can mr-1"></i>${mr ? 'हटवा' : 'Delete'}
+                          </button>
+                        ` : ''}
+                      </div>
                     </div>
                     <p class="text-sm text-gray-800 whitespace-pre-line leading-relaxed bg-cream/40 rounded-2xl p-3 border border-saffron-500/15">${esc(p.text)}</p>
                     <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
@@ -10408,11 +10467,70 @@ Object.assign(App, {
           </div>
         `;
       },
+      isUserTempBanned(u) {
+        if (!u || !u.bannedUntil) return { banned: false };
+        const untilMs = new Date(u.bannedUntil).getTime();
+        if (Number.isNaN(untilMs) || untilMs <= Date.now()) {
+          return { banned: false };
+        }
+        return { banned: true, until: new Date(untilMs), reason: u.banReason || '' };
+      },
+      openMomentReportModal(postId) {
+        const post = DBService.getMoments().find(p => p.id === postId);
+        if (!post) return;
+        const mr = isMr();
+        const snippet = String(post.text || '').trim().slice(0, 70);
+        const label = `${post.authorName || 'Member'}: ${snippet}`;
+        openModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between border-b pb-2">
+              <h3 class="font-extrabold text-brand-900"><i class="fa-solid fa-flag text-rose-600 mr-1.5"></i>${mr ? 'माझे विचार पोस्टबद्दल तक्रार' : 'Report Moment Post'}</h3>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="App.submitMomentReport(event, '${esc(postId)}')" class="space-y-3 text-xs">
+              <div class="rounded-xl bg-cream border border-saffron-500/30 p-3">
+                <div class="font-bold text-brand-900">${esc(post.authorName || 'Member')}</div>
+                <div class="text-gray-700 mt-1 line-clamp-3">${esc(post.text)}</div>
+              </div>
+              <label class="block font-semibold text-gray-700">${mr ? 'तक्रारीचे कारण (Reason) *' : 'Reason for Report *'}
+                <textarea name="reason" required rows="3" placeholder="${mr ? 'उदा. अयोग्य भाषा / खोटी माहिती / स्पॅम...' : 'e.g. Inappropriate language / Spam...'}" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm"></textarea>
+              </label>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-bold">${mr ? 'अ‍ॅडमिनकडे तक्रार पाठवा' : 'Submit Report to Admin'}</button>
+            </form>
+          </div>
+        `);
+      },
+      submitMomentReport(e, postId) {
+        e.preventDefault();
+        const post = DBService.getMoments().find(p => p.id === postId);
+        const reason = (e.target.reason?.value || '').trim();
+        if (!post || !reason) return;
+        const snippet = String(post.text || '').trim().slice(0, 60);
+        DBService.addReport({
+          id: 'rep_' + Date.now(),
+          targetType: 'moment',
+          targetId: post.id,
+          targetUserId: post.userId || '',
+          targetLabel: `${post.authorName || 'Member'}: ${snippet}`,
+          reason,
+          reporterId: State.currentUserId || '',
+          status: 'pending',
+          createdAt: new Date().toISOString()
+        });
+        closeModal();
+        toast(isMr() ? 'तुमची तक्रार अ‍ॅडमिनकडे नोंदवली आहे.' : 'Report submitted to Admin moderation.', 'warn');
+      },
       submitMomentPost(e) {
         e.preventDefault();
         const text = (document.getElementById('moment-text-input')?.value || '').trim();
         if (!text) return;
         const me = DBService.getUser(State.currentUserId);
+        const ban = this.isUserTempBanned(me);
+        if (ban.banned) {
+          const untilStr = ban.until.toLocaleString(isMr() ? 'mr-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+          toast(isMr() ? `तुमच्या खात्यावर ${untilStr} पर्यंत तात्पुरते बॅन आहे.${ban.reason ? ' कारण: ' + ban.reason : ''}` : `Your account is temporarily banned until ${untilStr}.`, 'error');
+          return;
+        }
         const isAdmin = State.role === 'admin';
         const authorName = me ? (isMr() ? me.name : me.nameEn) : (isAdmin ? (DBService.getAdminProfile()?.name || 'Admin') : 'Member');
         const entry = {
@@ -10436,6 +10554,11 @@ Object.assign(App, {
       },
       reactMoment(postId, type) {
         const me = DBService.getUser(State.currentUserId);
+        const ban = this.isUserTempBanned(me);
+        if (ban.banned) {
+          toast(isMr() ? 'तात्पुरत्या बॅनमुळे तुम्ही सध्या प्रतिक्रिया देऊ शकत नाही.' : 'You cannot react while temporarily banned.', 'error');
+          return;
+        }
         const actorId = me?.id || (State.role === 'admin' ? 'admin' : '');
         if (!actorId) {
           toast(isMr() ? 'कृपया आधी लॉगिन करा.' : 'Please log in first.', 'warn');
@@ -10454,6 +10577,11 @@ Object.assign(App, {
         const text = (e.target.comment?.value || '').trim();
         if (!text) return;
         const me = DBService.getUser(State.currentUserId);
+        const ban = this.isUserTempBanned(me);
+        if (ban.banned) {
+          toast(isMr() ? 'तात्पुरत्या बॅनमुळे तुम्ही सध्या कमेंट करू शकत नाही.' : 'You cannot comment while temporarily banned.', 'error');
+          return;
+        }
         const isAdmin = State.role === 'admin';
         const authorName = me ? (isMr() ? me.name : me.nameEn) : (isAdmin ? (DBService.getAdminProfile()?.name || 'Admin') : 'Member');
         DBService.addMomentComment(postId, {
@@ -14347,7 +14475,7 @@ Object.assign(App, {
                 <h3 class="font-extrabold text-brand-900 text-base mt-1">${isMr() ? 'इन-रूम व ऑडिओ सेटिंग्ज' : 'In-Room & Voice Settings'}</h3>
                 <p class="text-[11px] text-gray-500">${esc(isMr() ? r.titleMr : r.titleEn)} • ID: <b class="font-mono">${esc(r.id)}</b></p>
               </div>
-              <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
+              <button type="button" onclick="${State.activePublicRoomId === r.id ? `App.openPublicVoiceRoom('${r.id}', ${!!State._activePubCanSpeak})` : 'closeModal()'}" class="w-8 h-8 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <form onsubmit="App.saveHostRoomSettings(event,'${r.id}')" class="space-y-3 text-xs">
@@ -14500,9 +14628,14 @@ Object.assign(App, {
           autoMuteNewJoiners: f.autoMuteNewJoiners ? !!f.autoMuteNewJoiners.checked : true,
           inviteOnly: f.inviteOnly ? !!f.inviteOnly.checked : false
         });
+        const wasInPublicRoom = State.activePublicRoomId === roomId;
         toast(isMr() ? 'रूम नियंत्रण सेटिंग्ज जतन केल्या!' : 'Room management settings saved!', 'success');
-        closeModal();
         this.render();
+        if (wasInPublicRoom) {
+          this.openPublicVoiceRoom(roomId, !!State._activePubCanSpeak);
+        } else {
+          closeModal();
+        }
       },
       toggleModerateMember(roomId, memberName, action) {
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
@@ -20146,10 +20279,16 @@ Object.assign(App, {
         });
       },
       _buildAdminMembersRows(rows) {
-        if (!rows.length) return `<tr><td colspan="9" class="p-6 text-center text-gray-500">${isMr() ? 'फिल्टरनुसार कोणतेही सदस्य सापडले नाहीत.' : 'No members match your filters.'}</td></tr>`;
+        if (!rows.length) return `<tr><td colspan="10" class="p-6 text-center text-gray-500">${isMr() ? 'फिल्टरनुसार कोणतेही सदस्य सापडले नाहीत.' : 'No members match your filters.'}</td></tr>`;
         const plans = DBService.getPlans();
+        const selSet = new Set(Array.isArray(State.adminSelectedMemberIds) ? State.adminSelectedMemberIds : []);
         return rows.map(({ u, mmId }, idx) => `
-          <tr class="hover:bg-cream/50">
+          <tr class="hover:bg-cream/50 ${selSet.has(u.id) ? 'bg-rose-50/70' : ''}">
+            <td class="p-3 text-center">
+              <input type="checkbox" aria-label="Select ${esc(u.name)}" ${selSet.has(u.id) ? 'checked' : ''}
+                onchange="App.toggleAdminMemberSelect('${u.id}', this.checked)"
+                class="w-4 h-4 accent-rose-600 cursor-pointer" />
+            </td>
             <td class="p-3 font-semibold text-gray-500">${idx + 1}</td>
             <td class="p-3 font-mono font-bold text-brand-800">${esc(mmId)}</td>
             <td class="p-3 font-bold">${esc(u.name)}<div class="text-[10px] font-normal text-gray-500">${esc(u.occupation || '')}</div></td>
@@ -20169,6 +20308,7 @@ Object.assign(App, {
               ${u.kycDoc ? `<button onclick="App.openKycPreview('${u.id}', true)" class="px-2 py-1 rounded bg-brand-800 text-white font-bold" title="View KYC Doc"><i class="fa-solid fa-eye"></i></button>` : ''}
               <button onclick="App.decideKyc('${u.id}','approved')" class="px-2 py-1 rounded bg-emerald-600 text-white font-bold" title="Approve">✓</button>
               <button onclick="App.decideKyc('${u.id}','rejected')" class="px-2 py-1 rounded bg-rose-600 text-white font-bold" title="Reject">✕</button>
+              <button type="button" onclick="App.openAdminDeleteMembersModal(['${u.id}'])" class="px-2 py-1 rounded bg-red-600 hover:bg-red-700 text-white font-bold" title="${isMr() ? 'प्रोफाइल डिलीट करा' : 'Delete Profile'}"><i class="fa-solid fa-trash-can"></i></button>
             </td>
           </tr>`).join('');
       },
@@ -20193,6 +20333,200 @@ Object.assign(App, {
         const cnt = document.getElementById('admin-members-count');
         if (tb) tb.innerHTML = this._buildAdminMembersRows(rows);
         if (cnt) cnt.textContent = `${rows.length} ${isMr() ? 'सदस्य' : 'members'}`;
+        this._syncAdminMemberSelectionUI(rows);
+      },
+      _syncAdminMemberSelectionUI(rows = null) {
+        const list = rows || this._getFilteredAdminMembers();
+        const sel = Array.isArray(State.adminSelectedMemberIds) ? State.adminSelectedMemberIds : [];
+        const selSet = new Set(sel);
+        const allChecked = list.length > 0 && list.every(({ u }) => selSet.has(u.id));
+        const selectAllEl = document.getElementById('admin-members-select-all');
+        if (selectAllEl) selectAllEl.checked = allChecked;
+        const delBtn = document.getElementById('admin-delete-selected-btn');
+        const clrBtn = document.getElementById('admin-clear-selected-btn');
+        const delCount = document.getElementById('admin-selected-count');
+        if (delCount) delCount.textContent = String(sel.length);
+        if (delBtn) delBtn.classList.toggle('hidden', sel.length === 0);
+        if (clrBtn) clrBtn.classList.toggle('hidden', sel.length === 0);
+      },
+      toggleAdminMemberSelect(userId, checked) {
+        if (!Array.isArray(State.adminSelectedMemberIds)) State.adminSelectedMemberIds = [];
+        if (checked) {
+          if (!State.adminSelectedMemberIds.includes(userId)) State.adminSelectedMemberIds.push(userId);
+        } else {
+          State.adminSelectedMemberIds = State.adminSelectedMemberIds.filter(id => id !== userId);
+        }
+        this._syncAdminMemberSelectionUI();
+      },
+      toggleAdminSelectAllMembers(checked) {
+        const rows = this._getFilteredAdminMembers();
+        const rowIds = rows.map(({ u }) => u.id);
+        if (!Array.isArray(State.adminSelectedMemberIds)) State.adminSelectedMemberIds = [];
+        if (checked) {
+          const merged = new Set([...State.adminSelectedMemberIds, ...rowIds]);
+          State.adminSelectedMemberIds = [...merged];
+        } else {
+          const removeSet = new Set(rowIds);
+          State.adminSelectedMemberIds = State.adminSelectedMemberIds.filter(id => !removeSet.has(id));
+        }
+        this.refreshAdminMembersTable();
+      },
+      clearAdminMemberSelection() {
+        State.adminSelectedMemberIds = [];
+        this.refreshAdminMembersTable();
+      },
+      openAdminDeleteMembersModal(memberIds = null) {
+        const ids = (Array.isArray(memberIds) && memberIds.length)
+          ? memberIds
+          : (Array.isArray(State.adminSelectedMemberIds) ? State.adminSelectedMemberIds : []);
+        const targets = ids.map(id => DBService.getUser(id)).filter(u => u && u.role !== 'admin');
+        if (!targets.length) {
+          toast(isMr() ? 'कृपया डिलीट करण्यासाठी किमान एक सदस्य निवडा.' : 'Please select at least one member to delete.', 'warn');
+          return;
+        }
+        State._pendingAdminDeleteIds = targets.map(u => u.id);
+        openModal(`
+          <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-extrabold text-base text-red-700">
+                  <i class="fa-solid fa-user-xmark mr-1.5"></i>${isMr() ? `निवडलेले सदस्य डिलीट करा (${targets.length})` : `Delete Selected Member(s) (${targets.length})`}
+                </h3>
+                <p class="text-xs text-gray-600 mt-1">
+                  ${isMr()
+                    ? 'ही क्रिया पूर्ववत करता येणार नाही. निवडलेल्या प्रोफाइल्स Supabase आणि स्थानिक डेटामधून कायमच्या हटवल्या जातील.'
+                    : 'This action cannot be undone. Selected profiles will be permanently deleted from Supabase and local data.'}
+                </p>
+              </div>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="max-h-32 overflow-y-auto rounded-xl border border-rose-200 bg-rose-50/70 p-2.5 space-y-1.5 text-xs">
+              ${targets.map(u => {
+                const mmId = u.memberCode || u.loginId || ('MM-' + String(u.id || '').replace(/[^a-zA-Z0-9]/g, '').slice(-6).toUpperCase());
+                return `<div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-rose-100">
+                  <span class="font-bold text-gray-900 truncate">${esc(u.name || u.nameEn)}</span>
+                  <span class="font-mono text-[10px] text-brand-800 shrink-0">${esc(mmId)}</span>
+                </div>`;
+              }).join('')}
+            </div>
+
+            <label class="block text-xs font-semibold text-gray-700">
+              <i class="fa-solid fa-lock text-red-600 mr-1"></i>${isMr() ? 'अ‍ॅडमिन पासवर्ड (Admin Password) *' : 'Admin Password *'}
+              <input id="admin-del-password" type="password" autocomplete="current-password"
+                oninput="App.syncAdminDeleteMembersBtn()"
+                placeholder="${DBService.getAdminProfile().password ? (isMr() ? 'अ‍ॅडमिन पासवर्ड टाका' : 'Enter Admin password') : (isMr() ? 'Admin → Account मध्ये पासवर्ड सेट करा' : 'Set password in Admin → Account')}"
+                class="mt-1 w-full px-3 py-2 rounded-xl border border-red-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
+            </label>
+
+            <label class="block text-xs font-semibold text-gray-700">
+              <i class="fa-solid fa-comment-dots text-amber-600 mr-1"></i>${isMr() ? 'डिलीट करण्याचे कारण / टिप्पणी (Reason / Comment) *' : 'Reason / Comment for Deletion *'}
+              <textarea id="admin-del-reason" rows="2" oninput="App.syncAdminDeleteMembersBtn()"
+                placeholder="${isMr() ? 'उदा. डुप्लिकेट खाते / खोटी माहिती / युझरची विनंती...' : 'e.g. Duplicate account / Fake info / User request...'}"
+                class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-red-500"></textarea>
+            </label>
+
+            <label class="flex items-start gap-2 text-xs text-red-900 font-semibold bg-red-50 border border-red-200 rounded-xl p-2.5 cursor-pointer select-none">
+              <input id="admin-del-confirm-check" type="checkbox" onchange="App.syncAdminDeleteMembersBtn()" class="mt-0.5 accent-red-600 w-4 h-4 shrink-0" />
+              <span>${isMr() ? 'मी खात्री देतो की पासवर्ड व कारण तपासून मी निवडलेल्या प्रोफाइल्स कायमच्या डिलीट करत आहे.' : 'I confirm permanent deletion of the selected profile(s) with the given reason.'}</span>
+            </label>
+
+            <div id="admin-del-modal-status" class="text-xs hidden"></div>
+
+            <div class="flex gap-2 pt-1">
+              <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-50">
+                ${isMr() ? 'रद्द करा' : 'Cancel'}
+              </button>
+              <button id="admin-del-confirm-btn" type="button" disabled onclick="App.confirmAdminDeleteMembers()"
+                class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white text-xs font-bold shadow transition">
+                <i class="fa-solid fa-trash-can mr-1"></i>${isMr() ? 'डिलीट करा' : 'Delete Permanently'}
+              </button>
+            </div>
+          </div>
+        `);
+      },
+      syncAdminDeleteMembersBtn() {
+        const checked = !!document.getElementById('admin-del-confirm-check')?.checked;
+        const reason = (document.getElementById('admin-del-reason')?.value || '').trim();
+        const btn = document.getElementById('admin-del-confirm-btn');
+        if (btn) btn.disabled = !(checked && reason.length >= 2);
+      },
+      async confirmAdminDeleteMembers() {
+        const btnEl = document.getElementById('admin-del-confirm-btn');
+        const statusEl = document.getElementById('admin-del-modal-status');
+        const confirmCheck = !!document.getElementById('admin-del-confirm-check')?.checked;
+        const reason = (document.getElementById('admin-del-reason')?.value || '').trim();
+        const ids = Array.isArray(State._pendingAdminDeleteIds) ? State._pendingAdminDeleteIds : [];
+
+        const setStatus = (html, cls) => {
+          if (!statusEl) return;
+          statusEl.className = 'text-xs rounded-xl p-2.5 ' + cls;
+          statusEl.innerHTML = html;
+        };
+
+        if (!ids.length) {
+          setStatus(isMr() ? 'कोणताही सदस्य निवडलेला नाही.' : 'No member selected.', 'bg-amber-50 border border-amber-200 text-amber-900');
+          return;
+        }
+        if (!confirmCheck) {
+          setStatus(isMr() ? 'कृपया आधी सुरक्षा चेकबॉक्स टिक करा.' : 'Please tick the confirmation checkbox first.', 'bg-amber-50 border border-amber-200 text-amber-900');
+          return;
+        }
+        const pwCheck = this.verifySupabaseAdminGuard('admin-del-password');
+        if (!pwCheck.ok) {
+          setStatus(esc(pwCheck.msg), 'bg-rose-50 border border-rose-200 text-rose-800');
+          return;
+        }
+        if (reason.length < 2) {
+          setStatus(isMr() ? 'कृपया डिलीट करण्याचे कारण (Reason/Comment) लिहा.' : 'Please enter a reason/comment for deletion.', 'bg-amber-50 border border-amber-200 text-amber-900');
+          return;
+        }
+
+        if (btnEl) {
+          btnEl.disabled = true;
+          btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>${isMr() ? 'डिलीट करत आहे...' : 'Deleting...'}`;
+        }
+
+        const targets = ids.map(id => DBService.getUser(id)).filter(Boolean);
+        const uuidRx = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        const supaIds = [...new Set(targets.map(u => u.supabaseUserId || u.id).filter(v => uuidRx.test(String(v || ''))))];
+
+        try {
+          if (supaIds.length && typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+            const sb = DBService.getSupabase();
+            const session = await sb.getSession();
+            if (!session?.user) {
+              setStatus(isMr() ? 'कृपया आधी Admin Email + Password ने Supabase Auth मध्ये लॉगिन करा.' : 'Please sign in with Supabase Admin Email & Password first.', 'bg-amber-50 border border-amber-200 text-amber-900');
+              if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.innerHTML = `<i class="fa-solid fa-trash-can mr-1"></i>${isMr() ? 'डिलीट करा' : 'Delete Permanently'}`;
+              }
+              return;
+            }
+            await sb.adminDeleteProfiles(supaIds, reason);
+          }
+
+          const names = targets.map(u => u.name || u.nameEn || u.id).join(', ');
+          DBService.deleteUsers(ids);
+          DBService.logActivity(`Admin deleted ${targets.length} profile(s): ${names} | Reason: ${reason}`);
+          State.adminSelectedMemberIds = (State.adminSelectedMemberIds || []).filter(id => !ids.includes(id));
+          State._pendingAdminDeleteIds = [];
+          closeModal();
+          this.render();
+          toast(
+            isMr()
+              ? `${targets.length} प्रोफाइल यशस्वीरित्या डिलीट केल्या!`
+              : `Deleted ${targets.length} profile(s) successfully!`,
+            'success'
+          );
+        } catch (err) {
+          console.error('confirmAdminDeleteMembers error:', err);
+          setStatus((isMr() ? 'त्रुटी: ' : 'Error: ') + esc(err?.message || 'Delete failed'), 'bg-rose-50 border border-rose-200 text-rose-800');
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.innerHTML = `<i class="fa-solid fa-trash-can mr-1"></i>${isMr() ? 'डिलीट करा' : 'Delete Permanently'}`;
+          }
+        }
       },
       resetAdminMemberFilters() {
         State.memberSearch = '';
@@ -20245,9 +20579,20 @@ Object.assign(App, {
                     <i class="fa-solid fa-file-arrow-down mr-1"></i>${isMr() ? 'नवीन पासवर्ड CSV डाउनलोड' : 'Download New Passwords CSV'}
                   </button>
                 </div>
-                <button onclick="App.resetAdminMemberFilters()" class="px-3 py-1 rounded-lg border border-gray-300 bg-white text-[11px] font-bold text-gray-700 hover:bg-gray-50">
-                  <i class="fa-solid fa-rotate-left mr-1"></i>${isMr() ? 'फिल्टर रीसेट' : 'Reset Filters'}
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="admin-delete-selected-btn" type="button" onclick="App.openAdminDeleteMembersModal()" class="${(State.adminSelectedMemberIds && State.adminSelectedMemberIds.length) ? '' : 'hidden '}px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold shadow-xs">
+                    <i class="fa-solid fa-trash-can mr-1"></i>${isMr() ? 'निवडलेले डिलीट करा' : 'Delete Selected'} (<span id="admin-selected-count">${(State.adminSelectedMemberIds || []).length}</span>)
+                  </button>
+                  <button id="admin-clear-selected-btn" type="button" onclick="App.clearAdminMemberSelection()" class="${(State.adminSelectedMemberIds && State.adminSelectedMemberIds.length) ? '' : 'hidden '}px-2.5 py-1 rounded-lg border border-gray-300 bg-white text-[11px] font-bold text-gray-700 hover:bg-gray-50">
+                    ${isMr() ? 'निवड रद्द' : 'Clear Selection'}
+                  </button>
+                  <button type="button" onclick="App.openClearSupabaseDataModal()" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 text-[11px] font-bold">
+                    <i class="fa-solid fa-database mr-1"></i>${isMr() ? 'Admin Clear Data' : 'Admin Clear Data'}
+                  </button>
+                  <button onclick="App.resetAdminMemberFilters()" class="px-3 py-1 rounded-lg border border-gray-300 bg-white text-[11px] font-bold text-gray-700 hover:bg-gray-50">
+                    <i class="fa-solid fa-rotate-left mr-1"></i>${isMr() ? 'फिल्टर रीसेट' : 'Reset Filters'}
+                  </button>
+                </div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
                 <input value="${esc(State.memberSearch || '')}" oninput="State.memberSearch=this.value; App.refreshAdminMembersTable();" placeholder="${isMr() ? 'नाव, ID (MM10021) किंवा शहर...' : 'Name, ID (MM10021) or city...'}" class="px-3 py-2 rounded-lg border bg-white sm:col-span-2" />
@@ -20286,7 +20631,7 @@ Object.assign(App, {
             <div class="overflow-x-auto">
               <table class="w-full text-xs text-left min-w-[740px]">
                 <thead class="bg-gray-50 border-b text-gray-600">
-                  <tr><th class="p-3">${isMr() ? 'अ.क्र.' : 'Sr.No'}</th><th class="p-3">ID</th><th class="p-3">${isMr() ? 'नाव / व्यवसाय' : 'Name / Occupation'}</th><th class="p-3">${isMr() ? 'मोबाईल' : 'Mobile'}</th><th class="p-3">${isMr() ? 'वय/शहर' : 'Age/City'}</th><th class="p-3">${isMr() ? 'शिक्षण' : 'Education'}</th><th class="p-3">Plan</th><th class="p-3">KYC</th><th class="p-3 text-right">${isMr() ? 'कृती' : 'Actions'}</th></tr>
+                  <tr><th class="p-3 text-center w-9"><input id="admin-members-select-all" type="checkbox" aria-label="Select all members" onchange="App.toggleAdminSelectAllMembers(this.checked)" class="w-4 h-4 accent-rose-600 cursor-pointer" /></th><th class="p-3">${isMr() ? 'अ.क्र.' : 'Sr.No'}</th><th class="p-3">ID</th><th class="p-3">${isMr() ? 'नाव / व्यवसाय' : 'Name / Occupation'}</th><th class="p-3">${isMr() ? 'मोबाईल' : 'Mobile'}</th><th class="p-3">${isMr() ? 'वय/शहर' : 'Age/City'}</th><th class="p-3">${isMr() ? 'शिक्षण' : 'Education'}</th><th class="p-3">Plan</th><th class="p-3">KYC</th><th class="p-3 text-right">${isMr() ? 'कृती' : 'Actions'}</th></tr>
                 </thead>
                 <tbody id="admin-members-tbody" class="divide-y divide-gray-100">
                   ${this._buildAdminMembersRows(rows)}
@@ -21396,24 +21741,203 @@ Object.assign(App, {
       },
       viewAdminReports() {
         const reps = DBService.getReports();
+        const moments = DBService.getMoments();
+        if (!State._momentsSyncedOnce && typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          State._momentsSyncedOnce = true;
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.fetchMoments === 'function') {
+            sb.fetchMoments().then(rows => {
+              if (Array.isArray(rows) && rows.length) {
+                const local = DBService.getMoments();
+                const map = new Map(local.map(x => [x.id, x]));
+                rows.forEach(rw => {
+                  map.set(rw.id, {
+                    id: rw.id,
+                    userId: rw.user_id,
+                    authorName: rw.author_name || 'Member',
+                    category: rw.category || 'विचार',
+                    text: rw.text || '',
+                    likes: Array.isArray(rw.likes) ? rw.likes : [],
+                    dislikes: Array.isArray(rw.dislikes) ? rw.dislikes : [],
+                    comments: Array.isArray(rw.comments) ? rw.comments : [],
+                    createdAt: rw.created_at || new Date().toISOString()
+                  });
+                });
+                DBService._data.moments = [...map.values()].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                DBService.save();
+                if (State.view === 'admin' && State.adminTab === 'reports') App.render();
+              }
+            }).catch(() => {});
+          }
+        }
         return `
-          <div class="bg-white rounded-2xl border border-rose-100 shadow-sm overflow-hidden">
-            <div class="px-4 py-3 bg-rose-50/60 border-b border-rose-100 font-bold text-sm text-brand-900">${isMr() ? 'तक्रार व ब्लॉक व्यवस्थापन (Report Management)' : 'Report & Block Management'}</div>
-            ${reps.length === 0
-              ? `<div class="p-6 text-center text-sm text-gray-500">${isMr() ? 'सध्या कोणतीही तक्रार प्रलंबित नाही.' : 'No reports submitted yet.'}</div>`
-              : `<div class="divide-y divide-gray-100">${reps.map(r => `
-                <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <div class="font-bold text-sm text-brand-900">${esc(r.targetLabel)} <span class="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 uppercase">${esc(r.status)}</span></div>
-                    <div class="text-xs text-gray-600">${esc(r.reason)}</div>
-                  </div>
-                  <div class="flex gap-2">
-                    <button onclick="DBService.updateReportStatus('${r.id}','resolved'); toast('Report resolved','success'); App.render();" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">${isMr() ? 'निराकरण' : 'Resolve'}</button>
-                    <button onclick="DBService.updateReportStatus('${r.id}','blocked'); toast('Member blocked','warn'); App.render();" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white text-xs font-bold">${isMr() ? 'ब्लॉक करा' : 'Block'}</button>
-                  </div>
-                </div>`).join('')}</div>`}
+          <div class="space-y-4">
+            <div class="bg-white rounded-2xl border border-rose-100 shadow-sm overflow-hidden">
+              <div class="px-4 py-3 bg-rose-50/60 border-b border-rose-100 font-bold text-sm text-brand-900 flex items-center justify-between">
+                <span>${isMr() ? 'तक्रार व ब्लॉक व्यवस्थापन (Report Management)' : 'Report & Block Management'}</span>
+                <span class="px-2 py-0.5 rounded-full bg-rose-700 text-white text-[10px] font-bold">${reps.length}</span>
+              </div>
+              ${reps.length === 0
+                ? `<div class="p-6 text-center text-sm text-gray-500">${isMr() ? 'सध्या कोणतीही तक्रार प्रलंबित नाही.' : 'No reports submitted yet.'}</div>`
+                : `<div class="divide-y divide-gray-100">${reps.map(r => {
+                  const isMomentRep = r.targetType === 'moment';
+                  const repPost = isMomentRep && r.targetId ? moments.find(p => p.id === r.targetId) : null;
+                  const targetUser = r.targetUserId ? DBService.getUser(r.targetUserId) : (repPost ? DBService.getUser(repPost.userId) : null);
+                  const banInfo = this.isUserTempBanned(targetUser);
+                  return `
+                  <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="space-y-1 min-w-0">
+                      <div class="font-bold text-sm text-brand-900 flex items-center gap-1.5 flex-wrap">
+                        ${isMomentRep ? `<span class="px-2 py-0.5 rounded-full bg-saffron-100 text-amber-950 text-[10px] font-bold">✍️ माझे विचार</span>` : ''}
+                        <span class="truncate">${esc(r.targetLabel)}</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 uppercase">${esc(r.status)}</span>
+                        ${banInfo.banned ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">TEMP BANNED</span>` : ''}
+                      </div>
+                      <div class="text-xs text-gray-600">${isMr() ? 'कारण:' : 'Reason:'} ${esc(r.reason)}</div>
+                      ${repPost ? `<div class="text-[11px] text-gray-700 bg-cream/60 border border-saffron-500/20 rounded-xl px-2.5 py-1.5 mt-1">${esc(repPost.text)}</div>` : (isMomentRep ? `<div class="text-[10px] text-emerald-700 font-semibold">${isMr() ? '✓ ही पोस्ट डिलीट केली आहे.' : '✓ Post already deleted.'}</div>` : '')}
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 shrink-0">
+                      ${repPost ? `<button type="button" onclick="App.adminDeleteReportedMoment('${esc(repPost.id)}','${esc(r.id)}')" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold"><i class="fa-solid fa-trash-can mr-1"></i>${isMr() ? 'पोस्ट डिलीट' : 'Delete Post'}</button>` : ''}
+                      ${targetUser ? (banInfo.banned
+                        ? `<button type="button" onclick="App.adminUnbanUser('${esc(targetUser.id)}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-brand-950 text-xs font-bold"><i class="fa-solid fa-unlock mr-1"></i>${isMr() ? 'बॅन काढा' : 'Unban'}</button>`
+                        : `<button type="button" onclick="App.openTempBanUserModal('${esc(targetUser.id)}','${esc(r.id)}','${esc(r.targetId || '')}')" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold"><i class="fa-solid fa-clock mr-1"></i>${isMr() ? 'तात्पुरते बॅन' : 'Temp Ban'}</button>`
+                      ) : ''}
+                      <button onclick="DBService.updateReportStatus('${r.id}','resolved'); toast('Report resolved','success'); App.render();" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">${isMr() ? 'निराकरण' : 'Resolve'}</button>
+                      <button onclick="DBService.updateReportStatus('${r.id}','blocked'); toast('Member blocked','warn'); App.render();" class="px-3 py-1.5 rounded-lg bg-rose-700 text-white text-xs font-bold">${isMr() ? 'ब्लॉक करा' : 'Block'}</button>
+                    </div>
+                  </div>`;
+                }).join('')}</div>`}
+            </div>
+
+            <div class="bg-white rounded-2xl border border-saffron-500/25 shadow-sm overflow-hidden">
+              <div class="px-4 py-3 bg-cream border-b border-saffron-500/20 flex items-center justify-between">
+                <span class="font-bold text-sm text-brand-900">✍️ ${isMr() ? 'माझे विचार (Moments) — मॅन्युअल पोस्ट मॉडरेशन' : 'Moments — Manual Post Moderation'}</span>
+                <span class="px-2 py-0.5 rounded-full bg-brand-800 text-white text-[10px] font-bold">${moments.length}</span>
+              </div>
+              ${moments.length === 0
+                ? `<div class="p-6 text-center text-xs text-gray-500">${isMr() ? 'कोणत्याही पोस्ट उपलब्ध नाहीत.' : 'No moment posts available.'}</div>`
+                : `<div class="divide-y divide-gray-100 max-h-96 overflow-y-auto">${moments.map(p => {
+                  const author = DBService.getUser(p.userId);
+                  const banInfo = this.isUserTempBanned(author);
+                  return `
+                    <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                      <div class="min-w-0 space-y-1">
+                        <div class="font-bold text-brand-900 flex items-center gap-1.5 flex-wrap">
+                          <span>${esc(p.authorName || (author ? author.name : 'Member'))}</span>
+                          <span class="px-2 py-0.5 rounded-full bg-saffron-100 text-amber-950 text-[10px]">${esc(p.category || 'विचार')}</span>
+                          ${banInfo.banned ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">TEMP BANNED</span>` : ''}
+                          <span class="text-[10px] text-gray-400 font-normal">${formatDate(p.createdAt)}</span>
+                        </div>
+                        <div class="text-gray-700">${esc(p.text)}</div>
+                      </div>
+                      <div class="flex flex-wrap gap-1.5 shrink-0">
+                        <button type="button" onclick="App.adminDeleteReportedMoment('${esc(p.id)}','')" class="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold"><i class="fa-solid fa-trash-can mr-1"></i>${isMr() ? 'पोस्ट डिलीट' : 'Delete'}</button>
+                        ${author ? (banInfo.banned
+                          ? `<button type="button" onclick="App.adminUnbanUser('${esc(author.id)}')" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-brand-950 font-bold"><i class="fa-solid fa-unlock mr-1"></i>${isMr() ? 'बॅन काढा' : 'Unban'}</button>`
+                          : `<button type="button" onclick="App.openTempBanUserModal('${esc(author.id)}','','${esc(p.id)}')" class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold"><i class="fa-solid fa-ban mr-1"></i>${isMr() ? 'तात्पुरते बॅन' : 'Temp Ban'}</button>`
+                        ) : ''}
+                      </div>
+                    </div>`;
+                }).join('')}</div>`}
+            </div>
           </div>
         `;
+      },
+      adminDeleteReportedMoment(postId, reportId = '') {
+        if (!postId) return;
+        if (!confirm(isMr() ? 'ही "माझे विचार" पोस्ट कायमची डिलीट करायची का?' : 'Delete this Moment post permanently?')) return;
+        const ok = DBService.deleteMoment(postId, 'admin', true);
+        if (ok && typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.deleteMomentRemote === 'function') sb.deleteMomentRemote(postId).catch(() => {});
+        }
+        if (reportId) DBService.updateReportStatus(reportId, 'resolved');
+        DBService.logActivity(`Admin deleted Moment post (${postId})`);
+        toast(isMr() ? 'पोस्ट डिलीट केली!' : 'Post deleted!', 'success');
+        this.render();
+      },
+      openTempBanUserModal(userId, reportId = '', postId = '') {
+        const u = DBService.getUser(userId);
+        if (!u) return;
+        const mr = isMr();
+        openModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between border-b pb-2">
+              <h3 class="font-extrabold text-brand-900"><i class="fa-solid fa-user-clock text-amber-600 mr-1.5"></i>${mr ? 'युझरला तात्पुरते बॅन (Temp Ban) करा' : 'Temporarily Ban User'}</h3>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="App.confirmTempBanUser(event, '${esc(u.id)}', '${esc(reportId)}', '${esc(postId)}')" class="space-y-3 text-xs">
+              <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
+                <div class="font-bold text-gray-900">${esc(u.name || u.nameEn)}</div>
+                <div class="text-[11px] text-amber-900">${mr ? 'बॅन कालावधीत हा सदस्य "माझे विचार" मध्ये पोस्ट, कमेंट किंवा रिअ‍ॅक्ट करू शकणार नाही.' : 'During ban, user cannot post, comment, or react in Moments.'}</div>
+              </div>
+              <label class="block font-semibold text-gray-700">${mr ? 'बॅन कालावधी (Duration)' : 'Ban Duration'}
+                <select name="hours" class="mt-1 w-full px-3 py-2 rounded-xl border bg-white text-sm">
+                  <option value="24">${mr ? '24 तास (1 दिवस)' : '24 Hours (1 Day)'}</option>
+                  <option value="72" selected>${mr ? '3 दिवस (72 तास)' : '3 Days (72 Hours)'}</option>
+                  <option value="168">${mr ? '7 दिवस (1 आठवडा)' : '7 Days (1 Week)'}</option>
+                  <option value="720">${mr ? '30 दिवस (1 महिना)' : '30 Days (1 Month)'}</option>
+                </select>
+              </label>
+              <label class="block font-semibold text-gray-700">${mr ? 'बॅनचे कारण (Reason) *' : 'Ban Reason *'}
+                <textarea name="reason" required rows="2" placeholder="${mr ? 'उदा. अयोग्य पोस्ट / नियमांचे उल्लंघन...' : 'e.g. Policy violation / Inappropriate post...'}" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm"></textarea>
+              </label>
+              ${postId ? `
+                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 font-semibold cursor-pointer">
+                  <input type="checkbox" name="deletePost" checked class="w-4 h-4 accent-rose-600" />
+                  <span>${mr ? 'सोबतच तक्रार केलेली पोस्टही डिलीट करा' : 'Also delete the reported post'}</span>
+                </label>
+              ` : ''}
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold shadow">${mr ? 'तात्पुरते बॅन लागू करा' : 'Apply Temporary Ban'}</button>
+            </form>
+          </div>
+        `);
+      },
+      confirmTempBanUser(e, userId, reportId = '', postId = '') {
+        e.preventDefault();
+        const u = DBService.getUser(userId);
+        if (!u) return;
+        const hours = Math.max(1, Number(e.target.hours?.value || 72));
+        const reason = (e.target.reason?.value || '').trim();
+        const alsoDelPost = !!e.target.deletePost?.checked;
+        const untilIso = new Date(Date.now() + hours * 3600 * 1000).toISOString();
+        DBService.updateUser(userId, { bannedUntil: untilIso, banReason: reason });
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          const client = sb && sb.getClient ? sb.getClient() : null;
+          const uid = u.supabaseUserId || u.id;
+          if (client && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(uid || ''))) {
+            client.rpc('admin_set_user_temp_ban', { p_user_id: uid, p_banned_until: untilIso, p_ban_reason: reason }).catch(() => {});
+          }
+        }
+        if (alsoDelPost && postId) {
+          DBService.deleteMoment(postId, 'admin', true);
+          if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+            const sb = DBService.getSupabase();
+            if (sb && typeof sb.deleteMomentRemote === 'function') sb.deleteMomentRemote(postId).catch(() => {});
+          }
+        }
+        if (reportId) DBService.updateReportStatus(reportId, 'resolved');
+        DBService.logActivity(`Admin temp-banned ${u.name || userId} for ${hours}h | Reason: ${reason}`);
+        closeModal();
+        toast(isMr() ? `${u.name || 'सदस्य'} यांना ${hours} तासांसाठी तात्पुरते बॅन केले!` : `Temporarily banned for ${hours} hours.`, 'warn');
+        this.render();
+      },
+      adminUnbanUser(userId) {
+        const u = DBService.getUser(userId);
+        if (!u) return;
+        DBService.updateUser(userId, { bannedUntil: null, banReason: '' });
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          const client = sb && sb.getClient ? sb.getClient() : null;
+          const uid = u.supabaseUserId || u.id;
+          if (client && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(uid || ''))) {
+            client.rpc('admin_set_user_temp_ban', { p_user_id: uid, p_banned_until: null, p_ban_reason: '' }).catch(() => {});
+          }
+        }
+        DBService.logActivity(`Admin removed temporary ban for ${u.name || userId}`);
+        toast(isMr() ? `${u.name || 'सदस्य'} यांचे तात्पुरते बॅन काढले!` : 'Temporary ban removed!', 'success');
+        this.render();
       },
       viewAdminVoiceModeration() {
         const rooms = DBService.getVoiceRooms();
@@ -23010,30 +23534,99 @@ Object.assign(App, {
     window.addEventListener('DOMContentLoaded', () => App.init());
   </script>
   <script>
-    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
     window._mmDeferredInstallPrompt = null;
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      window._mmDeferredInstallPrompt = e;
-      if (document.getElementById('mm-pwa-install-bar')) return;
-      const bar = document.createElement('div');
-      bar.id = 'mm-pwa-install-bar';
-      bar.className = 'fixed bottom-16 sm:bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:max-w-xs z-50 bg-brand-900 text-white rounded-2xl shadow-2xl border border-saffron-400/50 p-3 flex items-center justify-between gap-2.5';
-      bar.innerHTML = '<div class="flex items-center gap-2.5 min-w-0"><img src="./icon.svg" alt="" class="w-9 h-9 rounded-xl shrink-0" /><div class="min-w-0"><div class="text-xs font-extrabold truncate">मराठी मिलन अ‍ॅप</div><div class="text-[10px] text-rose-100">मोबाइलवर इन्स्टॉल करा</div></div></div><div class="flex items-center gap-1.5 shrink-0"><button id="mm-pwa-install-btn" type="button" class="px-3 py-1.5 rounded-xl bg-saffron-500 text-brand-950 font-extrabold text-[11px]">Install</button><button id="mm-pwa-dismiss-btn" type="button" class="w-7 h-7 rounded-full bg-white/15 text-white text-xs"><i class="fa-solid fa-xmark"></i></button></div>';
-      document.body.appendChild(bar);
-      document.getElementById('mm-pwa-install-btn').onclick = async () => {
-        if (!window._mmDeferredInstallPrompt) return;
-        window._mmDeferredInstallPrompt.prompt();
-        await window._mmDeferredInstallPrompt.userChoice.catch(() => {});
+    (function setupCenteredPwaInstallPrompt() {
+      const isStandalone = () =>
+        window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const isMobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+      const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+
+      function showCenteredInstallModal() {
+        if (isStandalone()) return;
+        if (document.getElementById('mm-pwa-install-bar')) return;
+        const hasNativePrompt = !!window._mmDeferredInstallPrompt;
+        const mr = (typeof isMr === 'function') ? isMr() : true;
+        const hintHtml = hasNativePrompt
+          ? (mr ? 'थेट तुमच्या मोबाइल होम स्क्रीनवर इन्स्टॉल करा — जलद आणि अ‍ॅपसारखा अनुभव मिळवा.' : 'Install directly on your mobile home screen for a fast app experience.')
+          : (isIOS()
+              ? (mr ? 'खालील <b>Share (⬆️)</b> बटणावर टॅप करा आणि <b>"Add to Home Screen"</b> निवडा.' : 'Tap <b>Share (⬆️)</b> and select <b>"Add to Home Screen"</b>.')
+              : (mr ? 'ब्राउझर मेनू (<b>⋮</b>) उघडा आणि <b>"Install App"</b> किंवा <b>"Add to Home Screen"</b> निवडा.' : 'Open browser menu (<b>⋮</b>) and select <b>"Install App"</b> or <b>"Add to Home Screen"</b>.'));
+
+        const overlay = document.createElement('div');
+        overlay.id = 'mm-pwa-install-bar';
+        overlay.className = 'fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in';
+        overlay.innerHTML = `
+          <div class="w-full max-w-xs sm:max-w-sm bg-gradient-to-br from-brand-900 via-brand-800 to-rose-950 text-white rounded-3xl shadow-2xl border border-saffron-400/50 p-5 relative text-center space-y-3.5">
+            <button id="mm-pwa-dismiss-btn" type="button" aria-label="Close" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xs"><i class="fa-solid fa-xmark"></i></button>
+            <div class="mx-auto w-14 h-14 rounded-2xl bg-white/10 border border-saffron-400/40 p-1.5 flex items-center justify-center shadow-lg">
+              <img src="./icon.svg" alt="Marathi Milan" class="w-full h-full rounded-xl" />
+            </div>
+            <div>
+              <div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-saffron-500/20 text-saffron-300 text-[10px] font-bold mb-1">
+                <i class="fa-solid fa-mobile-screen-button"></i> ${mr ? 'PWA मोबाइल अ‍ॅप' : 'PWA Mobile App'}
+              </div>
+              <h3 class="text-base font-extrabold">${mr ? 'मराठी मिलन अ‍ॅप इन्स्टॉल करा' : 'Install Marathi Milan App'}</h3>
+              <p class="text-xs text-rose-100/90 mt-1 leading-relaxed">${hintHtml}</p>
+            </div>
+            <div class="flex gap-2 pt-1">
+              <button id="mm-pwa-later-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs">${mr ? 'नंतर' : 'Later'}</button>
+              ${hasNativePrompt
+                ? `<button id="mm-pwa-install-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-xs shadow-lg"><i class="fa-solid fa-download mr-1"></i>${mr ? 'इन्स्टॉल करा' : 'Install App'}</button>`
+                : `<button id="mm-pwa-ok-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-xs shadow-lg">${mr ? 'समजले' : 'Got it'}</button>`
+              }
+            </div>
+          </div>
+        `;
+        document.body.appendChild(overlay);
+        const dismiss = () => {
+          try { sessionStorage.setItem('mm_pwa_dismissed', '1'); } catch (_) {}
+          overlay.remove();
+        };
+        overlay.addEventListener('click', (ev) => { if (ev.target === overlay) dismiss(); });
+        document.getElementById('mm-pwa-dismiss-btn').onclick = dismiss;
+        document.getElementById('mm-pwa-later-btn').onclick = dismiss;
+        const okBtn = document.getElementById('mm-pwa-ok-btn');
+        if (okBtn) okBtn.onclick = dismiss;
+        const installBtn = document.getElementById('mm-pwa-install-btn');
+        if (installBtn) {
+          installBtn.onclick = async () => {
+            if (!window._mmDeferredInstallPrompt) { dismiss(); return; }
+            window._mmDeferredInstallPrompt.prompt();
+            await window._mmDeferredInstallPrompt.userChoice.catch(() => {});
+            window._mmDeferredInstallPrompt = null;
+            overlay.remove();
+          };
+        }
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        window._mmDeferredInstallPrompt = e;
+        const existing = document.getElementById('mm-pwa-install-bar');
+        if (existing) existing.remove();
+        showCenteredInstallModal();
+      });
+
+      window.addEventListener('appinstalled', () => {
         window._mmDeferredInstallPrompt = null;
-        bar.remove();
-      };
-      document.getElementById('mm-pwa-dismiss-btn').onclick = () => bar.remove();
-    });
+        document.getElementById('mm-pwa-install-bar')?.remove();
+      });
+
+      window.addEventListener('load', () => {
+        if (!isMobile() || isStandalone()) return;
+        try { if (sessionStorage.getItem('mm_pwa_dismissed') === '1') return; } catch (_) {}
+        setTimeout(() => {
+          if (!document.getElementById('mm-pwa-install-bar')) {
+            showCenteredInstallModal();
+          }
+        }, 1200);
+      });
+    })();
   </script>
 
   <script>
