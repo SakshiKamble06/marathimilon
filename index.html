@@ -13928,6 +13928,13 @@ Object.assign(App, {
         if (pr) {
           DBService.updatePrivateRoom(roomId, patch);
           if (typeof this._broadcastPrivateRoomSeatSync === 'function') this._broadcastPrivateRoomSeatSync(roomId);
+          try {
+            const ch = this._ensurePrivateRoomRealtime(roomId);
+            if (ch && me) {
+              ch.send({ type: 'broadcast', event: 'priv_user_left', payload: { roomId, userIds: [me.id, me.supabaseUserId].filter(Boolean) } });
+              if (typeof ch.untrack === 'function') ch.untrack().catch(() => {});
+            }
+          } catch (e) {}
         }
         if (State._lastPrivHelloRoom === roomId) State._lastPrivHelloRoom = null;
         if (State.tempPrivateRoomMsgs) delete State.tempPrivateRoomMsgs[roomId];
@@ -14079,6 +14086,13 @@ Object.assign(App, {
         if (r) {
           DBService.updateVoiceRoom(roomId, patch);
           if (typeof this._broadcastPublicRoomSync === 'function') this._broadcastPublicRoomSync(roomId);
+          try {
+            const ch = this._ensurePublicRoomRealtime(roomId);
+            if (ch && me) {
+              ch.send({ type: 'broadcast', event: 'room_user_left', payload: { roomId, userIds: [me.id, me.supabaseUserId].filter(Boolean) } });
+              if (typeof ch.untrack === 'function') ch.untrack().catch(() => {});
+            }
+          } catch (e) {}
         }
         if (State.tempPublicRoomMsgs) delete State.tempPublicRoomMsgs[roomId];
         if (State.activePublicRoomId === roomId) State.activePublicRoomId = null;
@@ -14301,6 +14315,37 @@ Object.assign(App, {
           if (overlay && overlay.parentNode) overlay.remove();
         }, 2500);
       },
+      _removeUserFromPrivateRoom(roomId, userIds = []) {
+        const ids = (Array.isArray(userIds) ? userIds : [userIds]).filter(Boolean);
+        if (!roomId || !ids.length) return;
+        const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+        if (!pr) return;
+        const patch = {};
+        let changed = false;
+        const cur1 = pr.seat1UserId || (pr.hostJoined ? pr.hostId : '');
+        const cur2 = pr.seat2UserId || (pr.partnerJoined ? pr.invitedId : '');
+        if (cur1 && ids.includes(cur1)) {
+          patch.seat1UserId = '';
+          patch.seat1Muted = true;
+          patch.seat1Meta = null;
+          patch.hostJoined = false;
+          patch.hostMuted = true;
+          changed = true;
+        }
+        if (cur2 && ids.includes(cur2)) {
+          patch.seat2UserId = '';
+          patch.seat2Muted = true;
+          patch.seat2Meta = null;
+          patch.partnerJoined = false;
+          patch.partnerMuted = true;
+          changed = true;
+        }
+        if (!changed) return;
+        DBService.updatePrivateRoom(roomId, patch);
+        if (State.activePrivateRoomId === roomId) {
+          this.openPrivateRoom(roomId);
+        }
+      },
       _ensurePrivateRoomRealtime(roomId) {
         if (!roomId) return null;
         if (!this._privRoomChannels) this._privRoomChannels = new Map();
@@ -14309,7 +14354,9 @@ Object.assign(App, {
           if (typeof DBService === 'undefined' || !DBService.isSupabaseActive()) return null;
           const sb = DBService.getSupabase && DBService.getSupabase().getClient ? DBService.getSupabase().getClient() : null;
           if (!sb) return null;
-          const ch = sb.channel('mm-priv-room-' + roomId, { config: { broadcast: { self: false } } });
+          const mePriv = DBService.getUser(State.currentUserId);
+          const myPrivKey = (mePriv && (mePriv.supabaseUserId || mePriv.id)) || ('guest_' + Math.random().toString(36).slice(2, 7));
+          const ch = sb.channel('mm-priv-room-' + roomId, { config: { broadcast: { self: false }, presence: { key: myPrivKey } } });
           ch
             .on('broadcast', { event: 'priv_msg' }, ({ payload }) => {
               if (!payload || payload.roomId !== roomId || !payload.msg) return;
@@ -14415,7 +14462,29 @@ Object.assign(App, {
                 this._broadcastPrivateRoomSeatSync(roomId);
               }
             })
-            .subscribe();
+            .on('broadcast', { event: 'priv_user_left' }, ({ payload }) => {
+              if (!payload || payload.roomId !== roomId) return;
+              this._removeUserFromPrivateRoom(roomId, payload.userIds || []);
+            })
+            .on('presence', { event: 'leave' }, ({ leftPresences }) => {
+              const departedIds = [];
+              (Array.isArray(leftPresences) ? leftPresences : []).forEach(p => {
+                if (p && p.userId) departedIds.push(p.userId);
+                if (p && p.supabaseUserId) departedIds.push(p.supabaseUserId);
+              });
+              if (departedIds.length) this._removeUserFromPrivateRoom(roomId, departedIds);
+            })
+            .subscribe(async (status) => {
+              if (status === 'SUBSCRIBED' && mePriv) {
+                try {
+                  await ch.track({
+                    userId: mePriv.id,
+                    supabaseUserId: mePriv.supabaseUserId || mePriv.id,
+                    at: Date.now()
+                  });
+                } catch (e) {}
+              }
+            });
           this._privRoomChannels.set(roomId, ch);
           return ch;
         } catch (e) {
@@ -14539,6 +14608,33 @@ Object.assign(App, {
         }
         this.openPublicVoiceRoom(roomId || DBService.getVoiceRooms()[0]?.id, canSpeak);
       },
+      _removeUserFromPublicRoom(roomId, userIds = []) {
+        const ids = (Array.isArray(userIds) ? userIds : [userIds]).filter(Boolean);
+        if (!roomId || !ids.length) return;
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r) return;
+        const nextSeats = { ...(r.activeSeats || {}) };
+        let changed = false;
+        Object.keys(nextSeats).forEach(k => {
+          if (nextSeats[k] && ids.includes(nextSeats[k].userId)) {
+            delete nextSeats[k];
+            changed = true;
+          }
+        });
+        const prevReqs = Array.isArray(r.seatRequests) ? r.seatRequests : [];
+        const nextReqs = prevReqs.filter(q => q && !ids.includes(q.userId));
+        if (nextReqs.length !== prevReqs.length) changed = true;
+        if (!changed) return;
+        DBService.updateVoiceRoom(roomId, {
+          activeSeats: nextSeats,
+          seatRequests: nextReqs,
+          speakerRequests: nextReqs.length
+        });
+        if (document.getElementById('pub-room-stage-' + roomId)) {
+          const canSpeak = DBService.getPlan(DBService.getUser(State.currentUserId)?.planId)?.features?.voiceRooms === 'speak';
+          this.openPublicVoiceRoom(roomId, !!canSpeak);
+        }
+      },
       _ensurePublicRoomRealtime(roomId) {
         if (!roomId) return null;
         if (!this._pubRoomChannels) this._pubRoomChannels = new Map();
@@ -14547,7 +14643,9 @@ Object.assign(App, {
           if (typeof DBService === 'undefined' || !DBService.isSupabaseActive()) return null;
           const sb = DBService.getSupabase && DBService.getSupabase().getClient ? DBService.getSupabase().getClient() : null;
           if (!sb) return null;
-          const ch = sb.channel('mm-pub-room-' + roomId, { config: { broadcast: { self: false } } });
+          const me = (typeof this._getActiveVoiceRoomActor === 'function') ? this._getActiveVoiceRoomActor() : DBService.getUser(State.currentUserId);
+          const myKey = (me && (me.supabaseUserId || me.id)) || ('guest_' + Math.random().toString(36).slice(2, 7));
+          const ch = sb.channel('mm-pub-room-' + roomId, { config: { broadcast: { self: false }, presence: { key: myKey } } });
           ch
             .on('broadcast', { event: 'room_sync' }, ({ payload }) => {
               if (!payload || payload.roomId !== roomId) return;
@@ -14565,6 +14663,37 @@ Object.assign(App, {
                   const canSpeak = DBService.getPlan(DBService.getUser(State.currentUserId)?.planId)?.features?.voiceRooms === 'speak';
                   this.openPublicVoiceRoom(roomId, !!canSpeak);
                 }
+              }
+            })
+            .on('broadcast', { event: 'room_user_left' }, ({ payload }) => {
+              if (!payload || payload.roomId !== roomId) return;
+              this._removeUserFromPublicRoom(roomId, payload.userIds || []);
+            })
+            .on('presence', { event: 'sync' }, () => {
+              try {
+                const st = ch.presenceState() || {};
+                const pSet = new Set();
+                Object.values(st).forEach(arr => {
+                  (Array.isArray(arr) ? arr : []).forEach(item => {
+                    if (item && item.userId) pSet.add(item.userId);
+                    if (item && item.supabaseUserId) pSet.add(item.supabaseUserId);
+                  });
+                });
+                State.pubRoomPresenceIds = State.pubRoomPresenceIds || {};
+                State.pubRoomPresenceIds[roomId] = pSet;
+              } catch (e) {}
+            })
+            .on('presence', { event: 'leave' }, ({ leftPresences }) => {
+              const departedIds = [];
+              (Array.isArray(leftPresences) ? leftPresences : []).forEach(p => {
+                if (p && p.userId) departedIds.push(p.userId);
+                if (p && p.supabaseUserId) departedIds.push(p.supabaseUserId);
+              });
+              if (departedIds.length) {
+                if (State.pubRoomPresenceIds && State.pubRoomPresenceIds[roomId]) {
+                  departedIds.forEach(id => State.pubRoomPresenceIds[roomId].delete(id));
+                }
+                this._removeUserFromPublicRoom(roomId, departedIds);
               }
             })
             .on('broadcast', { event: 'pub_msg' }, ({ payload }) => {
@@ -14595,7 +14724,30 @@ Object.assign(App, {
                 }
               }
             })
-            .subscribe();
+            .subscribe(async (status) => {
+              if (status === 'SUBSCRIBED' && me) {
+                try {
+                  await ch.track({
+                    userId: me.id,
+                    supabaseUserId: me.supabaseUserId || me.id,
+                    at: Date.now()
+                  });
+                } catch (e) {}
+              }
+            });
+          if (!window._mmRoomPagehideWired) {
+            window._mmRoomPagehideWired = true;
+            window.addEventListener('pagehide', () => {
+              try {
+                if (State.activePublicRoomId && typeof App.exitPublicVoiceRoom === 'function') {
+                  App.exitPublicVoiceRoom(State.activePublicRoomId);
+                }
+                if (State.activePrivateRoomId && typeof App.exitPrivateRoom === 'function') {
+                  App.exitPrivateRoom(State.activePrivateRoomId);
+                }
+              } catch (e) {}
+            });
+          }
           this._pubRoomChannels.set(roomId, ch);
           return ch;
         } catch (e) {
@@ -14648,7 +14800,7 @@ Object.assign(App, {
           const occ = activeSeats[String(no)];
           if (occ && occ.userId) {
             const isMe = !!(me && occ.userId === me.id);
-            const occUser = users.find(u => u.id === occ.userId);
+            const occUser = users.find(u => u.id === occ.userId || (u.supabaseUserId && u.supabaseUserId === occ.userId));
             // If this is a regular member who is currently logged out/offline, treat seat as empty
             if (!isMe && occUser && typeof isUserOnline === 'function' && !isUserOnline(occUser)) {
               return { no, role: defaultRole, name: '', photo: '', speaking: false, muted: false, isMe: false, open: true };
@@ -14704,7 +14856,15 @@ Object.assign(App, {
           text: (r.welcomeMessage && String(r.welcomeMessage).trim()) ? String(r.welcomeMessage).trim() : defaultPubWelcome
         };
         const seatedIds = new Set(seats.map(s => s.userId).filter(Boolean));
-        const audience = users.filter(u => !seatedIds.has(u.id) && isUserOnline(u) && !(Array.isArray(r.bannedIds) && r.bannedIds.includes(u.id)));
+        const roomPresenceSet = State.pubRoomPresenceIds && State.pubRoomPresenceIds[r.id] instanceof Set ? State.pubRoomPresenceIds[r.id] : null;
+        const audience = users.filter(u => {
+          if (seatedIds.has(u.id) || (u.supabaseUserId && seatedIds.has(u.supabaseUserId))) return false;
+          if (Array.isArray(r.bannedIds) && r.bannedIds.includes(u.id)) return false;
+          if (roomPresenceSet && roomPresenceSet.size > 0) {
+            return roomPresenceSet.has(u.id) || (u.supabaseUserId && roomPresenceSet.has(u.supabaseUserId));
+          }
+          return isUserOnline(u);
+        });
         const msgs = [pubWelcomeMsg, ...tempPubMsgs];
 
         openModal(`
