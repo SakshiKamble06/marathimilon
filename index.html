@@ -6125,7 +6125,7 @@ main, #app, .dashboard-container {
           : 'https://marathimilan.in/';
         const shareLink = `${base}?profile=${encodeURIComponent(u.id)}&ref=${encodeURIComponent(refCode)}`;
         const profileName = isMr() ? (u.name || u.nameEn) : (u.nameEn || u.name);
-        const city = isMr() ? (u.city || u.cityEn) : (u.cityEn || u.city);
+        const city = formatDistrictTaluka(u);
         const defaultMsg = isMr()
           ? `नमस्कार! मराठी मिलनवर ही योग्य प्रोफाइल पहा:\n${profileName}, ${u.age} वर्षे (${city} • ${u.education})\nReferral Code: ${refCode}\nमोफत नोंदणी करून प्रोफाइल पहा: ${shareLink}`
           : `Namaskar! Check out this profile on Marathi Milan:\n${profileName}, ${u.age} yrs (${city} • ${u.education})\nReferral Code: ${refCode}\nRegister free to view full profile: ${shareLink}`;
@@ -6188,7 +6188,7 @@ main, #app, .dashboard-container {
           : 'https://marathimilan.in/';
         const shareLink = `${base}?profile=${encodeURIComponent(u.id)}&ref=${encodeURIComponent(refCode)}`;
         const profileName = isMr() ? (u.name || u.nameEn) : (u.nameEn || u.name);
-        const city = isMr() ? (u.city || u.cityEn) : (u.cityEn || u.city);
+        const city = formatDistrictTaluka(u);
         const relMr = { self: 'तुमच्यासाठी', brother: 'भावासाठी', sister: 'बहिणीसाठी', relative: 'नातेवाईकासाठी' }[relKey] || 'तुमच्यासाठी';
         const relEn = { self: 'for you', brother: 'for your brother', sister: 'for your sister', relative: 'for your relative' }[relKey] || 'for you';
         const msg = isMr()
@@ -10342,7 +10342,7 @@ Object.assign(App, {
                         <img src="${esc(getUserPhoto(u))}" alt="" class="w-12 h-12 rounded-xl object-cover object-top shrink-0 ${canSeeLikes ? '' : 'blur-md scale-105 select-none pointer-events-none'}" />
                         <div class="min-w-0">
                           <div class="font-bold text-sm text-brand-900 truncate">${canSeeLikes ? esc(isMr() ? u.name : u.nameEn) : (isMr() ? 'सदस्य (अपग्रेड करा)' : 'Member (Upgrade)')}</div>
-                          <div class="text-[11px] text-gray-600 truncate">${u.age} ${isMr() ? 'वर्षे' : 'yrs'} • ${esc(isMr() ? u.city : u.cityEn)}</div>
+                          <div class="text-[11px] text-gray-600 truncate">${u.age} ${isMr() ? 'वर्षे' : 'yrs'}${canSeeLikes && formatDistrictTaluka(u) ? ` • ${esc(formatDistrictTaluka(u))}` : ''}</div>
                         </div>
                       </div>
                       ${canSeeLikes
@@ -11334,7 +11334,7 @@ Object.assign(App, {
                           <img src="${esc(getUserPhoto(u))}" alt="" class="w-9 h-9 rounded-full object-cover object-top" />
                           <div class="min-w-0">
                             <div class="font-bold text-xs text-brand-900 truncate">${esc(isMr() ? u.name : u.nameEn)}</div>
-                            <div class="text-[10px] font-semibold ${mut ? 'text-emerald-700' : 'text-gray-500'}">${mut ? 'Mutual Match ⭐' : `${esc(isMr() ? u.city : (u.cityEn || u.city))} • ${esc(u.age)}`}</div>
+                            <div class="text-[10px] font-semibold ${mut ? 'text-emerald-700' : 'text-gray-500'}">${mut ? 'Mutual Match ⭐' : `${esc(formatDistrictTaluka(u))} • ${esc(u.age)}`}</div>
                           </div>
                         </div>
                         ${already && st !== 'accepted' && !isExpired
@@ -15028,7 +15028,7 @@ Object.assign(App, {
           return {
             id: occ.userId,
             name: occ.name || (u ? (isMr() ? u.name : u.nameEn) : 'Member'),
-            city: u ? (isMr() ? u.city : u.cityEn) : '',
+            city: u ? formatDistrictTaluka(u) : '',
             age: u ? u.age : '',
             role: occ.role || `SEAT ${seatKey}`,
             roleCls: 'bg-brand-800 text-white',
@@ -15042,7 +15042,7 @@ Object.assign(App, {
           ...users.filter(u => !seatedIds.has(u.id) && !!u.online).map(u => ({
             id: u.id,
             name: isMr() ? u.name : u.nameEn,
-            city: isMr() ? u.city : u.cityEn,
+            city: formatDistrictTaluka(u),
             age: u.age,
             role: 'LISTENER',
             roleCls: 'bg-gray-200 text-gray-700',
@@ -16250,13 +16250,13 @@ Object.assign(App, {
           if (q) {
             const hay = [
               getProfileId(u), u.memberCode, u.profileId, u.id,
-              u.name, u.nameEn, u.city, u.cityEn, u.district,
+              u.name, u.nameEn, u.district, u.districtEn, u.taluka, u.talukaEn,
               u.education, u.occupation, u.community, u.subCaste,
               u.religion, u.rashi, u.nakshatra, u.gotra, u.bioMr, u.bioEn
             ].map(v => String(v || '').toLowerCase());
             if (!hay.some(v => v.includes(q))) return false;
           }
-          if (f.city && u.city !== f.city && u.cityEn !== f.city) return false;
+          if (f.city && formatDistrictTaluka(u) !== f.city && u.district !== f.city && u.districtEn !== f.city) return false;
           const age = Number(u.age) || 0;
           if (minAge !== null && age < minAge) return false;
           if (maxAge !== null && age > maxAge) return false;
@@ -16335,7 +16335,7 @@ Object.assign(App, {
         const showPanel = !!State.showMatchFilters;
 
         const uniq = (arr) => [...new Set(arr.map(v => String(v || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-        const cities = uniq(allCross.map(u => isMr() ? (u.city || u.cityEn) : (u.cityEn || u.city)));
+        const cities = uniq(allCross.map(u => formatDistrictTaluka(u)));
         const communities = uniq(allCross.map(u => u.community));
         const religions = uniq(allCross.map(u => u.religion));
         const educations = uniq(allCross.map(u => u.education));
@@ -16972,8 +16972,10 @@ Object.assign(App, {
       getMatchHighlights(me, target) {
         if (!me || !target) return [];
         const pts = [];
-        if (me.cityEn && target.cityEn && me.cityEn === target.cityEn) {
-          pts.push(isMr() ? `दोघांचे शहर एकच आहे (${target.city || target.cityEn})` : `Same city (${target.cityEn})`);
+        const meLoc = formatDistrictTaluka(me);
+        const targetLoc = formatDistrictTaluka(target);
+        if (meLoc && targetLoc && meLoc === targetLoc) {
+          pts.push(isMr() ? `दोघांचा जिल्हा व तालुका एकच आहे (${targetLoc})` : `Same district & taluka (${targetLoc})`);
         } else if (me.district && target.district && me.district === target.district) {
           pts.push(isMr() ? `दोघांचा जिल्हा एकच आहे (${target.district})` : `Same district (${target.district})`);
         }
@@ -17218,13 +17220,13 @@ Object.assign(App, {
                 </div>
                 ${isUnlocked ? `
                   <div class="text-sm space-y-1 text-emerald-950">
-                    <div><b>${isMr() ? 'फोन:' : 'Phone:'}</b> ${esc(u.mobile)}</div>
-                    <div><b>${isMr() ? 'ईमेल:' : 'Email:'}</b> ${esc(u.email)}</div>
-                    <div><b>${isMr() ? 'पत्ता:' : 'Address:'}</b> ${esc(u.address)}</div>
+                    <div><b>${isMr() ? 'फोन:' : 'Phone:'}</b> ${esc(u.mobile || u.phone || '—')}</div>
+                    <div><b>${isMr() ? 'ईमेल:' : 'Email:'}</b> ${esc(u.email || '—')}</div>
+                    <div><b>${isMr() ? 'जिल्हा / तालुका:' : 'District / Taluka:'}</b> ${esc(formatDistrictTaluka(u) || '—')}</div>
                   </div>
                 ` : `
                   <div class="text-xs text-gray-700">${t('contactLockNote')}</div>
-                  <div class="text-xs font-mono text-gray-500">Phone: +91 ••••• •••${u.mobile.slice(-2)} | Email: ••••@••••.com</div>
+                  <div class="text-xs font-mono text-gray-500">Phone: +91 •••••••••• | Email: ••••@••••.com</div>
                   ${req && req.status === 'pending'
                     ? `<div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold"><i class="fa-solid fa-clock"></i>${t('consentPending')}</div>`
                     : `<button onclick="App.requestUnlock('${u.id}')" class="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold">${t('requestConsent')}</button>`
@@ -17385,7 +17387,7 @@ Object.assign(App, {
                       <div class="text-[10px] font-semibold flex items-center gap-1.5 ${isUserOnline(partner) ? 'text-emerald-700' : 'text-gray-500'}">
                         <span class="w-1.5 h-1.5 rounded-full ${isUserOnline(partner) ? 'bg-emerald-500' : 'bg-gray-400'}"></span>
                         ${esc(formatLastSeen(partner))}
-                        • ${esc(isMr() ? partner.city : partner.cityEn)}
+                        • ${esc(formatDistrictTaluka(partner))}
                       </div>
                     </div>
                   </div>
@@ -18375,7 +18377,7 @@ Object.assign(App, {
       },
       _buildBiodataWaText(u, me) {
         const name = isMr() ? (u.name || u.nameEn) : (u.nameEn || u.name);
-        const city = isMr() ? (u.city || u.cityEn) : (u.cityEn || u.city);
+        const city = formatDistrictTaluka(u);
         const shareUrl = `${window.location.origin}/?profile=${encodeURIComponent(u.id)}${me?.refCode ? '&ref=' + encodeURIComponent(me.refCode) : ''}`;
         if (isMr()) {
           return `🌸 *मराठी मिलन — बायोडेटा*\n\n• *नाव:* ${name}\n• *वय / उंची:* ${u.age || '—'} वर्षे / ${u.height || '—'}\n• *शहर:* ${city || '—'}\n• *शिक्षण:* ${u.education || '—'}\n• *व्यवसाय:* ${u.occupation || '—'}\n• *उत्पन्न:* ${u.income || '—'}\n• *जात / धर्म:* ${u.community || '—'} ${u.religion ? '(' + u.religion + ')' : ''}\n• *रास / नक्षत्र / मांगलिक:* ${u.rashi || '—'} / ${u.nakshatra || '—'} / ${u.manglik || 'नाही'}\n\n🔗 *प्रोफाइल पहा:* ${shareUrl}\n👤 *मध्यस्थ:* ${me?.name || 'मराठी मिलन'} (${me?.role || 'Agent'}) • कोड: ${me?.refCode || ''}\n_(खाजगी संपर्क क्रमांक संमतीशिवाय उघड केला जात नाही.)_`;
@@ -18404,7 +18406,7 @@ Object.assign(App, {
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                   <select onchange="State.mmClientId=this.value; App.render();" class="px-3 py-2 rounded-xl border border-saffron-500/40 bg-white text-xs font-bold text-brand-900">
-                    ${allUsers.map(u => `<option value="${esc(u.id)}" ${u.id === selectedId ? 'selected' : ''}>${esc(isMr() ? u.name : (u.nameEn || u.name))} (${u.gender === 'female' ? 'F' : 'M'}, ${u.age || '—'}, ${esc(u.city || '')})</option>`).join('')}
+                    ${allUsers.map(u => `<option value="${esc(u.id)}" ${u.id === selectedId ? 'selected' : ''}>${esc(isMr() ? u.name : (u.nameEn || u.name))} (${u.gender === 'female' ? 'F' : 'M'}, ${u.age || '—'}, ${esc(formatDistrictTaluka(u))})</option>`).join('')}
                   </select>
                   ${client ? `<button type="button" onclick="App.openBiodataPdf('${esc(client.id)}', '${esc(me.id)}')" class="px-3 py-2 rounded-xl bg-brand-800 text-white text-xs font-bold shadow"><i class="fa-solid fa-file-pdf mr-1"></i>${isMr() ? 'क्लायंटचा PDF' : 'Client PDF'}</button>` : ''}
                 </div>
@@ -18424,7 +18426,7 @@ Object.assign(App, {
                             <span class="px-2 py-0.5 rounded-full bg-brand-900 text-saffron-400 text-[10px] font-extrabold">${score}% ${isMr() ? 'जुळणी' : 'Match'}</span>
                             ${u.kycStatus === 'approved' ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">KYC ✓</span>` : ''}
                           </div>
-                          <div class="text-[11px] text-gray-600 truncate">${esc(isMr() ? u.city : (u.cityEn || u.city))} • ${esc(u.education || '—')} • ${esc(u.occupation || '—')} • ${esc(u.community || '—')}</div>
+                          <div class="text-[11px] text-gray-600 truncate">${esc(formatDistrictTaluka(u) || '—')} • ${esc(u.education || '—')} • ${esc(u.occupation || '—')} • ${esc(u.community || '—')}</div>
                         </div>
                       </div>
                       <div class="flex flex-wrap gap-1.5 shrink-0">
@@ -18495,7 +18497,7 @@ Object.assign(App, {
         const me = staffId ? DBService.getStaff().find(s => s.id === staffId) : (DBService.getStaff().find(s => s.id === State.currentAgentId) || DBService.getStaff()[0]);
         const photo = getUserPhoto(u);
         const name = esc(isMr() ? (u.name || u.nameEn) : (u.nameEn || u.name));
-        const city = esc(isMr() ? (u.city || u.cityEn) : (u.cityEn || u.city));
+        const city = esc(formatDistrictTaluka(u));
         const waText = encodeURIComponent(this._buildBiodataWaText(u, me));
         const row = (lbl, val) => `<tr><td style="padding:7px 10px;font-weight:700;color:#6b1026;background:#fdf6ec;width:36%;border:1px solid #f0dcc2;">${esc(lbl)}</td><td style="padding:7px 10px;border:1px solid #f0dcc2;color:#1f2937;">${esc(val || '—')}</td></tr>`;
         const rowsHtml = [
@@ -18503,7 +18505,7 @@ Object.assign(App, {
           row(isMr() ? 'वय / जन्मदिनांक' : 'Age / DOB', `${u.age || '—'} ${isMr() ? 'वर्षे' : 'yrs'}${u.dob ? ' • ' + u.dob : ''}`),
           row(isMr() ? 'उंची / वजन' : 'Height / Weight', `${u.height || '—'}${u.weight ? ' / ' + u.weight : ''}`),
           row(isMr() ? 'वैवाहिक स्थिती' : 'Marital Status', (u.maritalStatus || 'never_married').replace(/_/g, ' ')),
-          row(isMr() ? 'शहर / जिल्हा' : 'City / District', `${isMr() ? (u.city || u.cityEn) : (u.cityEn || u.city)}${u.district ? ' (' + u.district + ')' : ''}`),
+          row(isMr() ? 'जिल्हा / तालुका' : 'District / Taluka', formatDistrictTaluka(u)),
           row(isMr() ? 'धर्म / जात' : 'Religion / Caste', `${u.religion || 'Hindu'} • ${u.community || '—'}${u.subCaste ? ' (' + u.subCaste + ')' : ''}`),
           row(isMr() ? 'शिक्षण' : 'Education', u.education),
           row(isMr() ? 'व्यवसाय / नोकरी' : 'Occupation', `${u.occupation || '—'}${u.workLocation ? ' • ' + u.workLocation : ''}`),
