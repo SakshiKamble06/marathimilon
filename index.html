@@ -5307,8 +5307,25 @@ main, #app, .dashboard-container {
             State.view = 'profile';
           }
         } catch (e) {}
+        try {
+          const savedSess = JSON.parse(localStorage.getItem('mm_active_user_session_v1') || 'null');
+          if (savedSess && savedSess.role === 'user' && savedSess.userId) {
+            const u = DBService.getUser(savedSess.userId);
+            if (u && !u.isBlocked) {
+              State.role = 'user';
+              State.currentUserId = u.id;
+              if (State.view === 'landing' || State.view === 'login') State.view = 'home';
+              DBService.updateUser(u.id, { online: true, isLoggedIn: true, lastSeen: new Date().toISOString() });
+            } else {
+              localStorage.removeItem('mm_active_user_session_v1');
+            }
+          }
+        } catch (e) {}
         this.render();
         this.startLiveRoomTicker();
+        if (State.role === 'user' && typeof this.startSupabaseRealtimeSync === 'function') {
+          this.startSupabaseRealtimeSync();
+        }
         this.restoreSupabaseSession();
         if (typeof this.startLastSeenHeartbeat === 'function') this.startLastSeenHeartbeat();
         if (typeof this.syncPublicContactAndPrivacy === 'function') this.syncPublicContactAndPrivacy();
@@ -5349,7 +5366,23 @@ main, #app, .dashboard-container {
         }, 60000);
         document.addEventListener('visibilitychange', () => {
           if (State.role === 'user') {
-            this.touchUserLastSeen(document.visibilityState === 'hidden');
+            if (document.visibilityState === 'visible') {
+              const cur = DBService.getUser(State.currentUserId);
+              if (cur) DBService.updateUser(cur.id, { online: true, isLoggedIn: true, lastSeen: new Date().toISOString() });
+              this.touchUserLastSeen(true);
+              if (this._presenceChannel && cur) {
+                try {
+                  this._presenceChannel.track({
+                    userId: cur.id,
+                    supabaseUserId: cur.supabaseUserId || cur.id,
+                    name: cur.name || cur.nameEn || '',
+                    at: Date.now()
+                  }).catch(() => {});
+                } catch (e) {}
+              }
+            } else {
+              this.touchUserLastSeen(true);
+            }
           }
         });
       },
@@ -6160,10 +6193,16 @@ main, #app, .dashboard-container {
           }
           State.supabaseUser = session.user;
           State.supabaseProfile = profile;
-          State.currentUserId = profile.id;
+          const resolvedRestored = profile.id ? DBService.getUser(profile.id) : null;
+          State.currentUserId = resolvedRestored ? resolvedRestored.id : profile.id;
           await this.syncSupabaseUsersToLocal(profile, session.user);
-          this.startSupabaseRealtimeSync();
           State.role = profile.role === 'admin' ? 'admin' : (['agent', 'madhyasth', 'host'].includes(profile.role) ? 'agent' : 'user');
+          if (State.role === 'user') {
+            DBService.updateUser(State.currentUserId, { online: true, isLoggedIn: true, lastSeen: new Date().toISOString() });
+            try { localStorage.setItem('mm_active_user_session_v1', JSON.stringify({ role: 'user', userId: State.currentUserId, at: Date.now() })); } catch (e) {}
+          }
+          this.startSupabaseRealtimeSync();
+          if (State.role === 'user' && typeof this.touchUserLastSeen === 'function') this.touchUserLastSeen(true);
           if (State.role === 'admin') this.startAdminIdleLogout();
           if (State.view === 'landing' || State.view === 'login' || State.view === 'admin-login') {
             State.view = State.role === 'admin' ? 'admin' : (State.role === 'agent' ? 'agent' : 'home');
@@ -6290,6 +6329,13 @@ main, #app, .dashboard-container {
         this.render();
       },
       navigate(view) {
+        if (view === 'chat') {
+          if (State._openChatDirect) {
+            State._openChatDirect = false;
+          } else {
+            State.chatMobileOpen = false;
+          }
+        }
         State.view = view;
         this.render();
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -6395,9 +6441,32 @@ main, #app, .dashboard-container {
         this.render();
         if (role === 'user') this.maybeShowFraudSafetyPopup();
       },
-      logout(dueToIdle = false) {
+      logout(dueToIdle = false, skipConfirm = false) {
+        if (!dueToIdle && !skipConfirm && State.role && State.role !== 'guest') {
+          openModal(`
+            <div class="p-5 space-y-4 max-w-sm mx-auto text-center">
+              <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-right-from-bracket"></i>
+              </div>
+              <div class="space-y-1">
+                <h3 class="font-extrabold text-brand-900 text-base">${isMr() ? 'तुम्हाला खरंच लॉग-आउट करायचे आहे का?' : 'Are you sure you want to log out?'}</h3>
+                <p class="text-xs text-gray-500">${isMr() ? 'लॉग-आउट केल्यास पुन्हा प्रवेश करण्यासाठी लॉग-इन करावे लागेल.' : 'You will need to sign in again if you log out.'}</p>
+              </div>
+              <div class="flex gap-2 pt-1">
+                <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs">
+                  ${isMr() ? 'रद्द करा' : 'Cancel'}
+                </button>
+                <button type="button" onclick="closeModal(); App.logout(false, true);" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow">
+                  <i class="fa-solid fa-right-from-bracket mr-1"></i>${isMr() ? 'लॉग-आउट करा' : 'Log Out'}
+                </button>
+              </div>
+            </div>
+          `);
+          return;
+        }
         this.stopAdminIdleLogout();
         try { localStorage.removeItem(this.ADMIN_LAST_ACTIVE_KEY); } catch (e) {}
+        try { localStorage.removeItem('mm_active_user_session_v1'); } catch (e) {}
         this.stopSupabaseRealtimeSync();
         if (State.role === 'user' && State.currentUserId) {
           DBService.updateUser(State.currentUserId, { online: false, isLoggedIn: false });
@@ -7449,6 +7518,9 @@ Object.assign(App, {
             if (State.role === 'admin') {
               this.startAdminIdleLogout();
               await this.syncAllFromSupabase(false);
+            } else if (State.role === 'user') {
+              DBService.updateUser(State.currentUserId, { online: true, isLoggedIn: true, lastSeen: new Date().toISOString() });
+              try { localStorage.setItem('mm_active_user_session_v1', JSON.stringify({ role: 'user', userId: State.currentUserId, at: Date.now() })); } catch (e) {}
             }
             this.startSupabaseRealtimeSync();
             // Never cache plaintext passwords in localStorage when using live Supabase Auth
@@ -7531,7 +7603,10 @@ Object.assign(App, {
           State.role = 'user';
           State.currentUserId = matchedUser.id;
           State.view = 'home';
-          DBService.updateUser(matchedUser.id, { online: true, isLoggedIn: true });
+          DBService.updateUser(matchedUser.id, { online: true, isLoggedIn: true, lastSeen: new Date().toISOString() });
+          try { localStorage.setItem('mm_active_user_session_v1', JSON.stringify({ role: 'user', userId: matchedUser.id, at: Date.now() })); } catch (e) {}
+          if (typeof this.startSupabaseRealtimeSync === 'function') this.startSupabaseRealtimeSync();
+          if (typeof this.touchUserLastSeen === 'function') this.touchUserLastSeen(true);
           if (typeof grantDailyLoginMsgCredit === 'function') grantDailyLoginMsgCredit(matchedUser.id);
           toast(isMr() ? `${matchedUser.name} म्हणून लॉगिन झाले.` : `Signed in as ${matchedUser.nameEn || matchedUser.name}.`, 'success');
           this.render();
@@ -11068,137 +11143,125 @@ Object.assign(App, {
         const mutualUsers = me ? DBService.getUsers().filter(u =>
           u.id !== me.id && (u.likedIds || []).includes(me.id) && (me.likedIds || []).includes(u.id)
         ) : [];
+        const selfRoom = myPrivateRooms.find(pr => myIds.includes(pr.hostId)) || null;
+        const invitedRooms = myPrivateRooms.filter(pr => !myIds.includes(pr.hostId));
+        const renderPrivCard = (pr) => {
+          const isHost = myIds.includes(pr.hostId);
+          const invitedList = Array.isArray(pr.invitedIds) ? pr.invitedIds : (pr.invitedId ? [pr.invitedId] : []);
+          const statusMap = pr.inviteStatus || {};
+          const myStatus = myIds.map(id => statusMap[id]).find(Boolean) || (pr.partnerJoined ? 'accepted' : 'pending');
+          const expMap = pr.inviteExpiresAt || {};
+          let expTs = Number(myIds.map(id => expMap[id]).find(Boolean) || 0);
+          if (!expTs && !isHost && invitedNotifMeta[pr.id]?.createdAt) {
+            const createdMs = new Date(invitedNotifMeta[pr.id].createdAt).getTime();
+            if (createdMs > 0) expTs = createdMs + 180000;
+          }
+          const leftSec = expTs > 0 ? Math.max(0, Math.ceil((expTs - Date.now()) / 1000)) : 0;
+          const partner = DBService.getUser(isHost ? (invitedList[0] || pr.invitedId) : pr.hostId);
+          const shortId = pr.roomCode || pr.id.slice(-5).toUpperCase();
+          const cardClick = !isHost && myStatus !== 'accepted'
+            ? `App.openPrivateRoomEntryGate('${pr.id}')`
+            : `App.openPrivateRoom('${pr.id}')`;
+          return `
+            <div data-invited-room-card="${pr.id}" onclick="${cardClick}" class="cursor-pointer hover:bg-white/15 transition bg-white/10 border ${isHost ? 'border-emerald-400/40' : 'border-saffron-400/50'} rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${isHost ? 'bg-emerald-500/30 text-emerald-200' : 'bg-saffron-500 text-brand-950'}">${isHost ? (isMr() ? '👑 माझी रूम' : '👑 Self Room') : (isMr() ? '📩 निमंत्रित रूम' : '📩 Invited Room')}</span>
+                    ${!isHost && myStatus !== 'accepted' && expTs > 0 ? `<span data-invite-countdown="${pr.id}" data-exp-ts="${expTs}" class="px-1.5 py-0.5 rounded bg-rose-600/80 text-white text-[9px] font-mono font-bold">⏱️ ${leftSec}s</span>` : ''}
+                    <span class="font-bold text-sm truncate">${esc(pr.title)}</span>
+                  </div>
+                  <div class="text-[11px] text-rose-100 mt-1">
+                    ${isHost ? (isMr() ? 'आमंत्रित:' : 'Invited:') : (isMr() ? 'होस्ट:' : 'Host:')} <b>${esc(partner ? (isMr() ? partner.name : partner.nameEn) : (isMr() ? 'कोणी नाही' : 'None yet'))}</b>
+                    • <b>${isHost
+                      ? (invitedList.length ? `${invitedList.filter(id => statusMap[id] === 'accepted' || pr.partnerJoined).length}/${invitedList.length} ${isMr() ? 'स्वीकारले' : 'Accepted'}` : (isMr() ? 'निमंत्रित करा' : 'Invite match'))
+                      : (myStatus === 'accepted' ? (isMr() ? 'निमंत्रण स्वीकारले' : 'Accepted') : (isMr() ? 'निमंत्रण प्रलंबित' : 'Invite Pending'))}</b>
+                  </div>
+                  <div class="text-[10px] text-saffron-300 font-mono mt-0.5">
+                    ID: <b>${esc(shortId)}</b>
+                    ${isHost && pr.password ? ` • ${isMr() ? 'पासवर्ड' : 'PWD'}: <b>${esc(pr.password)}</b>` : ''}
+                  </div>
+                </div>
+                ${isHost ? `
+                  <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                    <button onclick="App.openEditPrivateRoomModal('${pr.id}')" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold" title="${isMr() ? 'रूम बदला (नाव / पासवर्ड)' : 'Edit room'}"><i class="fa-solid fa-pen-to-square"></i></button>
+                    <button onclick="App.confirmDeletePrivateRoom('${pr.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-700/80 hover:bg-rose-700 text-white text-[10px] font-bold" title="${isMr() ? 'रूम हटवा' : 'Delete room'}"><i class="fa-solid fa-trash"></i></button>
+                  </div>
+                ` : ''}
+              </div>
+              <div class="flex flex-wrap gap-1.5" onclick="event.stopPropagation()">
+                ${!isHost && myStatus !== 'accepted'
+                  ? `<button onclick="App.acceptPrivateRoomInvite('${pr.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold"><i class="fa-solid fa-check mr-1"></i>${isMr() ? 'निमंत्रण स्वीकारा' : 'Accept Invite'}</button>
+                     <button onclick="App.openPrivateRoomEntryGate('${pr.id}')" class="px-3 py-1.5 rounded-lg bg-saffron-500 text-brand-950 text-[11px] font-bold"><i class="fa-solid fa-key mr-1"></i>${isMr() ? 'पासवर्डने प्रवेश' : 'Enter via Password'}</button>`
+                  : `<button onclick="App.openPrivateRoom('${pr.id}')" class="px-3.5 py-1.5 rounded-lg bg-saffron-500 hover:bg-saffron-400 text-brand-950 text-[11px] font-extrabold"><i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'प्रवेश करा' : 'Enter Room'}</button>`}
+                ${isHost && mutualUsers.length
+                  ? `<button onclick="App.openInviteMutualModal('${pr.id}')" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold"><i class="fa-solid fa-user-plus mr-1"></i>${isMr() ? 'मॅच निमंत्रित करा' : 'Invite Match'}</button>`
+                  : ''}
+              </div>
+            </div>`;
+        };
         State.raisedHands = State.raisedHands || {};
         return `
-          <div class="space-y-4">
+          <div class="space-y-5">
             ${this._renderLiveRoomVideoBanner()}
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h1 class="text-2xl font-extrabold text-brand-900">🎙️ ${isMr() ? 'व्हॉइस रूम्स — थेट संवाद' : 'Voice Rooms — Live Conversations'}</h1>
-                <p class="text-xs text-gray-600">${isMr() ? 'सार्वजनिक समुदाय रूम्स आणि Silver / Gold / Platinum साठी कायमस्वरूपी खाजगी पासवर्ड रूम.' : 'Community rooms and permanent password-protected Private Rooms for Silver / Gold / Platinum.'}</p>
+                <h1 class="text-2xl font-extrabold text-brand-900">🎙️ ${isMr() ? 'व्हॉइस रूम्स' : 'Voice Rooms'}</h1>
+                <p class="text-xs text-gray-600">${isMr() ? '३ विभाग: १) माझी रूम (Self Room) • २) पब्लिक रूम (Public Room) • ३) निमंत्रित रूम (Invited Room)' : '3 Sections: 1) Self Room • 2) Public Room • 3) Invited Room'}</p>
               </div>
               <span class="px-3 py-1 rounded-full text-xs font-bold ${canSpeak ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-700'}">
                 ${canSpeak ? (isMr() ? 'बोलण्याची परवानगी सक्रिय' : 'Speak Access Active') : (isMr() ? 'फक्त ऐकणे (Free)' : 'Listen Only (Free)')}
               </span>
             </div>
 
-            <!-- Permanent Private 2-Chair Voice Room Creator (Silver / Gold / Platinum) -->
-            <section class="bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 text-white rounded-3xl p-5 shadow-lg border border-saffron-500/40 space-y-4">
+            <!-- Section 1: Self Room -->
+            <section class="bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 text-white rounded-3xl p-4 sm:p-5 shadow-md border border-saffron-500/40 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 class="font-extrabold text-base flex items-center gap-2"><i class="fa-solid fa-lock text-saffron-400"></i>${isMr() ? 'कायमस्वरूपी खाजगी व्हॉइस रूम (Silver / Gold / Platinum)' : 'Permanent Private Voice Room (Silver / Gold / Platinum)'}</h2>
-                  <p class="text-xs text-rose-100">${isMr() ? 'म्युच्युअल मॅच प्रोफाइलला निमंत्रण पाठवा. निमंत्रण स्वीकारल्यावर किंवा रूम पासवर्ड टाकल्यावरच प्रवेश मिळेल.' : 'Invite Mutual Match profiles. Entry is allowed after accepting the invite OR entering the room password.'}</p>
-                </div>
-                <span class="px-2.5 py-1 rounded-full bg-saffron-500 text-brand-950 text-[10px] font-extrabold">PERMANENT • LOCKED</span>
+                <h2 class="font-extrabold text-base flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-xl bg-saffron-500 text-brand-950 flex items-center justify-center text-xs"><i class="fa-solid fa-crown"></i></span>
+                  <span>${isMr() ? '१. माझी रूम (Self Room)' : '1. Self Room'}</span>
+                </h2>
+                <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-saffron-300 text-[10px] font-bold">${selfRoom ? (isMr() ? '१ रूम तयार' : '1 Room Active') : (isMr() ? 'रूम तयार करा' : 'Create 1 Room')}</span>
               </div>
-
               ${(() => {
-                const myOwnedRoom = myPrivateRooms.find(pr => pr.hostId === me?.id);
                 if (!canCreatePrivate) {
                   return `<div class="bg-white/10 border border-white/20 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="text-xs space-y-1">
-                      <div class="font-extrabold text-saffron-300"><i class="fa-solid fa-crown mr-1"></i>${isMr() ? 'फक्त Silver, Gold आणि Platinum सदस्यांसाठी' : 'Exclusive to Silver, Gold & Platinum Members'}</div>
-                      <p class="text-rose-100">${isMr() ? 'कायमस्वरूपी खाजगी पासवर्ड रूम तयार करण्यासाठी आणि म्युच्युअल मॅचला निमंत्रित करण्यासाठी प्लॅन अपग्रेड करा.' : 'Upgrade your plan to create a permanent password-protected private room and invite mutual matches.'}</p>
+                      <div class="font-extrabold text-saffron-300"><i class="fa-solid fa-crown mr-1"></i>${isMr() ? 'Silver, Gold आणि Platinum सदस्यांसाठी' : 'For Silver, Gold & Platinum Members'}</div>
+                      <p class="text-rose-100">${isMr() ? 'स्वतःची कायमस्वरूपी खाजगी रूम बनवण्यासाठी प्लॅन अपग्रेड करा.' : 'Upgrade your plan to create your personal private room.'}</p>
                     </div>
                     <button type="button" onclick="App.navigate('plans')" class="px-4 py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-xs shrink-0">${t('upgrade')}</button>
                   </div>`;
                 }
-                if (myOwnedRoom) {
-                  return `<div class="bg-emerald-500/15 border border-emerald-400/40 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div class="text-xs space-y-0.5">
-                      <div class="font-extrabold text-emerald-300"><i class="fa-solid fa-circle-check mr-1"></i>${isMr() ? 'तुमची स्वतःची १ खाजगी रूम आधीच तयार आहे!' : 'You already have your 1 personal private room!'}</div>
-                      <p class="text-rose-100 text-[11px]">${isMr() ? `एका युझरला फक्त १ खाजगी रूम बनवता येते • रूम: <b>${esc(myOwnedRoom.title)}</b>` : `Each user can create only 1 private room • Room: <b>${esc(myOwnedRoom.title)}</b>`}</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                      <button type="button" onclick="App.openPrivateRoom('${myOwnedRoom.id}')" class="px-3.5 py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-xs"><i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'उघडा' : 'Open'}</button>
-                      <button type="button" onclick="App.openEditPrivateRoomModal('${myOwnedRoom.id}')" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs" title="${isMr() ? 'रूम बदला' : 'Modify Room'}"><i class="fa-solid fa-pen-to-square mr-1"></i>${isMr() ? 'बदला' : 'Edit'}</button>
-                      <button type="button" onclick="App.confirmDeletePrivateRoom('${myOwnedRoom.id}')" class="px-3 py-2 rounded-xl bg-rose-700/85 hover:bg-rose-700 text-white font-bold text-xs" title="${isMr() ? 'रूम हटवा' : 'Delete Room'}"><i class="fa-solid fa-trash mr-1"></i>${isMr() ? 'हटवा' : 'Delete'}</button>
-                    </div>
-                  </div>`;
+                if (selfRoom) {
+                  return renderPrivCard(selfRoom);
                 }
                 return `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/10 border border-white/20 rounded-2xl p-3.5">
                     <div class="text-xs text-rose-100">
-                      ${isMr() ? 'फक्त रूमचे नाव आणि पासवर्ड टाकून तुमची खाजगी रूम तयार करा.' : 'Create your private room in seconds with just a name and password.'}
+                      ${isMr() ? 'प्रत्येक युझर स्वतःची १ खाजगी पासवर्ड रूम तयार करू शकतो.' : 'Each user can create 1 personal password-protected room.'}
                     </div>
                     <button type="button" onclick="App.openCreatePrivateRoomModal()" class="py-2.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-md shrink-0">
                       <i class="fa-solid fa-plus mr-1.5"></i>${isMr() ? 'रूम तयार करा (Create Room)' : 'Create Room'}
                     </button>
                   </div>`;
               })()}
-
-              ${myPrivateRooms.length ? `
-                <div class="pt-2 space-y-2 border-t border-white/15">
-                  <div class="text-[11px] font-bold text-saffron-400">${isMr() ? 'माझी रूम व निमंत्रित खाजगी रूम्स (क्लिक करून प्रवेश करा):' : 'Owner & Invited Private Rooms (Click to enter):'}</div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    ${myPrivateRooms.map(pr => {
-                      const isHost = myIds.includes(pr.hostId);
-                      const invitedList = Array.isArray(pr.invitedIds) ? pr.invitedIds : (pr.invitedId ? [pr.invitedId] : []);
-                      const statusMap = pr.inviteStatus || {};
-                      const myStatus = myIds.map(id => statusMap[id]).find(Boolean) || (pr.partnerJoined ? 'accepted' : 'pending');
-                      const expMap = pr.inviteExpiresAt || {};
-                      let expTs = Number(myIds.map(id => expMap[id]).find(Boolean) || 0);
-                      if (!expTs && !isHost && invitedNotifMeta[pr.id]?.createdAt) {
-                        const createdMs = new Date(invitedNotifMeta[pr.id].createdAt).getTime();
-                        if (createdMs > 0) expTs = createdMs + 180000;
-                      }
-                      const leftSec = expTs > 0 ? Math.max(0, Math.ceil((expTs - Date.now()) / 1000)) : 0;
-                      const partner = DBService.getUser(isHost ? (invitedList[0] || pr.invitedId) : pr.hostId);
-                      const shortId = pr.roomCode || pr.id.slice(-5).toUpperCase();
-                      const cardClick = !isHost && myStatus !== 'accepted'
-                        ? `App.openPrivateRoomEntryGate('${pr.id}')`
-                        : `App.openPrivateRoom('${pr.id}')`;
-                      return `
-                        <div data-invited-room-card="${pr.id}" onclick="${cardClick}" class="cursor-pointer hover:bg-white/15 transition bg-white/10 border ${isHost ? 'border-emerald-400/40' : 'border-saffron-400/50'} rounded-2xl p-3 space-y-2">
-                          <div class="flex items-start justify-between gap-2">
-                            <div class="min-w-0">
-                              <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold ${isHost ? 'bg-emerald-500/30 text-emerald-200' : 'bg-saffron-500 text-brand-950'}">${isHost ? (isMr() ? '👑 माझी रूम (Owner)' : '👑 Owner Room') : (isMr() ? '📩 निमंत्रित रूम' : '📩 Invited Room')}</span>
-                                ${!isHost && myStatus !== 'accepted' && expTs > 0 ? `<span data-invite-countdown="${pr.id}" data-exp-ts="${expTs}" class="px-1.5 py-0.5 rounded bg-rose-600/80 text-white text-[9px] font-mono font-bold">⏱️ ${leftSec}s</span>` : ''}
-                                <span class="font-bold text-xs truncate">${esc(pr.title)}</span>
-                                <span class="px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 text-[9px] font-bold"><i class="fa-solid fa-crown mr-0.5 text-saffron-300"></i>${esc(String(((() => { const o = DBService.getUser(pr.hostId); return o ? (isMr() ? o.name : o.nameEn) : ''; })()) || '').trim().split(/\s+/)[0] || (isMr() ? 'होस्ट' : 'Owner'))}</span>
-                              </div>
-                              <div class="text-[11px] text-rose-100 mt-0.5">
-                                ${isHost ? (isMr() ? 'आमंत्रित:' : 'Invited:') : (isMr() ? 'होस्ट:' : 'Host:')} <b>${esc(partner ? (isMr() ? partner.name : partner.nameEn) : (isMr() ? 'कोणी नाही' : 'None yet'))}</b>
-                                • <b>${isHost
-                                  ? (invitedList.length ? `${invitedList.filter(id => statusMap[id] === 'accepted' || pr.partnerJoined).length}/${invitedList.length} ${isMr() ? 'स्वीकारले' : 'Accepted'}` : (isMr() ? 'निमंत्रित करा' : 'Invite match'))
-                                  : (myStatus === 'accepted' ? (isMr() ? 'निमंत्रण स्वीकारले' : 'Accepted') : (isMr() ? 'निमंत्रण प्रलंबित' : 'Invite Pending'))}</b>
-                              </div>
-                              <div class="text-[10px] text-saffron-300 font-mono mt-0.5">
-                                ID: <b>${esc(shortId)}</b>
-                                ${isHost && pr.password ? ` • ${isMr() ? 'पासवर्ड' : 'PWD'}: <b>${esc(pr.password)}</b>` : ''}
-                              </div>
-                            </div>
-                            ${isHost ? `
-                              <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-                                <button onclick="App.openEditPrivateRoomModal('${pr.id}')" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold" title="${isMr() ? 'रूम बदला (नाव / पासवर्ड)' : 'Edit room (name / password)'}"><i class="fa-solid fa-pen-to-square"></i></button>
-                                <button onclick="App.confirmDeletePrivateRoom('${pr.id}')" class="px-2 py-1 rounded-lg bg-rose-700/80 hover:bg-rose-700 text-white text-[10px] font-bold" title="${isMr() ? 'रूम हटवा' : 'Delete room'}"><i class="fa-solid fa-trash"></i></button>
-                              </div>
-                            ` : ''}
-                          </div>
-                          <div class="flex flex-wrap gap-1.5" onclick="event.stopPropagation()">
-                            ${!isHost && myStatus !== 'accepted'
-                              ? `<button onclick="App.acceptPrivateRoomInvite('${pr.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold"><i class="fa-solid fa-check mr-1"></i>${isMr() ? 'निमंत्रण स्वीकारा' : 'Accept Invite'}</button>
-                                 <button onclick="App.openPrivateRoomEntryGate('${pr.id}')" class="px-3 py-1.5 rounded-lg bg-saffron-500 text-brand-950 text-[11px] font-bold"><i class="fa-solid fa-key mr-1"></i>${isMr() ? 'पासवर्डने प्रवेश' : 'Enter via Password'}</button>`
-                              : `<button onclick="App.openPrivateRoom('${pr.id}')" class="px-3 py-1.5 rounded-lg bg-saffron-500 hover:bg-saffron-400 text-brand-950 text-[11px] font-bold"><i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'प्रवेश करा' : 'Enter Room'}</button>`}
-                            ${isHost && mutualUsers.length
-                              ? `<button onclick="App.openInviteMutualModal('${pr.id}')" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold"><i class="fa-solid fa-user-plus mr-1"></i>${isMr() ? 'मॅच निमंत्रित करा' : 'Invite Match'}</button>`
-                              : ''}
-                          </div>
-                        </div>`;
-                    }).join('')}
-                  </div>
-                </div>
-              ` : ''}
             </section>
-            ${(() => { setTimeout(() => { if (typeof App._startInviteCountdownTimer === 'function') App._startInviteCountdownTimer(); }, 60); return ''; })()}
 
-            <h2 class="font-bold text-sm text-brand-900 pt-1">${isMr() ? 'सार्वजनिक समुदाय व्हॉइस रूम्स' : 'Public Community Voice Rooms'}</h2>
+            <!-- Section 2: Public Room -->
+            <section class="bg-white rounded-3xl border border-saffron-500/25 p-4 sm:p-5 shadow-sm space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-extrabold text-base text-brand-900 flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-xl bg-brand-800 text-saffron-300 flex items-center justify-center text-xs"><i class="fa-solid fa-microphone-lines"></i></span>
+                  <span>${isMr() ? '२. पब्लिक रूम (Public Room)' : '2. Public Room'}</span>
+                </h2>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${rooms.length} ${isMr() ? 'रूम्स' : 'Rooms'}</span>
+              </div>
             ${rooms.length ? `
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               ${rooms.map(r => {
                 const handUp = !!(State.raisedHands && State.raisedHands[r.id]);
                 return `
-                <div class="bg-white rounded-2xl border ${r.active ? 'border-saffron-500/30' : 'border-gray-200 opacity-75'} p-5 shadow-sm flex flex-col justify-between gap-4">
+                <div class="bg-cream/40 rounded-2xl border ${r.active ? 'border-saffron-500/30' : 'border-gray-200 opacity-75'} p-4 shadow-xs flex flex-col justify-between gap-3">
                   <div class="space-y-2.5">
                     <div class="flex items-center justify-between">
                       <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ${r.active ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'} text-[11px] font-bold">
@@ -11207,7 +11270,7 @@ Object.assign(App, {
                       <button type="button" onclick="event.stopPropagation(); App.openRoomMembersModal('${r.id}')" class="text-xs font-bold text-brand-800 hover:underline decoration-dotted" title="${isMr() ? 'सदस्य यादी पहा' : 'View members'}"><i class="fa-solid fa-users mr-1 text-saffron-600"></i><span data-live-room="${r.id}">${r.listeners}</span> ${isMr() ? 'सहभागी' : 'live'}</button>
                     </div>
                     <h3 class="font-extrabold text-base text-brand-900">${esc(isMr() ? r.titleMr : r.titleEn)}</h3>
-                    <div class="flex items-center gap-2 text-xs text-gray-700 bg-cream rounded-xl p-2 border border-saffron-500/15">
+                    <div class="flex items-center gap-2 text-xs text-gray-700 bg-white rounded-xl p-2 border border-saffron-500/15">
                       <span class="relative flex h-3 w-3 shrink-0">
                         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-saffron-400 opacity-75"></span>
                         <span class="relative inline-flex rounded-full h-3 w-3 bg-saffron-600"></span>
@@ -11218,7 +11281,7 @@ Object.assign(App, {
                   <div class="space-y-2">
                     <div class="flex gap-2">
                       <button onclick="App.joinVoiceRoom(${canSpeak}, '${r.id}')"
-                        class="flex-1 py-2.5 rounded-xl font-bold text-xs ${canSpeak ? 'bg-brand-800 hover:bg-brand-900 text-white' : 'bg-cream border border-saffron-500/30 text-brand-900'}">
+                        class="flex-1 py-2.5 rounded-xl font-bold text-xs ${canSpeak ? 'bg-brand-800 hover:bg-brand-900 text-white' : 'bg-white border border-saffron-500/30 text-brand-900'}">
                         <i class="fa-solid ${canSpeak ? 'fa-microphone' : 'fa-ear-listen'} mr-1"></i>${canSpeak ? (isMr() ? 'बोला' : 'Speak') : (isMr() ? 'ऐका' : 'Listen')}
                       </button>
                       <button onclick="State.raisedHands['${r.id}']=!State.raisedHands['${r.id}']; toast(State.raisedHands['${r.id}'] ? '${isMr() ? 'हात वर केला! Host मंजुरी देतील.' : 'Hand raised! Host will invite you.'}' : '${isMr() ? 'हात खाली घेतला.' : 'Hand lowered.'}', 'info'); App.render();"
@@ -11234,13 +11297,32 @@ Object.assign(App, {
               }).join('')}
             </div>
             ` : `
-              <div class="bg-white rounded-2xl border border-saffron-500/25 p-6 text-center space-y-2 shadow-sm">
+              <div class="bg-cream/50 rounded-2xl border border-saffron-500/20 p-6 text-center space-y-2">
                 <div class="text-sm font-bold text-brand-900">${isMr() ? 'सध्या सार्वजनिक व्हॉइस रूम्स लोड होत आहेत किंवा उपलब्ध नाहीत.' : 'No public voice rooms loaded yet.'}</div>
                 <button type="button" onclick="State._voiceRoomsSyncRequested=false; App.syncPublicVoiceRoomsFromSupabase().then(() => App.render());" class="px-4 py-2 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold">
                   <i class="fa-solid fa-rotate mr-1"></i>${isMr() ? 'रूम्स रिफ्रेश करा' : 'Refresh Rooms'}
                 </button>
               </div>
             `}
+            </section>
+
+            <!-- Section 3: Invited Room -->
+            <section class="bg-gradient-to-br from-[#2a0a22] via-[#3c1030] to-[#1e081a] text-white rounded-3xl p-4 sm:p-5 shadow-md border border-saffron-400/35 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-extrabold text-base flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-xl bg-saffron-500 text-brand-950 flex items-center justify-center text-xs"><i class="fa-solid fa-envelope-open-text"></i></span>
+                  <span>${isMr() ? '३. निमंत्रित रूम (Invited Room)' : '3. Invited Room'}</span>
+                </h2>
+                <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-saffron-300 text-[10px] font-bold">${invitedRooms.length} ${isMr() ? 'निमंत्रणे' : 'Invites'}</span>
+              </div>
+              ${invitedRooms.length
+                ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${invitedRooms.map(renderPrivCard).join('')}</div>`
+                : `<div class="bg-white/10 border border-white/15 rounded-2xl p-4 text-center text-xs text-rose-100/85">
+                    <i class="fa-solid fa-inbox text-saffron-300 text-lg mb-1 block"></i>
+                    ${isMr() ? 'सध्या तुम्हाला कोणत्याही खाजगी रूमचे निमंत्रण आलेले नाही.' : 'You have no active private room invitations right now.'}
+                  </div>`}
+            </section>
+            ${(() => { setTimeout(() => { if (typeof App._startInviteCountdownTimer === 'function') App._startInviteCountdownTimer(); }, 60); return ''; })()}
             <p class="text-xs text-gray-500 bg-white border border-saffron-500/20 rounded-xl p-3">
               <i class="fa-solid fa-shield-halved text-brand-700 mr-1"></i>
               ${isMr() ? 'मायक्रोफोन केवळ तुमच्या स्पष्ट परवानगीनंतरच वापरला जातो. ' : 'Microphone is only accessed with your explicit permission. '}
@@ -15747,6 +15829,9 @@ Object.assign(App, {
             </section>
 
             <section class="bg-white rounded-3xl border border-saffron-500/25 p-5 shadow-sm space-y-3">
+              <div class="text-center pb-2 border-b border-saffron-500/20">
+                <span class="inline-block px-3 py-0.5 rounded-full bg-brand-900 text-saffron-300 text-[11px] font-extrabold tracking-wide">${esc(this.getBiodataReligionTagline(me))}</span>
+              </div>
               <div class="flex items-center gap-3 pb-3 border-b border-gray-100">
                 ${!hid.photo && getUserPhoto(me)
                   ? `<img src="${esc(getUserPhoto(me))}" alt="" class="w-16 h-16 rounded-2xl object-cover object-top border-2 border-saffron-400 shrink-0" />`
@@ -17499,6 +17584,8 @@ Object.assign(App, {
         closeModal();
         toast(isMr() ? 'पासवर्ड मागण्याचा संदेश इनबॉक्समध्ये पाठवला!' : 'Password request sent to inbox!', 'success');
         State.chatWithId = host.id;
+        State.chatMobileOpen = true;
+        State._openChatDirect = true;
         this.navigate('chat');
       },
       toggleSave(targetId) {
@@ -17921,6 +18008,8 @@ Object.assign(App, {
         const target = DBService.getUser(targetId);
         if (!target || target.id === State.currentUserId) return;
         State.chatWithId = targetId;
+        State.chatMobileOpen = true;
+        State._openChatDirect = true;
         this.navigate('chat');
       },
       viewChat() {
@@ -17950,7 +18039,11 @@ Object.assign(App, {
         const isPartnerMutual = mutualIds.has(partner.id);
         const nonMutualSent = isPartnerMutual ? 0 : this._getNonMutualSentCount(me.id, partner.id);
         const nonMutualLeft = Math.max(0, myMsgLimits.nonMutualLimit - nonMutualSent);
-        DBService.markThreadRead(me.id, partner.id);
+        const mobileOpen = !!State.chatMobileOpen;
+        const isDesktop = typeof window !== 'undefined' ? window.innerWidth >= 1024 : true;
+        if (mobileOpen || isDesktop) {
+          DBService.markThreadRead(me.id, partner.id);
+        }
         const msgs = DBService.getChats().filter(m =>
           (m.fromId === me.id && m.toId === partner.id) ||
           (m.fromId === partner.id && m.toId === me.id)
@@ -17958,7 +18051,7 @@ Object.assign(App, {
         return `
           <div class="space-y-4">
             ${this._renderLiveRoomVideoBanner()}
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="${mobileOpen ? 'hidden lg:flex' : 'flex'} flex-wrap items-center justify-between gap-2">
               <div>
                 <h1 class="text-2xl font-extrabold text-brand-900">💬 ${isMr() ? 'इनबॉक्स संदेश (Inbox)' : 'Inbox Messages'}</h1>
                 <p class="text-xs text-gray-600">${isMr() ? 'Mutual Match नसल्यास जास्तीत जास्त ३ संदेश • Mutual Match झाल्यावर अमर्यादित संवाद.' : 'Up to 3 starter messages for non-mutual profiles • Unlimited after mutual match.'}</p>
@@ -17969,36 +18062,45 @@ Object.assign(App, {
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-              <!-- Threads List -->
-              <aside class="lg:col-span-4 bg-white rounded-2xl border border-saffron-500/25 shadow-sm overflow-hidden">
-                <div class="px-4 py-3 bg-cream border-b border-saffron-500/20 font-bold text-xs text-brand-900">${isMr() ? 'संवाद यादी' : 'Chat Threads'}</div>
+              <!-- Threads List (WhatsApp Chat List on Mobile) -->
+              <aside class="${mobileOpen ? 'hidden lg:block' : 'block'} lg:col-span-4 bg-white rounded-2xl border border-saffron-500/25 shadow-sm overflow-hidden">
+                <div class="px-4 py-3 bg-cream border-b border-saffron-500/20 font-bold text-xs text-brand-900 flex items-center justify-between">
+                  <span>${isMr() ? 'संवाद यादी' : 'Chats'}</span>
+                  <span class="text-[10px] text-gray-500 font-semibold">${threads.length}</span>
+                </div>
                 <div class="divide-y divide-gray-100">
                   ${threads.map(u => {
-                    const active = u.id === partner.id;
+                    const active = (mobileOpen || isDesktop) && u.id === partner.id;
                     const last = DBService.getChats().filter(m => (m.fromId === me.id && m.toId === u.id) || (m.fromId === u.id && m.toId === me.id)).slice(-1)[0];
                     const unread = DBService.getChats().filter(m => m.fromId === u.id && m.toId === me.id && m.status !== 'read').length;
                     return `
-                      <button onclick="State.chatWithId='${u.id}'; App.render();" class="w-full p-3 flex items-center gap-3 text-left transition ${active ? 'bg-brand-800 text-white' : 'hover:bg-cream'}">
+                      <button onclick="State.chatWithId='${u.id}'; State.chatMobileOpen=true; App.render();" class="w-full p-3.5 flex items-center gap-3 text-left transition ${active ? 'bg-brand-800 text-white' : 'hover:bg-cream'}">
                         <div class="relative shrink-0">
-                          <img src="${esc(getUserPhoto(u))}" alt="" class="w-11 h-11 rounded-full object-cover object-top border ${active ? 'border-saffron-400' : 'border-gray-200'}${shouldBlurMatchPhoto(me, u) ? ' blur-sm select-none pointer-events-none' : ''}" />
+                          <img src="${esc(getUserPhoto(u))}" alt="" class="w-12 h-12 rounded-full object-cover object-top border ${active ? 'border-saffron-400' : 'border-gray-200'}${shouldBlurMatchPhoto(me, u) ? ' blur-sm select-none pointer-events-none' : ''}" />
                           <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full status-dot ${isUserOnline(u) ? 'bg-emerald-500' : 'bg-gray-300'}"></span>
                         </div>
                         <div class="min-w-0 flex-1">
                           <div class="flex items-center justify-between gap-1">
-                            <span class="font-bold text-xs truncate">${esc(isMr() ? u.name : u.nameEn)}</span>
+                            <span class="font-bold text-sm truncate">${esc(isMr() ? u.name : u.nameEn)}</span>
+                            <span class="text-[10px] shrink-0 ${active ? 'text-rose-100' : (unread ? 'text-emerald-600 font-bold' : 'text-gray-400')}">${last ? esc(last.time || '') : ''}</span>
+                          </div>
+                          <div class="flex items-center justify-between gap-1 mt-0.5">
+                            <div class="text-xs truncate ${active ? 'text-rose-100' : 'text-gray-500'}">${last ? esc(last.text) : (isMr() ? 'संदेश पाठवून संवाद सुरू करा' : 'Say namaskar!')}</div>
                             ${unread ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold shrink-0">${unread}</span>` : ''}
                           </div>
-                          <div class="text-[10px] truncate ${active ? 'text-rose-100' : 'text-gray-500'}">${last ? esc(last.text) : (isMr() ? 'संदेश पाठवून संवाद सुरू करा' : 'Say namaskar!')}</div>
                         </div>
                       </button>`;
                   }).join('')}
                 </div>
               </aside>
 
-              <!-- Active Chat Thread -->
-              <section class="lg:col-span-8 bg-white rounded-2xl border border-saffron-500/25 shadow-sm overflow-hidden flex flex-col">
-                <div class="px-4 py-3 bg-cream border-b border-saffron-500/20 flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2.5 min-w-0">
+              <!-- Active Chat Thread (WhatsApp Conversation View) -->
+              <section class="${mobileOpen ? 'flex' : 'hidden lg:flex'} lg:col-span-8 bg-white rounded-2xl border border-saffron-500/25 shadow-sm overflow-hidden flex-col">
+                <div class="px-3 sm:px-4 py-3 bg-cream border-b border-saffron-500/20 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <button type="button" onclick="State.chatMobileOpen=false; App.render();" class="lg:hidden w-8 h-8 rounded-full bg-white hover:bg-gray-100 border border-saffron-500/25 text-brand-900 flex items-center justify-center shrink-0" title="${isMr() ? 'मागे यादीकडे जा' : 'Back to chats'}">
+                      <i class="fa-solid fa-arrow-left text-xs"></i>
+                    </button>
                     <img src="${esc(getUserPhoto(partner))}" alt="" ${shouldBlurMatchPhoto(me, partner) ? '' : `onclick="App.openProfilePhotoLightbox('${partner.id}')" title="${isMr() ? 'फोटो पूर्ण आकारात पहा' : 'View full size photo'}"`} class="w-9 h-9 rounded-full object-cover object-top border border-saffron-400 shrink-0${shouldBlurMatchPhoto(me, partner) ? ' blur-sm select-none pointer-events-none' : ' cursor-pointer hover:opacity-90'}" />
                     <div class="min-w-0">
                       <div class="font-bold text-brand-900 text-sm truncate">${esc(isMr() ? partner.name : partner.nameEn)}</div>
@@ -18993,14 +19095,28 @@ Object.assign(App, {
         if (!Array.isArray(DBService._data.staffMeetings)) DBService._data.staffMeetings = [];
         return DBService._data.staffMeetings.filter(m => m.staffId === staffId);
       },
+      getBiodataReligionTagline(u) {
+        if (u && u.biodataTagline && String(u.biodataTagline).trim()) return String(u.biodataTagline).trim();
+        const raw = `${(u && u.religion) || ''} ${(u && u.community) || ''} ${(u && u.subCaste) || ''}`.toLowerCase();
+        const mr = isMr();
+        if (/buddh|बौद्ध|नवबौद्ध/.test(raw)) return mr ? '|| नमो बुद्धाय ||' : '|| Namo Buddhay ||';
+        if (/jain|जैन/.test(raw)) return mr ? '|| णमो अरिहंताणं • जय जिनेंद्र ||' : '|| Jai Jinendra ||';
+        if (/muslim|islam|मुस्लिम|इस्लाम/.test(raw)) return mr ? '|| बिस्मिल्लाहिर-रहमानिर-रहीम ||' : '|| Bismillah-ir-Rahman-ir-Rahim ||';
+        if (/christian|catholic|protestant|ख्रिश्चन|ख्रिस्ती/.test(raw)) return mr ? '|| प्रभू येशूची कृपा ||' : '|| By the Grace of God ||';
+        if (/sikh|शीख/.test(raw)) return mr ? '|| इक ओंकार सतनाम ||' : '|| Ik Onkar Satnam ||';
+        if (/lingayat|लिंगायत/.test(raw)) return mr ? '|| ॐ नमः शिवाय ||' : '|| Om Namah Shivaya ||';
+        if (/mahanubhav|महानुभाव/.test(raw)) return mr ? '|| जय श्री चक्रधर ||' : '|| Jai Shri Chakradhar ||';
+        return mr ? '|| श्री गणेशाय नमः ||' : '|| Shree Ganeshay Namah ||';
+      },
       _buildBiodataWaText(u, me) {
         const name = isMr() ? (u.name || u.nameEn) : (u.nameEn || u.name);
         const city = formatDistrictTaluka(u);
+        const tagline = this.getBiodataReligionTagline(u);
         const shareUrl = `${window.location.origin}/?profile=${encodeURIComponent(u.id)}${me?.refCode ? '&ref=' + encodeURIComponent(me.refCode) : ''}`;
         if (isMr()) {
-          return `🌸 *मराठी मिलन — बायोडेटा*\n\n• *नाव:* ${name}\n• *वय / उंची:* ${u.age || '—'} वर्षे / ${u.height || '—'}\n• *शहर:* ${city || '—'}\n• *शिक्षण:* ${u.education || '—'}\n• *व्यवसाय:* ${u.occupation || '—'}\n• *उत्पन्न:* ${u.income || '—'}\n• *जात / धर्म:* ${u.community || '—'} ${u.religion ? '(' + u.religion + ')' : ''}\n• *रास / नक्षत्र / मांगलिक:* ${u.rashi || '—'} / ${u.nakshatra || '—'} / ${u.manglik || 'नाही'}\n\n🔗 *प्रोफाइल पहा:* ${shareUrl}\n👤 *मध्यस्थ:* ${me?.name || 'मराठी मिलन'} (${me?.role || 'Agent'}) • कोड: ${me?.refCode || ''}\n_(खाजगी संपर्क क्रमांक संमतीशिवाय उघड केला जात नाही.)_`;
+          return `${tagline}\n🌸 *मराठी मिलन — बायोडेटा*\n\n• *नाव:* ${name}\n• *वय / उंची:* ${u.age || '—'} वर्षे / ${u.height || '—'}\n• *शहर:* ${city || '—'}\n• *शिक्षण:* ${u.education || '—'}\n• *व्यवसाय:* ${u.occupation || '—'}\n• *उत्पन्न:* ${u.income || '—'}\n• *जात / धर्म:* ${u.community || '—'} ${u.religion ? '(' + u.religion + ')' : ''}\n• *रास / नक्षत्र / मांगलिक:* ${u.rashi || '—'} / ${u.nakshatra || '—'} / ${u.manglik || 'नाही'}\n\n🔗 *प्रोफाइल पहा:* ${shareUrl}\n👤 *मध्यस्थ:* ${me?.name || 'मराठी मिलन'} (${me?.role || 'Agent'}) • कोड: ${me?.refCode || ''}\n_(खाजगी संपर्क क्रमांक संमतीशिवाय उघड केला जात नाही.)_`;
         }
-        return `🌸 *Marathi Milan — Biodata*\n\n• *Name:* ${name}\n• *Age / Height:* ${u.age || '—'} yrs / ${u.height || '—'}\n• *City:* ${city || '—'}\n• *Education:* ${u.education || '—'}\n• *Occupation:* ${u.occupation || '—'}\n• *Income:* ${u.income || '—'}\n• *Community / Religion:* ${u.community || '—'} ${u.religion ? '(' + u.religion + ')' : ''}\n• *Rashi / Nakshatra / Manglik:* ${u.rashi || '—'} / ${u.nakshatra || '—'} / ${u.manglik || 'No'}\n\n🔗 *View Profile:* ${shareUrl}\n👤 *Advisor:* ${me?.name || 'Marathi Milan'} (${me?.role || 'Agent'}) • Ref: ${me?.refCode || ''}\n_(Private contact details remain consent-locked.)_`;
+        return `${tagline}\n🌸 *Marathi Milan — Biodata*\n\n• *Name:* ${name}\n• *Age / Height:* ${u.age || '—'} yrs / ${u.height || '—'}\n• *City:* ${city || '—'}\n• *Education:* ${u.education || '—'}\n• *Occupation:* ${u.occupation || '—'}\n• *Income:* ${u.income || '—'}\n• *Community / Religion:* ${u.community || '—'} ${u.religion ? '(' + u.religion + ')' : ''}\n• *Rashi / Nakshatra / Manglik:* ${u.rashi || '—'} / ${u.nakshatra || '—'} / ${u.manglik || 'No'}\n\n🔗 *View Profile:* ${shareUrl}\n👤 *Advisor:* ${me?.name || 'Marathi Milan'} (${me?.role || 'Agent'}) • Ref: ${me?.refCode || ''}\n_(Private contact details remain consent-locked.)_`;
       },
       _renderStaffMatchmakingTab(me, allUsers, clientList) {
         const selectedId = State.mmClientId || (clientList[0]?.id || allUsers[0]?.id || '');
@@ -19143,7 +19259,7 @@ Object.assign(App, {
             <div id="mm-biodata-print-area" class="rounded-2xl border-2 border-saffron-500/40 bg-white overflow-hidden">
               <div style="background:linear-gradient(135deg,#6b1026,#991b3a);color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
                 <div>
-                  <div style="font-size:11px;letter-spacing:1px;color:#fcd34d;font-weight:700;">|| श्री गणेशाय नमः ||</div>
+                  <div style="font-size:11px;letter-spacing:1px;color:#fcd34d;font-weight:700;">${esc(this.getBiodataReligionTagline(u))}</div>
                   <div style="font-size:20px;font-weight:800;">मराठी मिलन • ${isMr() ? 'विवाह बायोडेटा' : 'Matrimony Biodata'}</div>
                   <div style="font-size:12px;opacity:.9;">${name}</div>
                 </div>
