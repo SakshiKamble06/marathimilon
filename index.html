@@ -140,6 +140,39 @@
     .gift-banner-anim {
       animation: giftPop 2.4s ease-in-out forwards;
     }
+    @keyframes mmVipGlow {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(245,196,81,0.85), 0 0 12px rgba(245,196,81,0.55); }
+      50% { box-shadow: 0 0 0 3px rgba(251,191,36,1), 0 0 20px rgba(168,85,247,0.75); }
+    }
+    .mm-vip-ring {
+      animation: mmVipGlow 2.2s ease-in-out infinite;
+    }
+    @keyframes mmFloatParticle {
+      0% { transform: translateY(105%) rotate(0deg) scale(0.85); opacity: 0; }
+      15% { opacity: 0.75; }
+      85% { opacity: 0.75; }
+      100% { transform: translateY(-15%) rotate(25deg) scale(1.1); opacity: 0; }
+    }
+    .mm-room-particle {
+      position: absolute;
+      bottom: -10%;
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
+      animation: mmFloatParticle linear infinite;
+    }
+    @media print {
+      body * { visibility: hidden !important; }
+      #mm-biodata-print-area, #mm-biodata-print-area * { visibility: visible !important; }
+      #mm-biodata-print-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        border: 2px solid #d97706 !important;
+        box-shadow: none !important;
+      }
+    }
     .no-screenshot {
       -webkit-user-select: none;
       -moz-user-select: none;
@@ -3840,8 +3873,15 @@ main, #app, .dashboard-container {
       };
       rec.onerror = (e) => {
         State.micListening = false;
-        if (e && e.error === 'not-allowed') localStorage.setItem(MIC_KEY, 'denied');
-        toast(isMr() ? 'व्हॉइस इनपुट अयशस्वी झाले.' : 'Voice input failed.', 'error');
+        const code = e && e.error;
+        if (code === 'aborted') return;
+        if (code === 'not-allowed') localStorage.setItem(MIC_KEY, 'denied');
+        const msg = code === 'no-speech'
+          ? (isMr() ? 'आवाज ऐकू आला नाही. कृपया पुन्हा बोलून पहा.' : 'No speech detected. Please try again.')
+          : code === 'audio-capture'
+          ? (isMr() ? 'मायक्रोफोन उपलब्ध नाही किंवा व्यस्त आहे.' : 'No microphone found or mic is busy.')
+          : (isMr() ? 'व्हॉइस इनपुट अयशस्वी झाले.' : 'Voice input failed.');
+        toast(msg, 'error');
       };
       rec.onend = () => {
         State.micListening = false;
@@ -3854,6 +3894,7 @@ main, #app, .dashboard-container {
         }, 150);
       }
     }
+    window.startMarathiVoice = startVoiceInput;
 
     function openModal(html) {
       const root = document.getElementById('modal-root');
@@ -6827,8 +6868,8 @@ Object.assign(App, {
                 <div>
                   <label class="font-semibold text-gray-700">${isMr() ? 'तुमचे नाव *' : 'Full Name *'}</label>
                   <div class="flex gap-1.5 mt-1">
-                    <input id="contact-name" type="text" required placeholder="${isMr() ? 'उदा. अमोल देशमुख' : 'e.g. Amol Deshmukh'}" class="flex-1 px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
-                    <button type="button" onclick="startMarathiVoice('contact-name')" class="px-3 rounded-xl bg-rose-50 border border-rose-200 text-brand-700" title="${t('voiceTyping')}">
+                    <input id="contact-name" type="text" required placeholder="${isMr() ? 'उदा. अमोल देशमुख' : 'e.g. Amol Deshmukh'}" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
+                    <button type="button" onclick="startVoiceInput('contact-name')" class="px-3 shrink-0 rounded-xl bg-rose-50 border border-rose-200 text-brand-700" title="${t('voiceTyping')}">
                       <i class="fa-solid fa-microphone"></i>
                     </button>
                   </div>
@@ -7348,9 +7389,6 @@ Object.assign(App, {
         const complexionOpts = mr
           ? ['गोरा (Fair)', 'गव्हाळ (Wheatish)', 'निमगोरा (Very Fair)', 'सावळा (Dusky / Medium)', 'इतर (Other)']
           : ['Fair', 'Wheatish', 'Very Fair', 'Medium / Dusky', 'Other'];
-        const incomeOpts = mr
-          ? ['उत्पन्न नाही / विद्यार्थी', '₹२ लाखापर्यंत', '₹२ ते ५ लाख', '₹५ ते १० लाख', '₹१० ते १५ लाख', '₹१५ ते २५ लाख', '₹२५ ते ५० लाख', '₹५० लाखापेक्षा जास्त']
-          : ['No Income / Student', 'Up to ₹2 Lakh', '₹2 - 5 Lakh', '₹5 - 10 Lakh', '₹10 - 15 Lakh', '₹15 - 25 Lakh', '₹25 - 50 Lakh', 'Above ₹50 Lakh'];
 
         return `
           <div class="max-w-3xl mx-auto bg-white rounded-3xl border border-rose-100 p-5 sm:p-7 shadow-sm space-y-5">
@@ -7402,8 +7440,8 @@ Object.assign(App, {
                   <div>
                     <label class="text-xs font-semibold text-gray-600">${mr ? 'पूर्ण नाव *' : 'Full Name *'}</label>
                     <div class="flex gap-2 mt-1">
-                      <input id="reg-name" required placeholder="${mr ? 'उदा. पूजा देशमुख' : 'e.g. Pooja Deshmukh'}" class="flex-1 px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white" />
-                      <button type="button" onclick="startVoiceInput('reg-name')" class="px-3 rounded-xl bg-saffron-100 text-amber-800 border border-saffron-400" title="${t('voiceTyping')}">
+                      <input id="reg-name" required placeholder="${mr ? 'उदा. पूजा देशमुख' : 'e.g. Pooja Deshmukh'}" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white" />
+                      <button type="button" onclick="startVoiceInput('reg-name')" class="px-3 shrink-0 rounded-xl bg-saffron-100 text-amber-800 border border-saffron-400" title="${t('voiceTyping')}">
                         <i class="fa-solid fa-microphone"></i>
                       </button>
                     </div>
@@ -7540,11 +7578,16 @@ Object.assign(App, {
                       <input id="reg-workloc" type="text" placeholder="${mr ? 'उदा. पुणे, भारत' : 'e.g. Pune, India'}" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white" />
                     </div>
                     <div>
-                      <label class="text-xs font-semibold text-gray-600">${mr ? 'वार्षिक उत्पन्न (पॅकेज)' : 'Annual Income (Package)'}</label>
-                      <select id="reg-income" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white">
-                        <option value="">${mr ? '-- निवडा --' : '-- Select --'}</option>
-                        ${incomeOpts.map(inc => `<option value="${esc(inc)}">${esc(inc)}</option>`).join('')}
-                      </select>
+                      <label class="text-xs font-semibold text-gray-600">${mr ? 'वार्षिक उत्पन्न (₹ ५,००० च्या पटीत)' : 'Annual Income (in steps of ₹5,000)'}</label>
+                      <div class="mt-1 flex items-center rounded-xl border border-gray-300 bg-white overflow-hidden">
+                        <button type="button" onclick="App.stepRegNumber('reg-income', -5000)" aria-label="${mr ? '५,००० कमी करा' : 'Decrease by 5000'}"
+                          class="w-10 h-10 shrink-0 bg-gray-100 hover:bg-rose-100 active:bg-rose-200 text-brand-900 font-extrabold text-base flex items-center justify-center transition">−</button>
+                        <span class="pl-2 text-xs font-bold text-gray-500 select-none">₹</span>
+                        <input id="reg-income" type="number" min="0" step="5000" value="0"
+                          class="w-full min-w-0 py-2 pr-2 text-center text-sm font-bold text-gray-900 bg-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
+                        <button type="button" onclick="App.stepRegNumber('reg-income', 5000)" aria-label="${mr ? '५,००० वाढवा' : 'Increase by 5000'}"
+                          class="w-10 h-10 shrink-0 bg-gray-100 hover:bg-emerald-100 active:bg-emerald-200 text-brand-900 font-extrabold text-base flex items-center justify-center transition">+</button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -7770,9 +7813,9 @@ Object.assign(App, {
         const cur = Number(form.dataset.curStep || 1);
         const next = cur + delta;
         if (next < 1 || next > total) return;
-        // Validate required fields in the current step before going forward
+        // Validate required/typed fields currently visible in the form before going forward
         if (delta > 0) {
-          const curEls = form.querySelectorAll(`[data-reg-step="${cur}"] input, [data-reg-step="${cur}"] select, [data-reg-step="${cur}"] textarea`);
+          const curEls = form.querySelectorAll('input, select, textarea');
           for (const el of curEls) {
             if (el.disabled || el.offsetParent === null) continue;
             if (!el.checkValidity()) {
@@ -7810,11 +7853,13 @@ Object.assign(App, {
       stepRegNumber(id, delta) {
         const el = document.getElementById(id);
         if (!el) return;
-        const min = Number(el.min || 0);
-        const max = Number(el.max || 20);
+        const min = el.min !== '' ? Number(el.min) : 0;
+        const max = el.max !== '' ? Number(el.max) : Infinity;
         const next = Math.min(max, Math.max(min, (Number(el.value) || 0) + delta));
         el.value = String(next);
-        this.calcRegSiblingsTotal();
+        if (id.startsWith('reg-brothers') || id.startsWith('reg-sisters')) {
+          this.calcRegSiblingsTotal();
+        }
       },
       calcRegSiblingsTotal() {
         const bEl = document.getElementById('reg-brothers');
@@ -8246,7 +8291,8 @@ Object.assign(App, {
         const occupation = val('reg-occupation') || edu;
         const companyName = val('reg-company');
         const workLocation = val('reg-workloc');
-        const income = val('reg-income') || '—';
+        const rawIncome = Number(val('reg-income') || 0);
+        const income = rawIncome > 0 ? formatINR(rawIncome) : '—';
         const fatherName = val('reg-father-name');
         const fatherOcc = val('reg-father-occ');
         const motherName = val('reg-mother-name');
@@ -8341,15 +8387,16 @@ Object.assign(App, {
               phone: check.mobile
             });
             if (res?.user?.id) {
+              const savedEmail = email || authEmail;
               newUser.supabaseUserId = res.user.id;
-              newUser.email = authEmail;
+              newUser.email = savedEmail;
               DBService.addUser(newUser);
               try {
                 await sb.updateProfile(res.user.id, newUser);
                 await sb.updatePrivateContact(res.user.id, {
                   phone: newUser.phone,
                   parentMobile: newUser.parentMobile,
-                  email: authEmail,
+                  email: savedEmail,
                   fullAddress: newUser.address
                 });
                 if (regEPinCode && typeof sb.redeemEPinRemote === 'function') {
@@ -9336,6 +9383,66 @@ Object.assign(App, {
                 ]
               })}
             </section>
+
+            <!-- 30-Second Audio Intro Recorder (Voice Intro) -->
+            <section class="bg-white rounded-2xl border border-saffron-500/30 p-4 shadow-sm space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-microphone-lines text-saffron-600 mr-1.5"></i>${isMr() ? '३० सेकंद आवाज परिचय (Audio Intro)' : '30-Sec Voice Intro'}</div>
+                  <p class="text-[11px] text-gray-500">${isMr() ? 'तुमचा छोटा आवाज परिचय जोडा — इतर सदस्यांना प्रोफाइलवर ऐकता येईल.' : 'Record a short 30-second voice intro to make your profile stand out.'}</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="App.toggleRecordVoiceIntro('${me.id}')" class="px-3.5 py-2 rounded-xl ${State._recordingVoiceIntro ? 'bg-rose-600 text-white animate-pulse' : 'bg-brand-800 hover:bg-brand-900 text-white'} text-xs font-bold shadow-xs">
+                    <i class="fa-solid ${State._recordingVoiceIntro ? 'fa-stop' : 'fa-microphone'} mr-1"></i>${State._recordingVoiceIntro ? (isMr() ? 'थांबवा (Stop)' : 'Stop') : (me.voiceIntroUrl ? (isMr() ? 'पुन्हा रेकॉर्ड करा' : 'Re-record') : (isMr() ? 'रेकॉर्ड करा (30s)' : 'Record (30s)'))}
+                  </button>
+                  ${me.voiceIntroUrl ? `<button type="button" onclick="App.clearVoiceIntro('${me.id}')" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold"><i class="fa-solid fa-trash"></i></button>` : ''}
+                </div>
+              </div>
+              ${me.voiceIntroUrl ? `<audio controls src="${esc(me.voiceIntroUrl)}" class="w-full h-9 mt-1"></audio>` : ''}
+            </section>
+
+            <!-- Profile Visitors & Admirers (Premium Feature) -->
+            ${(() => {
+              const visitorsRaw = Array.isArray(me.visitors) ? me.visitors : [];
+              const admirers = DBService.getUsers().filter(x => x.id !== me.id && Array.isArray(x.likedIds) && x.likedIds.includes(me.id));
+              const isVipViewer = me.planId === 'gold' || me.planId === 'platinum';
+              const visitorUsers = visitorsRaw.map(v => DBService.getUser(v.id)).filter(Boolean);
+              const totalCount = Math.max(visitorUsers.length, admirers.length);
+              return `
+                <section class="bg-white rounded-2xl border border-saffron-500/30 p-4 shadow-sm space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-eye text-saffron-600 mr-1.5"></i>${isMr() ? 'तुमची प्रोफाइल कोणी पाहिली / आवडली' : 'Profile Visitors & Admirers'}</div>
+                      <p class="text-[11px] text-gray-500">${isMr() ? `${visitorUsers.length} जणांनी पाहिले • ${admirers.length} जणांनी लाइक केले` : `${visitorUsers.length} viewed • ${admirers.length} liked you`}</p>
+                    </div>
+                    ${!isVipViewer ? `<button type="button" onclick="App.navigate('plans')" class="px-3 py-1.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 text-[11px] font-extrabold shadow-xs"><i class="fa-solid fa-crown mr-1"></i>${isMr() ? 'Gold/Platinum अनलॉक करा' : 'Unlock with Gold+'}</button>` : `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold"><i class="fa-solid fa-crown mr-1"></i>VIP UNLOCKED</span>`}
+                  </div>
+                  ${totalCount === 0
+                    ? `<div class="text-xs text-gray-500 py-2">${isMr() ? 'अद्याप कोणीही प्रोफाइल पाहिलेली नाही.' : 'No profile visitors yet.'}</div>`
+                    : (!isVipViewer
+                        ? `<div class="rounded-xl bg-cream border border-saffron-500/25 p-3 flex items-center justify-between gap-3">
+                             <div class="flex items-center gap-2 text-xs text-brand-900 font-semibold">
+                               <i class="fa-solid fa-lock text-saffron-600"></i>
+                               <span>${isMr() ? `${visitorUsers.length} व्हिजिटर्स आणि ${admirers.length} लाइक्स पाहण्यासाठी Gold किंवा Platinum प्लॅन घ्या.` : `Upgrade to Gold or Platinum to see ${visitorUsers.length} visitors & ${admirers.length} likes.`}</span>
+                             </div>
+                           </div>`
+                        : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                             ${[...admirers.map(u => ({ u, tag: isMr() ? '❤️ आवडली' : '❤️ Liked' })), ...visitorUsers.filter(vu => !admirers.some(a => a.id === vu.id)).map(u => ({ u, tag: isMr() ? '👀 पाहिले' : '👀 Viewed' }))].slice(0, 6).map(({ u, tag }) => `
+                               <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-cream/70 border border-saffron-500/20">
+                                 <div class="flex items-center gap-2 min-w-0">
+                                   <img src="${esc(getUserPhoto(u))}" alt="" class="w-9 h-9 rounded-full object-cover object-top border border-saffron-400 shrink-0" onerror="this.style.display='none';" />
+                                   <div class="min-w-0">
+                                     <div class="font-bold text-xs text-brand-900 truncate">${esc(isMr() ? u.name : u.nameEn)}</div>
+                                     <div class="text-[10px] text-gray-500 truncate">${esc(tag)} • ${esc(u.city || '')}</div>
+                                   </div>
+                                 </div>
+                                 <button type="button" onclick="State.selectedProfileId='${u.id}'; App.navigate('profile');" class="px-2.5 py-1 rounded-lg bg-brand-800 text-white text-[10px] font-bold shrink-0">${isMr() ? 'पहा' : 'View'}</button>
+                               </div>
+                             `).join('')}
+                           </div>`)}
+                </section>
+              `;
+            })()}
 
             <!-- Payment History & Invoices -->
             <section class="bg-white rounded-2xl border border-rose-100 shadow-sm overflow-hidden">
@@ -11710,6 +11817,204 @@ Object.assign(App, {
         toast(isMr() ? 'व्हिडिओ प्लेलिस्ट मधून काढला.' : 'Removed from playlist.', 'info');
         this.openPrivateRoom(roomId);
       },
+      getRoomThemes() {
+        return [
+          { id: 'royal_maroon', labelMr: 'रॉयल मरून', labelEn: 'Royal Maroon', swatch: '#8f1d3d', bg: 'radial-gradient(circle at 20% 0%, #8f1d3d 0%, #3b0a22 48%, #18091c 100%)' },
+          { id: 'midnight_indigo', labelMr: 'मिडनाईट निळा', labelEn: 'Midnight Blue', swatch: '#1e3a8a', bg: 'radial-gradient(circle at 20% 0%, #1e3a8a 0%, #0f172a 55%, #020617 100%)' },
+          { id: 'emerald_forest', labelMr: 'हिरवा निसर्ग', labelEn: 'Emerald Forest', swatch: '#065f46', bg: 'radial-gradient(circle at 20% 0%, #065f46 0%, #064e3b 48%, #022c22 100%)' },
+          { id: 'saffron_sunset', labelMr: 'भगवा सोनेरी', labelEn: 'Saffron Gold', swatch: '#b45309', bg: 'radial-gradient(circle at 20% 0%, #b45309 0%, #78350f 48%, #291206 100%)' },
+          { id: 'plum_velvet', labelMr: 'रॉयल जांभळा', labelEn: 'Plum Velvet', swatch: '#6b21a8', bg: 'radial-gradient(circle at 20% 0%, #6b21a8 0%, #3b0764 50%, #170326 100%)' },
+          { id: 'rose_romantica', labelMr: 'गुलाब लाल', labelEn: 'Rose Red', swatch: '#be123c', bg: 'radial-gradient(circle at 20% 0%, #be123c 0%, #881337 48%, #2b0714 100%)' }
+        ];
+      },
+      getRoomThemeBg(themeId) {
+        const list = this.getRoomThemes();
+        const found = list.find(t => t.id === themeId);
+        return (found || list[0]).bg;
+      },
+      renderRoomThemePickerHtml(selectedId, inputName = 'theme') {
+        const cur = selectedId || 'royal_maroon';
+        return `
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            ${this.getRoomThemes().map(th => `
+              <label class="cursor-pointer">
+                <input type="radio" name="${esc(inputName)}" value="${esc(th.id)}" ${cur === th.id ? 'checked' : ''} class="peer sr-only" />
+                <div class="flex items-center gap-2 p-2 rounded-xl border border-gray-200 bg-white peer-checked:border-brand-700 peer-checked:ring-2 peer-checked:ring-brand-700/25 peer-checked:bg-rose-50/40 transition">
+                  <span class="w-5 h-5 rounded-full shrink-0 border border-white shadow-xs" style="background:${th.bg};"></span>
+                  <span class="text-[11px] font-bold text-gray-800 truncate">${isMr() ? th.labelMr : th.labelEn}</span>
+                </div>
+              </label>
+            `).join('')}
+          </div>
+        `;
+      },
+      getRoomEffects() {
+        return [
+          { id: 'none', icon: '🚫', labelMr: 'साधे (No Effect)', labelEn: 'None' },
+          { id: 'flowers', icon: '🌸', labelMr: 'फुलांचा वर्षाव', labelEn: 'Flower Petals' },
+          { id: 'diyas', icon: '🪔', labelMr: 'दिव्यांची रोषणाई', labelEn: 'Festive Diyas' },
+          { id: 'stars', icon: '✨', labelMr: 'ताऱ्यांचा इफेक्ट', labelEn: 'Sparkle Stars' }
+        ];
+      },
+      renderRoomEffectOverlay(effectId) {
+        if (!effectId || effectId === 'none') return '';
+        const glyphs = effectId === 'flowers' ? ['🌸', '🌺', '💮', '🌷']
+          : effectId === 'diyas' ? ['🪔', '✨', '🕯️', '🌟']
+          : ['✨', '⭐', '💫', '🌟'];
+        return Array.from({ length: 8 }).map((_, i) => {
+          const left = 6 + ((i * 12) % 88);
+          const dur = 6 + (i % 4) * 1.8;
+          const delay = (i * 0.8).toFixed(1);
+          const size = 14 + (i % 3) * 4;
+          return `<span class="mm-room-particle" style="left:${left}%;font-size:${size}px;animation-duration:${dur}s;animation-delay:-${delay}s;">${glyphs[i % glyphs.length]}</span>`;
+        }).join('');
+      },
+      isVipPlan(u) {
+        return !!(u && (u.planId === 'gold' || u.planId === 'platinum'));
+      },
+      getPrivateIcebreakers() {
+        return isMr()
+          ? [
+              'तुमचे आवडते छंद किंवा वीकेंड कसा घालवायला आवडतो?',
+              'पुढील ५ वर्षांसाठी करिअर आणि कुटुंबाबद्दल तुमचे स्वप्न काय आहे?',
+              'जीवनसाथीमध्ये तुम्हाला कोणते ३ गुण सर्वात महत्त्वाचे वाटतात?',
+              'संयुक्त कुटुंब की विभक्त कुटुंब — तुमचा दृष्टिकोन काय आहे?',
+              'तुम्हाला प्रवास, वाचन किंवा संगीत यापैकी काय जास्त आवडते?',
+              'लग्नानंतर राहण्याचे शहर / करिअरबद्दल काही खास प्राधान्य आहे का?'
+            ]
+          : [
+              'What are your favorite hobbies or how do you spend your weekends?',
+              'What are your goals for career and family over the next 5 years?',
+              'Which 3 qualities matter most to you in a life partner?',
+              'What is your perspective on joint vs. nuclear family living?',
+              'Do you enjoy travel, reading, or music in your free time?',
+              'Any preference on city or work-life balance after marriage?'
+            ];
+      },
+      sendPrivateIcebreaker(roomId) {
+        const list = this.getPrivateIcebreakers();
+        if (!State._iceIdx) State._iceIdx = 0;
+        const q = list[State._iceIdx % list.length];
+        State._iceIdx += 1;
+        const me = DBService.getUser(State.currentUserId);
+        if (!State.tempPrivateRoomMsgs) State.tempPrivateRoomMsgs = {};
+        if (!Array.isArray(State.tempPrivateRoomMsgs[roomId])) State.tempPrivateRoomMsgs[roomId] = [];
+        const senderName = me ? (isMr() ? me.name : me.nameEn) : (isMr() ? 'सदस्य' : 'Member');
+        State.tempPrivateRoomMsgs[roomId].push({
+          from: senderName,
+          userId: me?.id || '',
+          text: `💬 ${isMr() ? 'परिचय प्रश्न:' : 'Icebreaker:'} ${q}`
+        });
+        if (typeof this._ensurePrivateRoomRealtime === 'function') {
+          try {
+            const ch = this._ensurePrivateRoomRealtime(roomId);
+            ch?.send({ type: 'broadcast', event: 'priv_msg', payload: { roomId, from: senderName, userId: me?.id || '', text: `💬 ${isMr() ? 'परिचय प्रश्न:' : 'Icebreaker:'} ${q}` } });
+          } catch (e) {}
+        }
+        this.openPrivateRoom(roomId);
+      },
+      openRoomThemeModal(roomId, roomType = 'public') {
+        const isPriv = roomType === 'private';
+        const room = isPriv
+          ? DBService.getPrivateRooms().find(x => x.id === roomId)
+          : DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!room) return;
+        const me = DBService.getUser(State.currentUserId);
+        const isHost = isPriv ? !!(me && room.hostId === me.id) : this.canManagePublicRoom(room);
+        const activeTheme = (State.userRoomTheme && State.userRoomTheme[roomId]) || room.theme || 'royal_maroon';
+        const activeEffect = (State.userRoomEffect && State.userRoomEffect[roomId]) || room.effect || 'none';
+        openModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+              <div>
+                <h3 class="font-extrabold text-brand-900 text-base"><i class="fa-solid fa-palette text-saffron-600 mr-1.5"></i>${isMr() ? 'रूम थीम व इफेक्ट्स (Theme & Effects)' : 'Room Theme & Effects'}</h3>
+                <p class="text-[11px] text-gray-500">${isHost
+                  ? (isMr() ? 'होस्ट म्हणून बदललेली थीम सर्व सदस्यांना दिसेल.' : 'As Host, this theme applies to the room.')
+                  : (isMr() ? 'तुमच्या स्क्रीनसाठी आवडती थीम व इफेक्ट निवडा.' : 'Choose your preferred theme & effect.')}</p>
+              </div>
+              <button type="button" onclick="App.${isPriv ? `openPrivateRoom('${roomId}')` : `openPublicVoiceRoom('${roomId}', ${!!State._activePubCanSpeak})`}" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              ${this.getRoomThemes().map(th => {
+                const selected = activeTheme === th.id;
+                return `
+                  <button type="button" onclick="App.applyRoomTheme('${roomId}', '${roomType}', '${th.id}')"
+                    class="p-3 rounded-2xl border text-left transition flex flex-col gap-2 ${selected ? 'border-brand-700 ring-2 ring-brand-700/30 bg-rose-50/40' : 'border-gray-200 hover:border-saffron-400 bg-white'}">
+                    <div class="w-full h-10 rounded-xl shadow-inner border border-black/10" style="background:${th.bg};"></div>
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-xs font-extrabold text-gray-900 truncate">${isMr() ? th.labelMr : th.labelEn}</span>
+                      ${selected ? '<i class="fa-solid fa-circle-check text-brand-700 text-xs shrink-0"></i>' : ''}
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <div class="border-t pt-3">
+              <div class="text-xs font-extrabold text-brand-900 mb-2"><i class="fa-solid fa-wand-magic-sparkles text-saffron-600 mr-1"></i>${isMr() ? 'पार्टिकल इफेक्ट (Particle Effect)' : 'Particle Effect'}</div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                ${this.getRoomEffects().map(ef => {
+                  const sel = activeEffect === ef.id;
+                  return `
+                    <button type="button" onclick="App.applyRoomEffect('${roomId}', '${roomType}', '${ef.id}')"
+                      class="px-2.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition ${sel ? 'border-brand-700 bg-rose-50 text-brand-900 ring-2 ring-brand-700/20' : 'border-gray-200 bg-white text-gray-700 hover:border-saffron-400'}">
+                      <span>${ef.icon}</span><span class="truncate">${isMr() ? ef.labelMr : ef.labelEn}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `);
+      },
+      applyRoomEffect(roomId, roomType, effectId) {
+        if (!State.userRoomEffect || typeof State.userRoomEffect !== 'object') State.userRoomEffect = {};
+        State.userRoomEffect[roomId] = effectId;
+        const isPriv = roomType === 'private';
+        const me = DBService.getUser(State.currentUserId);
+        if (isPriv) {
+          const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+          if (pr && me && pr.hostId === me.id) {
+            DBService.updatePrivateRoom(roomId, { effect: effectId });
+          }
+          toast(isMr() ? 'रूम इफेक्ट बदलला!' : 'Room effect updated!', 'success');
+          this.openPrivateRoom(roomId);
+        } else {
+          const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+          if (r && this.canManagePublicRoom(r)) {
+            DBService.updateVoiceRoom(roomId, { effect: effectId });
+          }
+          toast(isMr() ? 'रूम इफेक्ट बदलला!' : 'Room effect updated!', 'success');
+          this.openPublicVoiceRoom(roomId, !!State._activePubCanSpeak);
+        }
+      },
+      applyRoomTheme(roomId, roomType, themeId) {
+        if (!State.userRoomTheme || typeof State.userRoomTheme !== 'object') State.userRoomTheme = {};
+        State.userRoomTheme[roomId] = themeId;
+        const isPriv = roomType === 'private';
+        const me = DBService.getUser(State.currentUserId);
+        if (isPriv) {
+          const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+          if (pr && me && pr.hostId === me.id) {
+            DBService.updatePrivateRoom(roomId, { theme: themeId });
+            const updated = DBService.getPrivateRooms().find(x => x.id === roomId);
+            if (updated && typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+              const sb = DBService.getSupabase();
+              if (sb && typeof sb.upsertPrivateRoomRemote === 'function') {
+                sb.upsertPrivateRoomRemote(updated).catch(err => console.warn('private_rooms theme sync skipped:', err?.message || err));
+              }
+            }
+          }
+          toast(isMr() ? 'खाजगी रूम थीम बदलली!' : 'Private room theme updated!', 'success');
+          this.openPrivateRoom(roomId);
+        } else {
+          const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+          if (r && this.canManagePublicRoom(r)) {
+            DBService.updateVoiceRoom(roomId, { theme: themeId });
+          }
+          toast(isMr() ? 'व्हॉइस रूम थीम बदलली!' : 'Voice room theme updated!', 'success');
+          this.openPublicVoiceRoom(roomId, !!State._activePubCanSpeak);
+        }
+      },
       openPrivateRoom(roomId) {
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
         if (!pr) return;
@@ -11783,7 +12088,8 @@ Object.assign(App, {
         const curVideo = activeStreamVideo || (roomMode === 'video' ? (videoPlaylist[0] || null) : null);
         openModal(`
           <div class="voice-room-fullscreen relative overflow-hidden text-white rounded-none sm:rounded-2xl flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90vh] w-full"
-               style="background: radial-gradient(circle at 20% 0%, #8f1d3d 0%, #3b0a22 48%, #18091c 100%);">
+               style="background: ${this.getRoomThemeBg((State.userRoomTheme && State.userRoomTheme[pr.id]) || pr.theme)};">
+            ${this.renderRoomEffectOverlay((State.userRoomEffect && State.userRoomEffect[pr.id]) || pr.effect)}
             <!-- Top Yo-style Room Header -->
             <div class="px-4 py-3 flex items-center justify-between gap-2 bg-black/25 border-b border-white/10">
               <div class="flex items-center gap-2.5 min-w-0">
@@ -11801,6 +12107,7 @@ Object.assign(App, {
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="App.openRoomThemeModal('${pr.id}', 'private')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-saffron-200 flex items-center justify-center" title="${isMr() ? 'थीम बदला' : 'Change Theme'}"><i class="fa-solid fa-palette text-xs"></i></button>
                 <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-8 h-8 rounded-full ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद (Mute) करा' : 'Mute Room')}"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
                 ${isHost ? `<button type="button" onclick="App.openEditPrivateRoomModal('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300" title="${isMr() ? 'रूम बदला' : 'Edit Room'}"><i class="fa-solid fa-pen-to-square text-xs"></i></button>` : ''}
                 <!-- Delete Room button removed from private voice room header -->
@@ -11820,7 +12127,12 @@ Object.assign(App, {
                   <i class="fa-solid fa-circle-play"></i><span>${isMr() ? 'व्हिडिओ रूम' : 'Video Room'}</span>
                 </button>
               </div>
-              ${roomMode === 'video' ? `<span class="text-[10px] text-emerald-300 font-semibold truncate">${isMr() ? `प्लेलिस्ट: ${videoPlaylist.length}` : `Playlist: ${videoPlaylist.length}`}</span>` : ''}
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="App.sendPrivateIcebreaker('${pr.id}')" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-saffron-500 hover:text-brand-950 text-saffron-200 text-[10px] font-bold transition flex items-center gap-1" title="${isMr() ? 'संवाद सुरू करण्यासाठी प्रश्न पाठवा' : 'Send an Icebreaker question'}">
+                  <i class="fa-solid fa-sparkles"></i><span>${isMr() ? 'परिचय प्रश्न' : 'Icebreaker'}</span>
+                </button>
+                ${roomMode === 'video' ? `<span class="text-[10px] text-emerald-300 font-semibold truncate">${isMr() ? `प्लेलिस्ट: ${videoPlaylist.length}` : `Playlist: ${videoPlaylist.length}`}</span>` : ''}
+              </div>
             </div>
 
             <!-- 2-Chair Yo Voice Stage -->
@@ -11830,7 +12142,7 @@ Object.assign(App, {
                 ${!seat1Occupied ? `onclick="App.takePrivateRoomSeat('${pr.id}', 1)" title="${isMr() ? 'Seat 1 वर बसण्यासाठी क्लिक करा' : 'Click to sit on Seat 1'}"` : ''}>
                 <div class="relative">
                   ${seat1Occupied ? `<div data-voice-vibe-ring="${esc(seat1User.id)}" style="opacity:0;transform:scale(1);transition:transform 90ms ease-out,opacity 120ms ease-out;" class="absolute -inset-2 rounded-full border-2 border-emerald-400 pointer-events-none"></div>` : ''}
-                  <div id="priv-seat-dp-${pr.id}-1" data-seat-user-id="${seat1Occupied ? esc(seat1User.id) : ''}" class="relative w-24 h-24 rounded-full p-1 transition ${seat1Occupied ? (!seat1Muted ? 'bg-gradient-to-tr from-emerald-400/70 to-saffron-400/70' : 'bg-white/20') : 'border-2 border-dashed border-saffron-300/60 bg-white/5 group-hover:border-saffron-400 group-hover:bg-saffron-500/15'} overflow-hidden">
+                  <div id="priv-seat-dp-${pr.id}-1" data-seat-user-id="${seat1Occupied ? esc(seat1User.id) : ''}" class="relative w-24 h-24 rounded-full p-1 transition ${seat1Occupied ? (this.isVipPlan(seat1User) ? 'mm-vip-ring bg-gradient-to-tr from-amber-400 via-yellow-300 to-purple-500' : (!seat1Muted ? 'bg-gradient-to-tr from-emerald-400/70 to-saffron-400/70' : 'bg-white/20')) : 'border-2 border-dashed border-saffron-300/60 bg-white/5 group-hover:border-saffron-400 group-hover:bg-saffron-500/15'} overflow-hidden">
                     ${(() => {
                       if (!seat1Occupied) return `<div class="w-full h-full rounded-full flex flex-col items-center justify-center bg-black/25 text-saffron-300"><i class="fa-solid fa-chair text-lg"></i><span class="text-[9px] font-extrabold mt-0.5">${isMr() ? 'बसा' : 'Take Seat'}</span></div>`;
                       const p1 = getUserPhoto(seat1User);
@@ -11867,7 +12179,7 @@ Object.assign(App, {
                 ${!seat2Occupied ? `onclick="App.takePrivateRoomSeat('${pr.id}', 2)" title="${isMr() ? 'Seat 2 वर बसण्यासाठी क्लिक करा' : 'Click to sit on Seat 2'}"` : ''}>
                 <div class="relative">
                   ${seat2Occupied ? `<div data-voice-vibe-ring="${esc(seat2User.id)}" style="opacity:0;transform:scale(1);transition:transform 90ms ease-out,opacity 120ms ease-out;" class="absolute -inset-2 rounded-full border-2 border-emerald-400 pointer-events-none"></div>` : ''}
-                  <div id="priv-seat-dp-${pr.id}-2" data-seat-user-id="${seat2Occupied ? esc(seat2User.id) : ''}" class="relative w-24 h-24 rounded-full p-1 transition ${seat2Occupied ? (!seat2Muted ? 'bg-gradient-to-tr from-emerald-400/70 to-teal-300/70' : 'bg-white/20') : 'border-2 border-dashed border-saffron-300/60 bg-white/5 group-hover:border-saffron-400 group-hover:bg-saffron-500/15'} overflow-hidden">
+                  <div id="priv-seat-dp-${pr.id}-2" data-seat-user-id="${seat2Occupied ? esc(seat2User.id) : ''}" class="relative w-24 h-24 rounded-full p-1 transition ${seat2Occupied ? (this.isVipPlan(seat2User) ? 'mm-vip-ring bg-gradient-to-tr from-amber-400 via-yellow-300 to-purple-500' : (!seat2Muted ? 'bg-gradient-to-tr from-emerald-400/70 to-teal-300/70' : 'bg-white/20')) : 'border-2 border-dashed border-saffron-300/60 bg-white/5 group-hover:border-saffron-400 group-hover:bg-saffron-500/15'} overflow-hidden">
                     ${(() => {
                       if (!seat2Occupied) return `<div class="w-full h-full rounded-full flex flex-col items-center justify-center bg-black/25 text-saffron-300"><i class="fa-solid fa-chair text-lg"></i><span class="text-[9px] font-extrabold mt-0.5">${isMr() ? 'बसा' : 'Take Seat'}</span></div>`;
                       const p2 = getUserPhoto(seat2User);
@@ -12244,6 +12556,10 @@ Object.assign(App, {
                 <input name="password" required value="${esc(pr.password || '')}" placeholder="${isMr() ? 'उदा. 4821' : 'e.g. 4821'}"
                   class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-700" />
               </label>
+              <div>
+                <div class="font-semibold text-gray-700 mb-1">${isMr() ? 'रूम थीम (Theme)' : 'Room Theme'}</div>
+                ${this.renderRoomThemePickerHtml(pr.theme)}
+              </div>
               <div class="flex flex-wrap gap-2 pt-1">
                 <button type="submit" class="flex-1 py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold text-xs shadow">
                   <i class="fa-solid fa-floppy-disk mr-1"></i>${isMr() ? 'बदल सेव्ह करा' : 'Save Changes'}
@@ -12264,11 +12580,14 @@ Object.assign(App, {
         if (!pr || !me || pr.hostId !== me.id) return;
         const title = (e.target.title.value || '').trim();
         const password = (e.target.password.value || '').trim();
+        const theme = e.target.theme ? e.target.theme.value : (pr.theme || 'royal_maroon');
         if (!title || !password) {
           toast(isMr() ? 'कृपया रूमचे नाव आणि पासवर्ड भरा.' : 'Please enter both room name and password.', 'warn');
           return;
         }
-        DBService.updatePrivateRoom(roomId, { title, password });
+        if (!State.userRoomTheme || typeof State.userRoomTheme !== 'object') State.userRoomTheme = {};
+        State.userRoomTheme[roomId] = theme;
+        DBService.updatePrivateRoom(roomId, { title, password, theme });
         const updated = DBService.getPrivateRooms().find(x => x.id === roomId);
         if (updated && typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
           const sb = DBService.getSupabase();
@@ -12847,7 +13166,8 @@ Object.assign(App, {
 
         openModal(`
           <div class="voice-room-fullscreen relative overflow-hidden text-white rounded-none sm:rounded-2xl flex flex-col h-[100dvh] sm:h-auto sm:max-h-[92vh] w-full"
-               style="background: radial-gradient(circle at 80% 0%, #8f1d3d 0%, #3b0a22 45%, #16091b 100%);">
+               style="background: ${this.getRoomThemeBg((State.userRoomTheme && State.userRoomTheme[r.id]) || r.theme)};">
+            ${this.renderRoomEffectOverlay((State.userRoomEffect && State.userRoomEffect[r.id]) || r.effect)}
             <!-- Top Yo-Style Header -->
             <div class="px-4 py-3 flex items-center justify-between gap-2 bg-black/25 border-b border-white/10">
               <div class="flex items-center gap-2.5 min-w-0">
@@ -12864,6 +13184,7 @@ Object.assign(App, {
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="App.openRoomThemeModal('${r.id}', 'public')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-saffron-200 flex items-center justify-center" title="${isMr() ? 'थीम बदला' : 'Change Theme'}"><i class="fa-solid fa-palette text-xs"></i></button>
                 <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-8 h-8 rounded-full flex items-center justify-center ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद (Mute) करा' : 'Mute Room')}"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
                 ${this.canManagePublicRoom(r) ? `
                   <button type="button" onclick="App.openHostManageRoomModal('${r.id}')" class="w-8 h-8 rounded-full bg-saffron-500/90 hover:bg-saffron-400 text-brand-950 flex items-center justify-center shadow" title="${isMr() ? 'होस्ट कंट्रोल्स' : 'Host Controls'}">
@@ -12981,7 +13302,7 @@ Object.assign(App, {
                     <div class="flex flex-col items-center gap-1.5 cursor-pointer" onclick="${canManage ? `App.openSeatModerationModal('${r.id}', ${s.no})` : `App.openQuickRoomUserCard('${r.id}', '${esc(s.userId || '')}')`}">
                       <div class="relative">
                         <div data-voice-vibe-ring="${esc(s.userId || '')}" style="opacity:0;transform:scale(1);transition:transform 90ms ease-out,opacity 120ms ease-out;" class="absolute -inset-1 rounded-full border-2 border-emerald-400 pointer-events-none"></div>
-                        <div id="pub-seat-dp-${r.id}-${s.no}" data-seat-user-id="${esc(s.userId || '')}" data-seat-no="${s.no}" data-is-me="${s.isMe ? '1' : '0'}" class="relative w-14 h-14 rounded-full p-0.5 ${!s.muted ? 'bg-gradient-to-tr from-emerald-400/60 to-saffron-400/60' : 'bg-white/25'} overflow-hidden">
+                        <div id="pub-seat-dp-${r.id}-${s.no}" data-seat-user-id="${esc(s.userId || '')}" data-seat-no="${s.no}" data-is-me="${s.isMe ? '1' : '0'}" class="relative w-14 h-14 rounded-full p-0.5 ${(() => { const su = DBService.getUser(s.userId); return this.isVipPlan(su) ? 'mm-vip-ring bg-gradient-to-tr from-amber-400 via-yellow-300 to-purple-500' : (!s.muted ? 'bg-gradient-to-tr from-emerald-400/60 to-saffron-400/60' : 'bg-white/25'); })()} overflow-hidden">
                           ${s.photo
                             ? `<img src="${esc(s.photo)}" alt="" class="w-full h-full rounded-full object-cover object-top" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none" class="w-full h-full rounded-full bg-gradient-to-br from-brand-700 to-saffron-600 text-white font-extrabold text-sm items-center justify-center">${esc(getAvatarInitials(s.name))}</div>`
                             : `<div class="w-full h-full rounded-full bg-gradient-to-br from-brand-700 to-saffron-600 text-white font-extrabold text-sm flex items-center justify-center">${esc(getAvatarInitials(s.name))}</div>`}
@@ -14048,6 +14369,11 @@ Object.assign(App, {
                 <input name="notice" value="${esc(r.notice || '')}" placeholder="${isMr() ? 'उदा. कृपया आदराने संवाद साधा.' : 'e.g. Please keep the discussion respectful.'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
               </label>
 
+              <div>
+                <div class="font-semibold text-gray-700 mb-1">${isMr() ? 'रूम थीम (Theme)' : 'Room Theme'}</div>
+                ${this.renderRoomThemePickerHtml(r.theme)}
+              </div>
+
               <div class="grid grid-cols-2 gap-2.5">
                 <label class="block font-semibold text-gray-700">${isMr() ? 'ऑडिओ क्वालिटी' : 'Audio Quality'}
                   <select name="audioQuality" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white">
@@ -14155,6 +14481,9 @@ Object.assign(App, {
         e.preventDefault();
         const f = e.target;
         const title = f.title.value.trim();
+        const theme = f.theme ? f.theme.value : (DBService.getVoiceRooms().find(x => x.id === roomId)?.theme || 'royal_maroon');
+        if (!State.userRoomTheme || typeof State.userRoomTheme !== 'object') State.userRoomTheme = {};
+        State.userRoomTheme[roomId] = theme;
         DBService.updateVoiceRoom(roomId, {
           titleMr: title,
           titleEn: title,
@@ -14163,6 +14492,7 @@ Object.assign(App, {
           hostEn: f.host.value.trim(),
           coHost: f.coHost.value.trim(),
           notice: f.notice.value.trim(),
+          theme,
           audioQuality: f.audioQuality ? f.audioQuality.value : 'standard',
           maxSpeakers: f.maxSpeakers ? Number(f.maxSpeakers.value) : 6,
           micLocked: !!f.micLocked.checked,
@@ -15465,6 +15795,10 @@ Object.assign(App, {
           list = [...list].sort((a, b) => (App.calcUserTrustScore(b)?.score || 0) - (App.calcUserTrustScore(a)?.score || 0));
         } else if (f.sortBy === 'online') {
           list = [...list].sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0));
+        } else {
+          // Priority ranking: VIP (Gold/Platinum) + Boosts + Verified KYC appear first
+          const rankScore = (u) => ((u.planId === 'platinum' ? 4 : (u.planId === 'gold' ? 3 : (u.planId === 'silver' ? 1 : 0))) + ((u.usage && u.usage.boostsLeft > 0) ? 2 : 0) + (u.kycStatus === 'approved' ? 1 : 0));
+          list = [...list].sort((a, b) => rankScore(b) - rankScore(a));
         }
         return list;
       },
@@ -15740,7 +16074,8 @@ Object.assign(App, {
                   <span class="px-2 py-0.5 rounded-full bg-brand-900/85 text-saffron-400 text-[10px] font-bold border border-saffron-400/40">
                     ${calcCompatibility(me, u)}% ${isMr() ? 'जुळणी' : 'Match'}
                   </span>
-                  ${u.kycStatus === 'approved' ? `<span class="px-2 py-0.5 rounded-full bg-saffron-500 text-brand-950 text-[10px] font-bold"><i class="fa-solid fa-check mr-0.5"></i>KYC</span>` : ''}
+                  ${(u.planId === 'gold' || u.planId === 'platinum') ? `<span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-300 text-brand-950 text-[10px] font-extrabold shadow"><i class="fa-solid fa-crown mr-0.5"></i>${u.planId === 'platinum' ? 'PLATINUM' : 'VIP'}</span>` : ''}
+                  ${u.kycStatus === 'approved' ? `<span class="px-2 py-0.5 rounded-full bg-sky-500 text-white text-[10px] font-bold shadow"><i class="fa-solid fa-badge-check mr-0.5"></i>${isMr() ? 'व्हेरिफाईड' : 'Verified'}</span>` : ''}
                 </div>
                 <div class="absolute bottom-2.5 left-3 right-3 text-white">
                   <div class="inline-flex items-center gap-1 px-1.5 py-0.5 mb-0.5 rounded bg-black/55 border border-white/20 text-[9px] font-mono font-bold text-saffron-300">ID: ${esc(getProfileId(u))}</div>
@@ -16143,6 +16478,72 @@ Object.assign(App, {
         this.render();
       },
 
+      getMatchHighlights(me, target) {
+        if (!me || !target) return [];
+        const pts = [];
+        if (me.cityEn && target.cityEn && me.cityEn === target.cityEn) {
+          pts.push(isMr() ? `दोघांचे शहर एकच आहे (${target.city || target.cityEn})` : `Same city (${target.cityEn})`);
+        } else if (me.district && target.district && me.district === target.district) {
+          pts.push(isMr() ? `दोघांचा जिल्हा एकच आहे (${target.district})` : `Same district (${target.district})`);
+        }
+        if (Math.abs((Number(me.age) || 27) - (Number(target.age) || 27)) <= 4) {
+          pts.push(isMr() ? `योग्य वयोमान अंतर (${Math.abs((Number(me.age) || 27) - (Number(target.age) || 27))} वर्षे)` : `Compatible age gap (${Math.abs((Number(me.age) || 27) - (Number(target.age) || 27))} yrs)`);
+        }
+        if (me.community && target.community && me.community === target.community) {
+          pts.push(isMr() ? `समान समाज / जात (${target.community})` : `Same community (${target.community})`);
+        }
+        if (target.kycStatus === 'approved') {
+          pts.push(isMr() ? 'KYC पडताळणी पूर्ण (Verified प्रोफाइल)' : 'KYC Verified profile');
+        }
+        const kScore = calcKundaliScore(me, target);
+        pts.push(isMr() ? `अनुमानित कुंडली गुण जुळणी: ${kScore}/36` : `Estimated Kundali score: ${kScore}/36`);
+        return pts.slice(0, 4);
+      },
+      async toggleRecordVoiceIntro(userId) {
+        if (State._recordingVoiceIntro && State._voiceIntroRecorder) {
+          try { State._voiceIntroRecorder.stop(); } catch (e) {}
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+          toast(isMr() ? 'या ब्राउझरमध्ये ऑडिओ रेकॉर्डिंग उपलब्ध नाही.' : 'Audio recording is not supported in this browser.', 'warn');
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const rec = new MediaRecorder(stream);
+          const chunks = [];
+          State._voiceIntroRecorder = rec;
+          State._recordingVoiceIntro = true;
+          rec.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+          rec.onstop = () => {
+            State._recordingVoiceIntro = false;
+            clearTimeout(State._voiceIntroTimer);
+            stream.getTracks().forEach(t => t.stop());
+            const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              DBService.updateUser(userId, { voiceIntroUrl: reader.result });
+              toast(isMr() ? '३० सेकंद आवाज परिचय सेव्ह झाला!' : 'Voice intro saved!', 'success');
+              this.render();
+            };
+            reader.readAsDataURL(blob);
+          };
+          rec.start();
+          toast(isMr() ? 'रेकॉर्डिंग सुरू (कमाल ३० सेकंद)...' : 'Recording started (max 30s)...', 'info');
+          State._voiceIntroTimer = setTimeout(() => {
+            if (State._recordingVoiceIntro && rec.state === 'recording') rec.stop();
+          }, 30000);
+          this.render();
+        } catch (err) {
+          State._recordingVoiceIntro = false;
+          toast(isMr() ? 'मायक्रोफोन परवानगी नाकारली गेली.' : 'Microphone permission denied.', 'error');
+        }
+      },
+      clearVoiceIntro(userId) {
+        DBService.updateUser(userId, { voiceIntroUrl: '' });
+        toast(isMr() ? 'आवाज परिचय काढला.' : 'Voice intro removed.', 'info');
+        this.render();
+      },
       viewProfile(profileId) {
         const u = DBService.getUser(profileId) || DBService.getUsers()[1];
         if (State.role === 'guest') {
@@ -16186,14 +16587,30 @@ Object.assign(App, {
         const isMutualLike = isLikedByMe && Array.isArray(u.likedIds) && meProfile && u.likedIds.includes(meProfile.id);
         const profileLikeCount = getProfileLikeCount(u.id);
         const isOwnProfile = meProfile && meProfile.id === u.id;
+        if (!isOwnProfile && meProfile && u && u.id) {
+          if (!State._viewedInSession) State._viewedInSession = {};
+          const vKey = `${meProfile.id}->${u.id}`;
+          if (!State._viewedInSession[vKey]) {
+            State._viewedInSession[vKey] = true;
+            const prevVisitors = Array.isArray(u.visitors) ? u.visitors.filter(v => v && v.id !== meProfile.id) : [];
+            const nextVisitors = [{ id: meProfile.id, at: new Date().toISOString() }, ...prevVisitors].slice(0, 20);
+            DBService.updateUser(u.id, { visitors: nextVisitors });
+          }
+        }
         const blurProfilePhoto = shouldBlurMatchPhoto(meProfile, u);
+        const matchHighlights = !isOwnProfile ? this.getMatchHighlights(meProfile, u) : [];
         return `
           <div class="space-y-4">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
               <button onclick="App.navigate('matches')" class="text-xs font-bold text-brand-700"><i class="fa-solid fa-arrow-left mr-1"></i>${isMr() ? 'मागे जा' : 'Back to Matches'}</button>
-              <button type="button" onclick="App.openShareProfileModal('${u.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
-                <i class="fa-brands fa-whatsapp mr-1"></i>${isMr() ? 'WhatsApp शेअर (Ref Code)' : 'Share on WhatsApp (Ref)'}
-              </button>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="App.openBiodataPdf('${u.id}')" class="px-3.5 py-2 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold shadow">
+                  <i class="fa-solid fa-file-pdf mr-1"></i>${isMr() ? 'शाही बायोडेटा PDF' : 'Royal Biodata PDF'}
+                </button>
+                <button type="button" onclick="App.openShareProfileModal('${u.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
+                  <i class="fa-brands fa-whatsapp mr-1"></i>${isMr() ? 'WhatsApp शेअर (Ref Code)' : 'Share on WhatsApp (Ref)'}
+                </button>
+              </div>
             </div>
             <div class="bg-white rounded-2xl border border-rose-100 p-5 shadow-sm space-y-4 no-screenshot no-screenshot-target">
               <div class="flex items-start justify-between gap-3 flex-wrap">
@@ -16218,9 +16635,10 @@ Object.assign(App, {
                       <button type="button" onclick="navigator.clipboard?.writeText('${esc(getProfileId(u))}'); toast('${isMr() ? 'प्रोफाइल ID कॉपी झाला!' : 'Profile ID copied!'}','success');" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-brand-900 text-saffron-300 border border-saffron-400/40 hover:bg-brand-800" title="${isMr() ? 'ID कॉपी करा' : 'Copy Profile ID'}">
                         ID: ${esc(getProfileId(u))} <i class="fa-solid fa-copy text-[9px]"></i>
                       </button>
-                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${u.kycStatus === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
-                        <i class="fa-solid fa-shield-check"></i> KYC ${(u.kycStatus || 'pending').toUpperCase()}
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${u.kycStatus === 'approved' ? 'bg-sky-100 text-sky-800 border border-sky-200' : 'bg-amber-100 text-amber-800'}">
+                        <i class="fa-solid ${u.kycStatus === 'approved' ? 'fa-badge-check text-sky-600' : 'fa-shield-check'}"></i> ${u.kycStatus === 'approved' ? (isMr() ? 'व्हेरिफाईड KYC' : 'Verified KYC') : 'KYC PENDING'}
                       </span>
+                      ${(u.planId === 'gold' || u.planId === 'platinum') ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-gradient-to-r from-amber-400 to-yellow-300 text-brand-950 shadow-xs"><i class="fa-solid fa-crown"></i> ${u.planId.toUpperCase()} VIP</span>` : ''}
                       <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                         <i class="fa-solid fa-heart text-rose-600"></i> ${profileLikeCount} ${isMr() ? 'लाइक्स' : (profileLikeCount === 1 ? 'Like' : 'Likes')}
                       </span>
@@ -16229,6 +16647,20 @@ Object.assign(App, {
                       </span>
                       ${isMutualLike ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-sparkles"></i> ${isMr() ? 'म्युच्युअल मॅच' : 'Mutual Match'}</span>` : ''}
                     </div>
+                    ${u.voiceIntroUrl ? `
+                      <div class="mt-2.5 p-2.5 rounded-xl bg-cream border border-saffron-500/30 flex flex-col sm:flex-row sm:items-center gap-2">
+                        <span class="text-[11px] font-extrabold text-brand-900 shrink-0"><i class="fa-solid fa-microphone-lines text-saffron-600 mr-1"></i>${isMr() ? 'माझा परिचय ऐका:' : 'Voice Intro:'}</span>
+                        <audio controls src="${esc(u.voiceIntroUrl)}" class="w-full h-8"></audio>
+                      </div>
+                    ` : ''}
+                    ${matchHighlights.length ? `
+                      <div class="mt-2.5 p-3 rounded-xl bg-gradient-to-r from-rose-50 to-amber-50/70 border border-saffron-500/25 space-y-1">
+                        <div class="text-[11px] font-extrabold text-brand-900"><i class="fa-solid fa-sparkles text-saffron-600 mr-1"></i>${isMr() ? 'तुम्ही दोघे का जुळता (Smart Match Highlights)' : 'Why You Match (Highlights)'}</div>
+                        <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-gray-700">
+                          ${matchHighlights.map(pt => `<li class="flex items-center gap-1.5"><i class="fa-solid fa-circle-check text-emerald-600 text-[10px] shrink-0"></i><span>${esc(pt)}</span></li>`).join('')}
+                        </ul>
+                      </div>
+                    ` : ''}
                   </div>
                 </div>
                 ${!isOwnProfile ? `
@@ -18092,8 +18524,8 @@ Object.assign(App, {
               <div>
                 <label class="font-semibold text-gray-700">${isMr() ? 'पूर्ण नाव *' : 'Full Name *'}</label>
                 <div class="flex gap-1.5 mt-1">
-                  <input id="ag-reg-name" type="text" required value="${esc(draft.name)}" placeholder="${isMr() ? 'उदा. स्नेहा कुलकर्णी' : 'e.g. Sneha Kulkarni'}" class="flex-1 px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
-                  <button type="button" onclick="startMarathiVoice('ag-reg-name')" class="px-3 rounded-xl bg-rose-50 border border-rose-200 text-brand-700" title="${t('voiceTyping')}">
+                  <input id="ag-reg-name" type="text" required value="${esc(draft.name)}" placeholder="${isMr() ? 'उदा. स्नेहा कुलकर्णी' : 'e.g. Sneha Kulkarni'}" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
+                  <button type="button" onclick="startVoiceInput('ag-reg-name')" class="px-3 shrink-0 rounded-xl bg-rose-50 border border-rose-200 text-brand-700" title="${t('voiceTyping')}">
                     <i class="fa-solid fa-microphone"></i>
                   </button>
                 </div>
@@ -18426,12 +18858,13 @@ Object.assign(App, {
             phone: cleanMob || draft.mobile
           }).then(async (res) => {
             if (res?.user?.id) {
-              DBService.updateUser(newUser.id, { supabaseUserId: res.user.id, email: authEmail });
+              const savedEmail = draft.email || authEmail;
+              DBService.updateUser(newUser.id, { supabaseUserId: res.user.id, email: savedEmail });
               try {
                 await DBService.getSupabase().updateProfile(res.user.id, newUser);
                 await DBService.getSupabase().updatePrivateContact(res.user.id, {
                   phone: newUser.phone,
-                  email: authEmail,
+                  email: savedEmail,
                   fullAddress: newUser.address
                 });
               } catch (e) {
