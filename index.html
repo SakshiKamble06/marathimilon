@@ -13351,14 +13351,6 @@ Object.assign(App, {
                 <i class="fa-solid fa-headphones mr-1"></i>${r.listeners || 0}
               </span>
             </div>
-            <!-- In-Room Quick Navigation (Minimizes room & keeps audio live) -->
-            <div class="px-3 sm:px-4 py-1.5 bg-black/20 border-b border-white/10 flex items-center gap-1.5 overflow-x-auto hide-scrollbar text-[10px]">
-              <span class="text-white/60 font-semibold shrink-0">${isMr() ? 'रूम सुरू ठेवून:' : 'Browse:'}</span>
-              <button type="button" onclick="App.minimizeAndNavigate('${r.id}', ${canSpeak}, '${State.role === 'agent' ? 'agent' : 'home'}')" class="shrink-0 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold flex items-center gap-1"><i class="fa-solid fa-house text-[9px]"></i>${isMr() ? 'होम' : 'Home'}</button>
-              <button type="button" onclick="App.minimizeAndNavigate('${r.id}', ${canSpeak}, 'matches')" class="shrink-0 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold flex items-center gap-1"><i class="fa-solid fa-heart text-[9px] text-rose-300"></i>${isMr() ? 'जुळण्या' : 'Matches'}</button>
-              <button type="button" onclick="App.minimizeAndNavigate('${r.id}', ${canSpeak}, 'chat')" class="shrink-0 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold flex items-center gap-1"><i class="fa-solid fa-comments text-[9px] text-emerald-300"></i>${isMr() ? 'चॅट' : 'Chat'}</button>
-              <button type="button" onclick="App.minimizeAndNavigate('${r.id}', ${canSpeak}, '${State.role === 'agent' ? 'agent' : 'dashboard'}')" class="shrink-0 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold flex items-center gap-1"><i class="fa-solid fa-crown text-[9px] text-saffron-300"></i>${isMr() ? 'डॅशबोर्ड' : 'Dashboard'}</button>
-            </div>
             ${(() => {
               const allRooms = DBService.getVoiceRooms().filter(rm => rm.id !== r.id && rm.active !== false).slice(0, 3);
               if (!allRooms.length) return '';
@@ -13620,8 +13612,27 @@ Object.assign(App, {
               `).join('')}
             </div>
 
+            <!-- Left-Bottom Keep-Room-Live Navigation Drawer (collapsible) -->
+            <div id="pub-room-nav-drawer-${r.id}" class="hidden mx-2.5 sm:mx-4 mb-2 w-64 max-w-[calc(100%-1.25rem)] rounded-2xl bg-brand-950/95 border border-white/20 shadow-2xl p-2.5 space-y-2 backdrop-blur-md">
+              <div class="flex items-center justify-between text-[11px] font-bold text-saffron-300 px-1">
+                <span><i class="fa-solid fa-bars-staggered mr-1.5"></i>${isMr() ? 'रूम सुरू ठेवून जा:' : 'Keep Room Live:'}</span>
+                <button type="button" onclick="App.togglePubRoomNavDrawer('${r.id}')" class="w-5 h-5 rounded-full bg-white/10 hover:bg-white/25 flex items-center justify-center text-white"><i class="fa-solid fa-xmark text-[10px]"></i></button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                <button type="button" onclick="App.minimizeAndNavigate('${r.id}', ${canSpeak}, '${State.role === 'agent' ? 'agent' : 'home'}')" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold flex items-center gap-2 transition"><i class="fa-solid fa-house text-xs text-saffron-300"></i>${isMr() ? 'होम' : 'Home'}</button>
+                <button type="button" onclick="App.minimizeAndNavigate('${r.id}', ${canSpeak}, 'matches')" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold flex items-center gap-2 transition"><i class="fa-solid fa-heart text-xs text-rose-300"></i>${isMr() ? 'जुळण्या' : 'Matches'}</button>
+                <button type="button" onclick="App.minimizeAndNavigate('${r.id}', ${canSpeak}, 'chat')" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold flex items-center gap-2 transition"><i class="fa-solid fa-comments text-xs text-emerald-300"></i>${isMr() ? 'चॅट' : 'Chat'}</button>
+                <button type="button" onclick="App.minimizeAndNavigate('${r.id}', ${canSpeak}, '${State.role === 'agent' ? 'agent' : 'dashboard'}')" class="px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold flex items-center gap-2 transition"><i class="fa-solid fa-crown text-xs text-amber-300"></i>${isMr() ? 'डॅशबोर्ड' : 'Dashboard'}</button>
+              </div>
+            </div>
+
             <!-- Bottom Floating Yo Toolbar -->
             <div class="shrink-0 px-2.5 sm:px-4 py-2 sm:py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-black/35 border-t border-white/10 flex items-center gap-1.5 sm:gap-2">
+              <button type="button" onclick="App.togglePubRoomNavDrawer('${r.id}')"
+                class="w-9 h-9 rounded-full bg-white/15 hover:bg-saffron-500/30 border border-white/20 text-saffron-300 shrink-0 flex items-center justify-center shadow"
+                title="${isMr() ? 'रूम सुरू ठेवून मेनू (होम, जुळण्या, चॅट, डॅशबोर्ड)' : 'Keep Room Live Menu'}">
+                <i class="fa-solid fa-bars text-xs"></i>
+              </button>
               <form onsubmit="event.preventDefault(); App.sendPublicRoomMsg('${r.id}', this.msg.value, ${canSpeak}); this.reset();" autocomplete="off" class="flex-1 min-w-0 flex items-center gap-1.5">
                 <input id="pub-room-input-${r.id}" name="msg" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required placeholder="${isMr() ? 'कमेंट लिहा...' : 'Write a message...'}" class="flex-1 min-w-0 w-full px-3 py-2 rounded-full bg-white/15 border border-white/20 text-xs text-white placeholder-rose-200 focus:outline-none focus:ring-1 focus:ring-saffron-400" />
                 <button type="button" onclick="App.toggleYoEmojiTray('${r.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 shrink-0 flex items-center justify-center text-sm" title="${isMr() ? 'इमोजी / स्मायली' : 'Emotions / Smileys'}">😊</button>
@@ -13730,9 +13741,18 @@ Object.assign(App, {
           if (overlay && overlay.parentNode) overlay.remove();
         }, 2500);
       },
+      togglePubRoomNavDrawer(roomId) {
+        const drawer = document.getElementById('pub-room-nav-drawer-' + roomId);
+        if (!drawer) return;
+        const emojiTray = document.getElementById('yo-emoji-tray-' + roomId);
+        if (emojiTray) emojiTray.classList.add('hidden');
+        drawer.classList.toggle('hidden');
+      },
       toggleYoEmojiTray(roomId) {
         const tray = document.getElementById('yo-emoji-tray-' + roomId);
         if (!tray) return;
+        const drawer = document.getElementById('pub-room-nav-drawer-' + roomId);
+        if (drawer) drawer.classList.add('hidden');
         tray.classList.toggle('hidden');
       },
       sendYoEmoji(roomId, emoji, label, canSpeak) {
