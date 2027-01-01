@@ -6550,6 +6550,29 @@ main, #app, .dashboard-container {
         }
         if (typeof window.MM_updateMobileMenu === 'function') window.MM_updateMobileMenu();
         if (typeof this._renderPrivateVideoDock === 'function') this._renderPrivateVideoDock();
+        if (typeof this.updateAppBadge === 'function') this.updateAppBadge();
+      },
+      updateAppBadge() {
+        try {
+          let total = 0;
+          if (State.role === 'user' && State.currentUserId) {
+            const me = DBService.getUser(State.currentUserId);
+            const myIds = me ? [me.id, me.supabaseUserId].filter(Boolean) : [State.currentUserId];
+            const unreadNotifs = DBService.getNotifications().filter(n => !n.read && myIds.includes(n.toUserId)).length;
+            const unreadChats = DBService.getChats().filter(m => myIds.includes(m.toId) && m.status !== 'read').length;
+            total = unreadNotifs + unreadChats;
+          }
+          if (typeof navigator !== 'undefined') {
+            if (total > 0 && typeof navigator.setAppBadge === 'function') {
+              navigator.setAppBadge(total).catch(() => {});
+            } else if (total === 0 && typeof navigator.clearAppBadge === 'function') {
+              navigator.clearAppBadge().catch(() => {});
+            }
+          }
+          if (typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage({ type: 'SET_BADGE', count: total });
+          }
+        } catch (e) {}
       },
       renderDesktopSidebar() {
         const aside = document.getElementById('desktop-sidebar');
@@ -15782,8 +15805,10 @@ Object.assign(App, {
             <div class="bg-white rounded-3xl border border-saffron-500/25 overflow-hidden shadow-sm">
               <div class="grid grid-cols-1 sm:grid-cols-3">
                 <div class="sm:col-span-1 relative group">
-                  ${profilePhotoHtml(me, 'h-64 sm:h-full')}
-                  <label class="cursor-pointer absolute bottom-3 left-1/2 -translate-x-1/2 px-3.5 py-2 rounded-full bg-brand-900/85 hover:bg-brand-900 text-white text-xs font-bold shadow-lg border border-saffron-400/50 backdrop-blur flex items-center gap-1.5 whitespace-nowrap">
+                  <div onclick="App.openProfilePhotoLightbox('${me.id}')" class="cursor-pointer h-full" title="${isMr() ? 'फोटो पूर्ण आकारात पहा' : 'View full size photo'}">
+                    ${profilePhotoHtml(me, 'h-64 sm:h-full')}
+                  </div>
+                  <label onclick="event.stopPropagation()" class="cursor-pointer absolute bottom-3 left-1/2 -translate-x-1/2 px-3.5 py-2 rounded-full bg-brand-900/85 hover:bg-brand-900 text-white text-xs font-bold shadow-lg border border-saffron-400/50 backdrop-blur flex items-center gap-1.5 whitespace-nowrap">
                     <i class="fa-solid fa-camera text-saffron-400"></i>${isMr() ? 'फोटो बदला / अपलोड करा' : 'Upload Photo'}
                     <input type="file" accept="image/*" class="hidden" onchange="App.handleProfilePhotoUpload(event, '${me.id}')" />
                   </label>
@@ -16035,6 +16060,45 @@ Object.assign(App, {
             preview.classList.add('hidden');
           }
         }
+      },
+      openProfilePhotoLightbox(userId) {
+        const u = DBService.getUser(userId);
+        if (!u) return;
+        const me = DBService.getUser(State.currentUserId);
+        const isOwn = me && (me.id === u.id || (me.supabaseUserId && me.supabaseUserId === u.id));
+        if (!isOwn && typeof shouldBlurMatchPhoto === 'function' && shouldBlurMatchPhoto(me, u)) {
+          toast(isMr() ? 'फोटो पाहण्यासाठी प्लॅन अपग्रेड करा.' : 'Upgrade your plan to view full photo.', 'warn');
+          this.navigate('plans');
+          return;
+        }
+        const src = getUserPhoto(u);
+        if (!src) {
+          toast(isMr() ? 'प्रोफाइल फोटो उपलब्ध नाही.' : 'No profile photo available.', 'info');
+          return;
+        }
+        const prev = document.getElementById('mm-photo-lightbox');
+        if (prev) prev.remove();
+        const wrap = document.createElement('div');
+        wrap.id = 'mm-photo-lightbox';
+        wrap.className = 'fixed inset-0 z-[70] bg-black/90 backdrop-blur-sm flex flex-col items-center justify-center p-4 no-screenshot no-screenshot-target';
+        wrap.onclick = (ev) => { if (ev.target === wrap) wrap.remove(); };
+        wrap.innerHTML = `
+          <button type="button" onclick="document.getElementById('mm-photo-lightbox')?.remove()"
+            class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-rose-600 text-white flex items-center justify-center text-lg shadow-lg transition"
+            title="${isMr() ? 'बंद करा' : 'Close'}">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+          <div class="relative max-w-3xl max-h-[85dvh] flex items-center justify-center">
+            <img src="${esc(src)}" alt="${esc(isMr() ? u.name : u.nameEn)}" draggable="false"
+              class="max-h-[82dvh] max-w-full w-auto h-auto object-contain rounded-2xl shadow-2xl border border-white/15 select-none" />
+            <div class="mm-watermark"><span>Marathi Milan • ${esc((me && (me.refCode || me.id)) || 'PRIVATE')}</span></div>
+          </div>
+          <div class="mt-3 text-center text-white">
+            <div class="font-extrabold text-sm">${esc(isMr() ? u.name : u.nameEn)}</div>
+            <div class="text-[11px] text-white/70">${u.age ? u.age + (isMr() ? ' वर्षे' : ' yrs') : ''}${u.city ? ' • ' + esc(isMr() ? u.city : (u.cityEn || u.city)) : ''}</div>
+          </div>
+        `;
+        document.body.appendChild(wrap);
       },
       isSelfUser(userId) {
         if (!userId || State.role !== 'user') return false;
@@ -17298,8 +17362,22 @@ Object.assign(App, {
           toast(isMr() ? 'हा ब्राउझर पुश नोटिफिकेशनला सपोर्ट करत नाही.' : 'Browser does not support push notifications.', 'warn');
           return;
         }
-        Notification.requestPermission().then(perm => {
+        Notification.requestPermission().then(async perm => {
           if (perm === 'granted') {
+            try {
+              const cfg = (typeof DBService.getSupabaseConfig === 'function') ? DBService.getSupabaseConfig() : {};
+              const vapidKey = (cfg && cfg.firebaseVapidKey || '').trim();
+              if (vapidKey && 'serviceWorker' in navigator && 'PushManager' in window) {
+                const reg = await navigator.serviceWorker.ready;
+                const b64 = vapidKey.replace(/-/g, '+').replace(/_/g, '/');
+                const pad = '='.repeat((4 - (b64.length % 4)) % 4);
+                const raw = atob(b64 + pad);
+                const keyBytes = Uint8Array.from(raw, c => c.charCodeAt(0));
+                const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes });
+                localStorage.setItem('mm_web_push_sub_v1', JSON.stringify(sub));
+              }
+            } catch (e) {}
+            this.updateAppBadge();
             toast(isMr() ? 'मोबाईल / ब्राउझर पुश नोटिफिकेशन सुरू झाले!' : 'Mobile / Browser Push notifications enabled!', 'success');
           } else {
             toast(isMr() ? 'नोटिफिकेशन परवानगी नाकारली गेली.' : 'Notification permission was denied.', 'warn');
@@ -17647,14 +17725,15 @@ Object.assign(App, {
             <div class="bg-white rounded-2xl border border-rose-100 p-5 shadow-sm space-y-4 no-screenshot no-screenshot-target">
               <div class="flex items-start justify-between gap-3 flex-wrap">
                 <div class="flex items-center gap-4 min-w-0">
-                  <div class="relative w-24 h-24 rounded-2xl overflow-hidden border-2 border-saffron-400 shadow shrink-0 no-screenshot">
-                    <img src="${esc(getUserPhoto(u))}" alt="${esc(isMr() ? u.name : u.nameEn)}" class="w-full h-full object-cover object-top${blurProfilePhoto ? ' blur-md scale-110 select-none pointer-events-none' : ''}"
+                  <div class="relative w-24 h-24 rounded-2xl overflow-hidden border-2 border-saffron-400 shadow shrink-0 no-screenshot ${blurProfilePhoto ? '' : 'cursor-pointer group'}" ${blurProfilePhoto ? '' : `onclick="App.openProfilePhotoLightbox('${u.id}')" title="${isMr() ? 'फोटो पूर्ण आकारात पहा' : 'View full size photo'}"`}>
+                    <img src="${esc(getUserPhoto(u))}" alt="${esc(isMr() ? u.name : u.nameEn)}" class="w-full h-full object-cover object-top${blurProfilePhoto ? ' blur-md scale-110 select-none pointer-events-none' : ' group-hover:scale-105 transition-transform'}"
                       draggable="false" onerror="this.style.display='none';" />
                     ${blurProfilePhoto
                       ? `<button type="button" onclick="App.navigate('plans')" class="absolute inset-0 flex items-center justify-center bg-brand-950/35 z-10" title="${isMr() ? 'फोटो पाहण्यासाठी अपग्रेड करा' : 'Upgrade to view photo'}">
                            <span class="w-8 h-8 rounded-full bg-brand-950/80 text-saffron-400 border border-saffron-400/50 flex items-center justify-center text-xs shadow"><i class="fa-solid fa-lock"></i></span>
                          </button>`
-                      : `<div class="mm-watermark"><span>Marathi Milan • ${esc((meProfile && (meProfile.refCode || meProfile.id)) || 'PRIVATE')}</span></div>`}
+                      : `<div class="mm-watermark"><span>Marathi Milan • ${esc((meProfile && (meProfile.refCode || meProfile.id)) || 'PRIVATE')}</span></div>
+                         <span class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-black/55 text-white text-[9px] flex items-center justify-center opacity-80 group-hover:opacity-100"><i class="fa-solid fa-magnifying-glass-plus"></i></span>`}
                   </div>
                   <div class="min-w-0">
                     <h2 class="text-xl font-extrabold text-brand-900">${esc(isMr() ? u.name : u.nameEn)}</h2>
@@ -17920,7 +17999,7 @@ Object.assign(App, {
               <section class="lg:col-span-8 bg-white rounded-2xl border border-saffron-500/25 shadow-sm overflow-hidden flex flex-col">
                 <div class="px-4 py-3 bg-cream border-b border-saffron-500/20 flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2.5 min-w-0">
-                    <img src="${esc(getUserPhoto(partner))}" alt="" class="w-9 h-9 rounded-full object-cover object-top border border-saffron-400 shrink-0${shouldBlurMatchPhoto(me, partner) ? ' blur-sm select-none pointer-events-none' : ''}" />
+                    <img src="${esc(getUserPhoto(partner))}" alt="" ${shouldBlurMatchPhoto(me, partner) ? '' : `onclick="App.openProfilePhotoLightbox('${partner.id}')" title="${isMr() ? 'फोटो पूर्ण आकारात पहा' : 'View full size photo'}"`} class="w-9 h-9 rounded-full object-cover object-top border border-saffron-400 shrink-0${shouldBlurMatchPhoto(me, partner) ? ' blur-sm select-none pointer-events-none' : ' cursor-pointer hover:opacity-90'}" />
                     <div class="min-w-0">
                       <div class="font-bold text-brand-900 text-sm truncate">${esc(isMr() ? partner.name : partner.nameEn)}</div>
                       <div class="text-[10px] font-semibold flex items-center gap-1.5 ${isUserOnline(partner) ? 'text-emerald-700' : 'text-gray-500'}">
