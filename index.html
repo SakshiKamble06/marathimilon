@@ -1228,6 +1228,18 @@ main, #app, .dashboard-container {
                 this._data[k] = [];
               }
             });
+          } else if (catId === 'contactPage') {
+            if (mode === 'reset') {
+              delete this._data.contactConfig;
+              try { localStorage.removeItem('mm_contact_config_v1'); } catch (e) {}
+            } else {
+              this._data.contactConfig = {
+                email: '', phone: '', whatsapp: '',
+                hoursMr: '', hoursEn: '', addressMr: '', addressEn: '',
+                subtitleMr: '', subtitleEn: '', updatedAt: new Date().toISOString()
+              };
+              try { localStorage.setItem('mm_contact_config_v1', JSON.stringify(this._data.contactConfig)); } catch (e) {}
+            }
           } else if (catId === 'localExtras') {
             try {
               localStorage.removeItem('mm_contact_inquiries_v1');
@@ -1585,9 +1597,9 @@ main, #app, .dashboard-container {
         const pc = this.getPrivacyConfig() || {};
         if (!this._data.contactConfig) {
           this._data.contactConfig = {
-            email: pc.contactEmail || 'support@marathimilan.example.com',
-            phone: '+91 98220 00001',
-            whatsapp: '9822000001',
+            email: pc.contactEmail || 'support@marathimilan.in',
+            phone: '+91 95116 98668',
+            whatsapp: '9511698668',
             hoursMr: 'सोम–शनि, सकाळी १० ते सायं. ७',
             hoursEn: 'Mon–Sat, 10 AM – 7 PM IST',
             addressMr: 'पुणे, महाराष्ट्र',
@@ -1595,6 +1607,16 @@ main, #app, .dashboard-container {
             subtitleMr: 'सदस्यत्व, तांत्रिक सहाय्य, मध्यस्थ नोंदणी किंवा गोपनीयता प्रश्नांसाठी आमच्याशी संपर्क साधा.',
             subtitleEn: 'Reach out for membership help, Agent onboarding, support, or privacy queries.'
           };
+        } else {
+          if (!this._data.contactConfig.email || /@marathimilan\.example\.com$/i.test(this._data.contactConfig.email)) {
+            this._data.contactConfig.email = 'support@marathimilan.in';
+          }
+          if (!this._data.contactConfig.phone || this._data.contactConfig.phone.replace(/\D/g, '') === '919822000001' || this._data.contactConfig.phone.replace(/\D/g, '') === '9822000001') {
+            this._data.contactConfig.phone = '+91 95116 98668';
+          }
+          if (!this._data.contactConfig.whatsapp || this._data.contactConfig.whatsapp.replace(/\D/g, '') === '9822000001') {
+            this._data.contactConfig.whatsapp = '9511698668';
+          }
         }
         return this._data.contactConfig;
       },
@@ -7136,7 +7158,7 @@ Object.assign(App, {
       viewContact() {
         const pc = DBService.getPrivacyConfig();
         const cc = DBService.getContactConfig();
-        const email = cc.email || pc.contactEmail || 'support@marathimilan.example.com';
+        const email = cc.email || pc.contactEmail || 'support@marathimilan.in';
         const phone = (cc.phone || '').trim();
         const waDigits = (cc.whatsapp || '').replace(/\D/g, '');
         const waTarget = waDigits.length === 10 ? `91${waDigits}` : waDigits;
@@ -19613,10 +19635,10 @@ Object.assign(App, {
                   <input name="email" type="email" required value="${esc(cc.email || pc.contactEmail || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 font-mono text-sm" />
                 </label>
                 <label class="block font-semibold text-gray-700">${isMr() ? 'फोन नंबर (Phone Number)' : 'Phone Number'}
-                  <input name="phone" type="text" value="${esc(cc.phone || '')}" placeholder="+91 98220 00001" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" />
+                  <input name="phone" type="text" value="${esc(cc.phone || '')}" placeholder="+91 95116 98668" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" />
                 </label>
                 <label class="block font-semibold text-gray-700">${isMr() ? 'WhatsApp नंबर (10 अंकी)' : 'WhatsApp Number (10 digits)'}
-                  <input name="whatsapp" type="text" value="${esc(cc.whatsapp || '')}" placeholder="9822000001" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 font-mono text-sm" />
+                  <input name="whatsapp" type="text" value="${esc(cc.whatsapp || '')}" placeholder="9511698668" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 font-mono text-sm" />
                 </label>
                 <label class="block font-semibold text-gray-700">${isMr() ? 'कंपनीचे नाव (Company Name)' : 'Company Name'}
                   <input name="companyName" type="text" value="${esc(pc.companyName || '')}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 text-sm" />
@@ -19968,17 +19990,19 @@ Object.assign(App, {
           { id: 'chats', labelMr: 'चॅट्स, नोटिफिकेशन्स व ब्रॉडकास्ट', labelEn: 'Chats, Notifications & Broadcasts', count: count(['chats', 'notifications', 'broadcasts']) },
           { id: 'requests', labelMr: 'तक्रारी, डेटा डिलीट व पासवर्ड रीसेट विनंत्या', labelEn: 'Complaints, Deletion & Reset Requests', count: count(['reports', 'deletionRequests', 'passwordResetRequests']) },
           { id: 'jobs', labelMr: 'District Manager व करिअर अर्ज', labelEn: 'District Manager & Career Applications', count: count(['jobApplications']) },
-          { id: 'logs', labelMr: 'अ‍ॅक्टिव्हिटी लॉग (Activity Log)', labelEn: 'Activity Log', count: count(['activityLog']) },
-          { id: 'localExtras', labelMr: 'संपर्क चौकशी व सेव्ह लॉगिन (Local)', labelEn: 'Contact Inquiries & Saved Logins', count: localCount }
+          { id: 'logs', labelMr: 'अ‍ॅक्टिव्हिटी लॉग (Activity Log)', labelEn: 'Activity Log', count: count(['activityLog']), defaultChecked: true },
+          { id: 'localExtras', labelMr: 'संपर्क चौकशी व सेव्ह लॉगिन (Local)', labelEn: 'Contact Inquiries & Saved Logins', count: localCount, defaultChecked: true },
+          { id: 'contactPage', labelMr: 'Contact Page सेटिंग्ज (ईमेल, फोन, पत्ता)', labelEn: 'Contact Page Settings (Email, Phone, Address)', count: (d.contactConfig || localStorage.getItem('mm_contact_config_v1')) ? 1 : 0, defaultChecked: false }
         ];
         if (mode === 'reset') {
-          list.push({ id: 'plans', labelMr: 'सदस्यत्व प्लॅन्स, अ‍ॅड-ऑन्स व कूपन्स (डीफॉल्टवर रीसेट)', labelEn: 'Plans, Add-ons & Coupons (Reset to Default)', count: count(['plans', 'addons', 'coupons']) });
+          list.push({ id: 'plans', labelMr: 'सदस्यत्व प्लॅन्स, अ‍ॅड-ऑन्स व कूपन्स (डीफॉल्टवर रीसेट)', labelEn: 'Plans, Add-ons & Coupons (Reset to Default)', count: count(['plans', 'addons', 'coupons']), defaultChecked: true });
         }
         return list;
       },
       openDemoDataActionModal(mode = 'clear') {
         const isReset = mode === 'reset';
         const cats = this.getDemoDataCategories(mode);
+        const initialChecked = cats.filter(c => c.defaultChecked !== false).length;
         openModal(`
           <div class="p-5 space-y-4 max-w-lg w-full">
             <div class="flex items-start justify-between gap-2 border-b pb-3">
@@ -19992,8 +20016,8 @@ Object.assign(App, {
                 </h3>
                 <p class="text-[11px] text-gray-500">
                   ${isReset
-                    ? (isMr() ? 'फक्त निवडलेले विभाग डीफॉल्ट डेमो डेटावर रीसेट होतील. बाकी डेटा सुरक्षित राहील.' : 'Only checked categories will be reset to default demo data.')
-                    : (isMr() ? 'फक्त निवडलेले विभाग कायमचे डिलीट/साफ होतील. प्लॅन्स, Privacy, Contact, Supabase व Admin खाते सुरक्षित राहील.' : 'Only checked categories will be permanently cleared. Plans & settings stay safe.')}
+                    ? (isMr() ? 'फक्त निवडलेले विभाग डीफॉल्ट डेटावर रीसेट होतील. बाकी डेटा सुरक्षित राहील.' : 'Only checked categories will be reset to default data.')
+                    : (isMr() ? 'फक्त निवडलेले विभाग कायमचे डिलीट/साफ होतील. न निवडलेला डेटा व Admin खाते सुरक्षित राहील.' : 'Only checked categories will be permanently cleared.')}
                 </p>
               </div>
               <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 shrink-0"><i class="fa-solid fa-xmark"></i></button>
@@ -20001,17 +20025,17 @@ Object.assign(App, {
 
             <div class="flex items-center justify-between text-xs bg-gray-50 px-3 py-2 rounded-xl border border-gray-200">
               <label class="inline-flex items-center gap-2 font-bold text-gray-800 cursor-pointer">
-                <input type="checkbox" id="demo-select-all" checked onchange="App.toggleAllDemoCheckboxes(this.checked)" class="w-4 h-4 accent-brand-700 rounded" />
+                <input type="checkbox" id="demo-select-all" ${initialChecked === cats.length ? 'checked' : ''} onchange="App.toggleAllDemoCheckboxes(this.checked)" class="w-4 h-4 accent-brand-700 rounded" />
                 <span>${isMr() ? 'सर्व निवडा / काढा (Select All)' : 'Select / Deselect All'}</span>
               </label>
-              <span id="demo-selected-count" class="text-[11px] font-bold text-brand-700">${cats.length} / ${cats.length}</span>
+              <span id="demo-selected-count" class="text-[11px] font-bold text-brand-700">${initialChecked} / ${cats.length}</span>
             </div>
 
             <div class="space-y-1.5 max-h-64 overflow-y-auto pr-1 text-xs">
               ${cats.map(c => `
                 <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-gray-200 hover:bg-rose-50/40 cursor-pointer transition">
                   <span class="flex items-center gap-2.5 min-w-0">
-                    <input type="checkbox" name="demoCat" value="${c.id}" checked onchange="App.updateDemoSelectedCount()" class="w-4 h-4 accent-brand-700 rounded shrink-0" />
+                    <input type="checkbox" name="demoCat" value="${c.id}" ${c.defaultChecked !== false ? 'checked' : ''} onchange="App.updateDemoSelectedCount()" class="w-4 h-4 accent-brand-700 rounded shrink-0" />
                     <span class="font-semibold text-gray-800 truncate">${isMr() ? c.labelMr : c.labelEn}</span>
                   </span>
                   <span class="shrink-0 px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 font-bold text-[10px]">${c.count}</span>
