@@ -3442,6 +3442,8 @@ main, #app, .dashboard-container {
             audio.playsInline = true;
             audio.id = 'rtc-audio-' + remoteId;
             audio.className = 'hidden';
+            audio.muted = !!this._speakerMuted;
+            audio.volume = typeof this._speakerVolume === 'number' ? Math.max(0, Math.min(1, this._speakerVolume)) : 1;
             document.body.appendChild(audio);
             this._audioEls.set(remoteId, audio);
           }
@@ -3580,13 +3582,41 @@ main, #app, .dashboard-container {
 
       setSpeakerMuted(muted) {
         this._speakerMuted = !!muted;
+        const vol = typeof this._speakerVolume === 'number' ? Math.max(0, Math.min(1, this._speakerVolume)) : 1;
         if (this._audioEls && this._audioEls.forEach) {
           this._audioEls.forEach(audio => {
-            try { audio.muted = this._speakerMuted; } catch (e) {}
+            try {
+              audio.muted = this._speakerMuted || vol === 0;
+              audio.volume = vol;
+            } catch (e) {}
           });
         }
         try {
-          document.querySelectorAll('audio[data-rtc-remote]').forEach(el => { el.muted = this._speakerMuted; });
+          document.querySelectorAll('audio[data-rtc-remote]').forEach(el => {
+            el.muted = this._speakerMuted || vol === 0;
+            el.volume = vol;
+          });
+        } catch (e) {}
+        this._emit();
+      },
+
+      setSpeakerVolume(vol01) {
+        const vol = Math.max(0, Math.min(1, Number(vol01)));
+        this._speakerVolume = Number.isFinite(vol) ? vol : 1;
+        const isMuted = !!this._speakerMuted || this._speakerVolume === 0;
+        if (this._audioEls && this._audioEls.forEach) {
+          this._audioEls.forEach(audio => {
+            try {
+              audio.volume = this._speakerVolume;
+              audio.muted = isMuted;
+            } catch (e) {}
+          });
+        }
+        try {
+          document.querySelectorAll('audio[data-rtc-remote]').forEach(el => {
+            el.volume = this._speakerVolume;
+            el.muted = isMuted;
+          });
         } catch (e) {}
         this._emit();
       },
@@ -3635,7 +3665,9 @@ main, #app, .dashboard-container {
       pubRoomMuted: {},
       pubRoomSeated: {},
       pubRoomSeatNo: {},
-      minimizedVoiceRoom: null
+      minimizedVoiceRoom: null,
+      roomVolume: 100,
+      lastNonZeroRoomVolume: 100
     };
 
     function t(key) {
@@ -11478,6 +11510,8 @@ Object.assign(App, {
               if (payload.senderId && payload.senderId === me.id) return;
               const pr = DBService.getPrivateRooms().find(x => x.id === payload.roomId);
               if (pr && !this._isUserInPrivateRoom(pr, me)) return;
+              const ownerId = pr?.hostId || payload.hostId;
+              if (ownerId && payload.senderId && payload.senderId !== ownerId) return;
               if (!pr) {
                 const myIds = [me.id, me.supabaseUserId].filter(Boolean);
                 const targets = Array.isArray(payload.targetIds) ? payload.targetIds : [];
@@ -11492,8 +11526,26 @@ Object.assign(App, {
               if (State.role !== 'user') return;
               const me = DBService.getUser(State.currentUserId);
               if (!me || (payload.senderId && payload.senderId === me.id)) return;
+              const pr = DBService.getPrivateRooms().find(x => x.id === payload.roomId);
+              const ownerId = pr?.hostId || payload.hostId;
+              if (ownerId && payload.senderId && payload.senderId !== ownerId) return;
               if (typeof this._applyPrivateVideoControl === 'function') {
                 this._applyPrivateVideoControl(payload.roomId, payload);
+              }
+            })
+            .on('broadcast', { event: 'private_room_mode' }, ({ payload }) => {
+              if (!payload || !payload.roomId || !payload.roomMode) return;
+              if (State.role !== 'user') return;
+              const me = DBService.getUser(State.currentUserId);
+              if (!me || (payload.senderId && payload.senderId === me.id)) return;
+              const pr = DBService.getPrivateRooms().find(x => x.id === payload.roomId);
+              if (pr && !this._isUserInPrivateRoom(pr, me)) return;
+              const ownerId = pr?.hostId || payload.hostId;
+              if (ownerId && payload.senderId && payload.senderId !== ownerId) return;
+              State.privRoomMode = State.privRoomMode || {};
+              State.privRoomMode[payload.roomId] = payload.roomMode === 'video' ? 'video' : 'chat';
+              if (State.activePrivateRoomId === payload.roomId) {
+                this.openPrivateRoom(payload.roomId);
               }
             })
             .subscribe();
@@ -11783,46 +11835,169 @@ Object.assign(App, {
         if (myIds.includes(pr.seat1UserId) || myIds.includes(pr.seat2UserId)) return true;
         return false;
       },
+      isPrivateRoomHost(roomId) {
+        if (!roomId) return false;
+        const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+        const me = DBService.getUser(State.currentUserId);
+        if (!pr || !me) return false;
+        const myIds = [me.id, me.supabaseUserId].filter(Boolean);
+        return myIds.includes(pr.hostId);
+      },
+      switchPrivateRoomMode(roomId, mode) {
+        const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+        const me = DBService.getUser(State.currentUserId);
+        if (!pr || !me) return;
+        if (!this.isPrivateRoomHost(roomId)) {
+          toast(isMr() ? 'फक्त रूम मालकच चॅट रूम आणि व्हिडिओ रूम स्विच करू शकतो.' : 'Only the Room Owner can switch between Chat and Video room.', 'error');
+          return;
+        }
+        const nextMode = mode === 'video' ? 'video' : 'chat';
+        State.privRoomMode = State.privRoomMode || {};
+        State.privRoomMode[roomId] = nextMode;
+        const payload = {
+          roomId,
+          roomMode: nextMode,
+          hostId: pr.hostId || me.id,
+          senderId: me.id
+        };
+        try {
+          const ch = this._ensurePrivateRoomRealtime(roomId);
+          if (ch) ch.send({ type: 'broadcast', event: 'priv_room_mode', payload });
+        } catch (e) {}
+        try {
+          if (this._inviteChannel) {
+            this._inviteChannel.send({ type: 'broadcast', event: 'private_room_mode', payload });
+          }
+        } catch (e) {}
+        this.openPrivateRoom(roomId);
+      },
       _renderLightweightVideoPlayer(v, roomId = '', opts = {}) {
         if (!v || !v.url) return '';
         const ytId = this._extractYouTubeId(v.url);
         const domId = opts.domId || (roomId ? `priv-video-el-${roomId}` : `priv-video-el-${Date.now()}`);
         const roomAttr = roomId ? `data-priv-video-room="${esc(roomId)}"` : '';
+        const isHost = roomId ? this.isPrivateRoomHost(roomId) : true;
         if (ytId) {
-          return `<iframe id="${esc(domId)}" ${roomAttr} class="w-full aspect-video" src="https://www.youtube-nocookie.com/embed/${esc(ytId)}?autoplay=1&rel=0&enablejsapi=1" title="${esc(v.title || 'Video')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+          const ytControls = isHost ? '1' : '0';
+          const ytDisableKb = isHost ? '0' : '1';
+          const iframeHtml = `<iframe id="${esc(domId)}" ${roomAttr} class="w-full aspect-video ${isHost ? '' : 'pointer-events-none'}" src="https://www.youtube-nocookie.com/embed/${esc(ytId)}?autoplay=1&rel=0&enablejsapi=1&controls=${ytControls}&disablekb=${ytDisableKb}" title="${esc(v.title || 'Video')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" ${isHost ? 'allowfullscreen' : ''}></iframe>`;
+          if (!isHost) {
+            return `<div class="relative w-full">${iframeHtml}<div class="absolute inset-0 z-10 bg-transparent" title="${isMr() ? 'फक्त रूम मालक व्हिडिओ नियंत्रित करू शकतो' : 'Only the Room Owner controls playback'}"></div></div>`;
+          }
+          return iframeHtml;
         }
-        return `<video id="${esc(domId)}" ${roomAttr} class="w-full aspect-video bg-black" src="${esc(v.url)}" controls playsinline autoplay preload="metadata"></video>`;
+        return `<video id="${esc(domId)}" ${roomAttr} class="w-full aspect-video bg-black ${isHost ? '' : 'pointer-events-none'}" src="${esc(v.url)}" ${isHost ? 'controls' : ''} playsinline autoplay preload="metadata"></video>`;
       },
       _attachPrivateVideoHandlers(roomId) {
         if (!roomId) return;
+        const isHost = this.isPrivateRoomHost(roomId);
+        const volPct = typeof State.roomVolume === 'number' ? Math.max(0, Math.min(100, State.roomVolume)) : 100;
+        const vol01 = State.roomSpeakerMuted ? 0 : (volPct / 100);
         const els = document.querySelectorAll(`[data-priv-video-room="${CSS && CSS.escape ? CSS.escape(String(roomId)) : String(roomId).replace(/"/g, '')}"]`);
         els.forEach(el => {
-          if (el.tagName !== 'VIDEO' || el.dataset.syncWired === '1') return;
-          el.dataset.syncWired = '1';
-          // Attempt autoplay; if browser blocks unmuted autoplay on remote tab, fallback to muted play
-          try {
-            const playPromise = el.play();
-            if (playPromise && typeof playPromise.catch === 'function') {
-              playPromise.catch(() => {
-                el.muted = true;
-                el.play().catch(() => {});
+          if (el.tagName === 'VIDEO') {
+            try {
+              el.volume = vol01;
+              if (vol01 === 0) el.muted = true;
+            } catch (e) {}
+            if (el.dataset.syncWired === '1') return;
+            el.dataset.syncWired = '1';
+            // Attempt autoplay; if browser blocks unmuted autoplay on remote tab, fallback to muted play
+            try {
+              const playPromise = el.play();
+              if (playPromise && typeof playPromise.catch === 'function') {
+                playPromise.catch(() => {
+                  el.muted = true;
+                  el.play().catch(() => {});
+                });
+              }
+            } catch (e) {}
+            if (isHost) {
+              const sendCtrl = (action) => {
+                if (el._suppressSync) return;
+                this._broadcastPrivateRoomVideoControl(roomId, {
+                  action,
+                  currentTime: Number(el.currentTime || 0),
+                  updatedAt: Date.now()
+                });
+              };
+              el.addEventListener('play', () => sendCtrl('play'));
+              el.addEventListener('pause', () => sendCtrl('pause'));
+              el.addEventListener('seeked', () => sendCtrl('seek'));
+              let lastHb = 0;
+              el.addEventListener('timeupdate', () => {
+                if (el.paused || el._suppressSync) return;
+                const now = Date.now();
+                if (now - lastHb >= 3500) {
+                  lastHb = now;
+                  sendCtrl('play');
+                }
               });
+            } else {
+              // Non-host: immediately sync to host's latest playback state if available
+              const st = State.privVideoState && State.privVideoState[roomId];
+              if (st) {
+                setTimeout(() => this._applyPrivateVideoControl(roomId, st), 120);
+              }
             }
-          } catch (e) {}
-          const sendCtrl = (action) => {
-            if (el._suppressSync) return;
-            this._broadcastPrivateRoomVideoControl(roomId, {
-              action,
-              currentTime: Number(el.currentTime || 0),
-              updatedAt: Date.now()
-            });
-          };
-          el.addEventListener('play', () => sendCtrl('play'));
-          el.addEventListener('pause', () => sendCtrl('pause'));
-          el.addEventListener('seeked', () => sendCtrl('seek'));
+          } else if (el.tagName === 'IFRAME') {
+            const applyYtVol = () => {
+              try {
+                if (!el.contentWindow) return;
+                el.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: el.id }), '*');
+                el.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [volPct] }), '*');
+                if (vol01 === 0) {
+                  el.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'mute', args: '' }), '*');
+                }
+              } catch (e) {}
+            };
+            if (el.dataset.ytWired !== '1') {
+              el.dataset.ytWired = '1';
+              el.addEventListener('load', () => setTimeout(applyYtVol, 250));
+            }
+            applyYtVol();
+            if (isHost && !window._mmYtMsgListenerWired) {
+              window._mmYtMsgListenerWired = true;
+              window.addEventListener('message', (ev) => {
+                if (!ev || typeof ev.data !== 'string' || !ev.origin || !ev.origin.includes('youtube')) return;
+                let data = null;
+                try { data = JSON.parse(ev.data); } catch (e) { return; }
+                if (!data || !data.id) return;
+                const iframe = document.getElementById(data.id);
+                const rId = iframe && iframe.getAttribute('data-priv-video-room');
+                if (!rId || !this.isPrivateRoomHost(rId)) return;
+                if (data.event === 'onStateChange' && (data.info === 1 || data.info === 2)) {
+                  const ct = Number(iframe._lastYtTime || 0);
+                  this._broadcastPrivateRoomVideoControl(rId, {
+                    action: data.info === 1 ? 'play' : 'pause',
+                    currentTime: ct,
+                    updatedAt: Date.now()
+                  });
+                } else if (data.event === 'infoDelivery' && data.info && typeof data.info.currentTime === 'number') {
+                  const prevT = Number(iframe._lastYtTime || 0);
+                  const nextT = Number(data.info.currentTime);
+                  const jumped = Math.abs(nextT - prevT) > 2.2;
+                  iframe._lastYtTime = nextT;
+                  if (jumped) {
+                    this._broadcastPrivateRoomVideoControl(rId, {
+                      action: data.info.playerState === 2 ? 'pause' : 'seek',
+                      currentTime: nextT,
+                      updatedAt: Date.now()
+                    });
+                  }
+                }
+              });
+            } else if (!isHost) {
+              const st = State.privVideoState && State.privVideoState[roomId];
+              if (st) {
+                setTimeout(() => this._applyPrivateVideoControl(roomId, st), 600);
+              }
+            }
+          }
         });
       },
       _broadcastPrivateRoomVideoSync(roomId, video, videoState = null) {
+        if (!this.isPrivateRoomHost(roomId)) return;
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
         const me = DBService.getUser(State.currentUserId);
         State.privCurrentVideo = State.privCurrentVideo || {};
@@ -11836,9 +12011,11 @@ Object.assign(App, {
           });
         }
         const senderName = me ? String((isMr() ? me.name : me.nameEn) || me.name || 'Partner').trim().split(/\s+/)[0] : 'Partner';
+        const roomMode = (State.privRoomMode && State.privRoomMode[roomId]) || 'chat';
         const payload = {
           roomId,
           roomTitle: pr?.title || '',
+          roomMode,
           hostId: pr?.hostId || '',
           invitedId: pr?.invitedId || '',
           invitedIds: Array.isArray(pr?.invitedIds) ? pr.invitedIds : [],
@@ -11860,7 +12037,8 @@ Object.assign(App, {
         } catch (e) {}
       },
       _broadcastPrivateRoomVideoControl(roomId, ctrl) {
-        if (!roomId || !ctrl) return;
+        if (!roomId || !ctrl || !this.isPrivateRoomHost(roomId)) return;
+        const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
         const me = DBService.getUser(State.currentUserId);
         const now = Date.now();
         this._lastVideoCtrlSentAt = this._lastVideoCtrlSentAt || {};
@@ -11868,6 +12046,7 @@ Object.assign(App, {
         this._lastVideoCtrlSentAt[roomId] = now;
         const payload = {
           roomId,
+          hostId: pr?.hostId || me?.id || '',
           action: ctrl.action,
           currentTime: Number(ctrl.currentTime || 0),
           updatedAt: ctrl.updatedAt || now,
@@ -11889,15 +12068,21 @@ Object.assign(App, {
         if (!roomId || !payload) return;
         State.privVideoState = State.privVideoState || {};
         State.privVideoState[roomId] = payload;
+        const elapsed = payload.action === 'play' && payload.updatedAt
+          ? Math.max(0, (Date.now() - Number(payload.updatedAt)) / 1000)
+          : 0;
+        const targetTime = typeof payload.currentTime === 'number'
+          ? (payload.currentTime + (elapsed < 10 ? elapsed : 0))
+          : null;
         const els = document.querySelectorAll(`[data-priv-video-room="${CSS && CSS.escape ? CSS.escape(String(roomId)) : String(roomId).replace(/"/g, '')}"]`);
         els.forEach(el => {
           if (el.tagName === 'VIDEO') {
             el._suppressSync = true;
             try {
-              if (typeof payload.currentTime === 'number' && Math.abs((el.currentTime || 0) - payload.currentTime) > 1.2) {
-                el.currentTime = payload.currentTime;
+              if (targetTime !== null && Math.abs((el.currentTime || 0) - targetTime) > 1.2) {
+                el.currentTime = targetTime;
               }
-              if (payload.action === 'play' && el.paused) {
+              if ((payload.action === 'play' || payload.action === 'seek') && el.paused && payload.action !== 'pause') {
                 const p = el.play();
                 if (p && typeof p.catch === 'function') {
                   p.catch(() => { el.muted = true; el.play().catch(() => {}); });
@@ -11909,6 +12094,9 @@ Object.assign(App, {
             setTimeout(() => { el._suppressSync = false; }, 250);
           } else if (el.tagName === 'IFRAME' && el.contentWindow) {
             try {
+              if (targetTime !== null && (payload.action === 'seek' || payload.action === 'play')) {
+                el.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [targetTime, true] }), '*');
+              }
               const fn = payload.action === 'pause' ? 'pauseVideo' : 'playVideo';
               el.contentWindow.postMessage(JSON.stringify({ event: 'command', func: fn, args: '' }), '*');
             } catch (e) {}
@@ -11918,6 +12106,10 @@ Object.assign(App, {
       _handleIncomingPrivateVideoSync(roomId, payload, fromGlobal = false) {
         if (!roomId || !payload) return;
         const video = payload.video || null;
+        if (payload.roomMode && !this.isPrivateRoomHost(roomId)) {
+          State.privRoomMode = State.privRoomMode || {};
+          State.privRoomMode[roomId] = payload.roomMode === 'video' ? 'video' : 'chat';
+        }
         State.privCurrentVideo = State.privCurrentVideo || {};
         const prevVid = State.privCurrentVideo[roomId];
         const sameVideo = (prevVid && video && prevVid.url === video.url && prevVid.id === video.id) || (!prevVid && !video);
@@ -12128,7 +12320,7 @@ Object.assign(App, {
               <button type="button" onclick="State.privVideoDockDismissed=State.privVideoDockDismissed||{}; State.privVideoDockDismissed['${room.id}']=false; App._renderPrivateVideoDock();" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold">
                 <i class="fa-solid fa-tv mr-1"></i>${isMr() ? 'येथे प्ले करा' : 'Play Here'}
               </button>
-              <button type="button" onclick="State.privRoomMode=State.privRoomMode||{}; State.privRoomMode['${room.id}']='video'; App.openPrivateRoom('${room.id}');" class="px-3.5 py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 text-xs font-extrabold">
+              <button type="button" onclick="if(App.isPrivateRoomHost('${room.id}')){State.privRoomMode=State.privRoomMode||{}; State.privRoomMode['${room.id}']='video';} App.openPrivateRoom('${room.id}');" class="px-3.5 py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 text-xs font-extrabold">
                 <i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'रूम उघडा' : 'Open Room'}
               </button>
             </div>
@@ -12172,7 +12364,7 @@ Object.assign(App, {
                 </div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button type="button" onclick="State.privRoomMode=State.privRoomMode||{}; State.privRoomMode['${room.id}']='video'; App.openPrivateRoom('${room.id}')" class="px-2 py-1 rounded-lg bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-[10px]">
+                <button type="button" onclick="if(App.isPrivateRoomHost('${room.id}')){State.privRoomMode=State.privRoomMode||{}; State.privRoomMode['${room.id}']='video';} App.openPrivateRoom('${room.id}')" class="px-2 py-1 rounded-lg bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-[10px]">
                   <i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'रूम उघडा' : 'Room'}
                 </button>
                 <button type="button" onclick="App.dismissPrivateVideoDock('${room.id}')" class="w-6 h-6 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-[10px]" title="${isMr() ? 'लपवा' : 'Minimize'}">
@@ -12188,6 +12380,10 @@ Object.assign(App, {
         setTimeout(() => this._attachPrivateVideoHandlers(room.id), 30);
       },
       stopPrivateVideo(roomId) {
+        if (!this.isPrivateRoomHost(roomId)) {
+          toast(isMr() ? 'फक्त रूम मालकच व्हिडिओ थांबवू शकतो.' : 'Only the Room Owner can stop the video.', 'error');
+          return;
+        }
         State.privCurrentVideo = State.privCurrentVideo || {};
         State.privCurrentVideo[roomId] = null;
         this._broadcastPrivateRoomVideoSync(roomId, null, null);
@@ -12201,6 +12397,10 @@ Object.assign(App, {
       },
       playOrSavePrivateVideo(e, roomId) {
         e.preventDefault();
+        if (!this.isPrivateRoomHost(roomId)) {
+          toast(isMr() ? 'फक्त रूम मालकच व्हिडिओ प्ले किंवा सेव्ह करू शकतो.' : 'Only the Room Owner can play or save videos.', 'error');
+          return;
+        }
         const url = (e.target.url?.value || '').trim();
         if (!url) return;
         const rawTitle = (e.target.title?.value || '').trim();
@@ -12224,6 +12424,10 @@ Object.assign(App, {
         this.openPrivateRoom(roomId);
       },
       selectPrivateVideo(roomId, videoId) {
+        if (!this.isPrivateRoomHost(roomId)) {
+          toast(isMr() ? 'फक्त रूम मालकच व्हिडिओ बदलू शकतो.' : 'Only the Room Owner can switch videos.', 'error');
+          return;
+        }
         const list = this.getPrivateVideoPlaylist(roomId);
         const item = list.find(x => x.id === videoId);
         if (!item) return;
@@ -12235,6 +12439,10 @@ Object.assign(App, {
         this.openPrivateRoom(roomId);
       },
       deletePrivateVideo(roomId, videoId) {
+        if (!this.isPrivateRoomHost(roomId)) {
+          toast(isMr() ? 'फक्त रूम मालकच प्लेलिस्ट बदलू शकतो.' : 'Only the Room Owner can edit the playlist.', 'error');
+          return;
+        }
         const list = this.getPrivateVideoPlaylist(roomId).filter(x => x.id !== videoId);
         this._savePrivateVideoPlaylist(roomId, list);
         if (State.privCurrentVideo && State.privCurrentVideo[roomId]?.id === videoId) {
@@ -12545,21 +12753,33 @@ Object.assign(App, {
 
             <!-- Chat Room / Video Player Room Switch Bar -->
             <div class="px-4 py-1.5 bg-black/20 border-b border-white/10 flex items-center justify-between gap-2 text-[11px] font-bold">
-              <div class="flex items-center gap-1.5 bg-black/30 p-0.5 rounded-xl">
-                <button type="button" onclick="State.privRoomMode=State.privRoomMode||{}; State.privRoomMode['${pr.id}']='chat'; App.openPrivateRoom('${pr.id}');"
-                  class="px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${roomMode === 'chat' ? 'bg-saffron-500 text-brand-950 shadow' : 'text-white/80 hover:text-white'}">
-                  <i class="fa-solid fa-comments"></i><span>${isMr() ? 'चॅट रूम' : 'Chat Room'}</span>
-                </button>
-                <button type="button" onclick="State.privRoomMode=State.privRoomMode||{}; State.privRoomMode['${pr.id}']='video'; App.openPrivateRoom('${pr.id}');"
-                  class="px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${roomMode === 'video' ? 'bg-saffron-500 text-brand-950 shadow' : 'text-white/80 hover:text-white'}">
-                  <i class="fa-solid fa-circle-play"></i><span>${isMr() ? 'व्हिडिओ रूम' : 'Video Room'}</span>
-                </button>
-              </div>
+              ${isHost ? `
+                <div class="flex items-center gap-1.5 bg-black/30 p-0.5 rounded-xl">
+                  <button type="button" onclick="App.switchPrivateRoomMode('${pr.id}', 'chat')"
+                    class="px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${roomMode === 'chat' ? 'bg-saffron-500 text-brand-950 shadow' : 'text-white/80 hover:text-white'}">
+                    <i class="fa-solid fa-comments"></i><span>${isMr() ? 'चॅट रूम' : 'Chat Room'}</span>
+                  </button>
+                  <button type="button" onclick="App.switchPrivateRoomMode('${pr.id}', 'video')"
+                    class="px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${roomMode === 'video' ? 'bg-saffron-500 text-brand-950 shadow' : 'text-white/80 hover:text-white'}">
+                    <i class="fa-solid fa-circle-play"></i><span>${isMr() ? 'व्हिडिओ रूम' : 'Video Room'}</span>
+                  </button>
+                </div>
+              ` : `
+                <div class="flex items-center gap-1.5 bg-black/30 p-0.5 rounded-xl">
+                  <span class="px-3 py-1.5 rounded-lg flex items-center gap-1.5 ${roomMode === 'chat' ? 'bg-saffron-500 text-brand-950 shadow' : 'text-white/45'}">
+                    <i class="fa-solid fa-comments"></i><span>${isMr() ? 'चॅट रूम' : 'Chat Room'}</span>
+                  </span>
+                  <span class="px-3 py-1.5 rounded-lg flex items-center gap-1.5 ${roomMode === 'video' ? 'bg-saffron-500 text-brand-950 shadow' : 'text-white/45'}">
+                    <i class="fa-solid fa-circle-play"></i><span>${isMr() ? 'व्हिडिओ रूम' : 'Video Room'}</span>
+                  </span>
+                  <span class="px-2 py-0.5 text-[9px] text-saffron-200/80 font-semibold hidden sm:inline" title="${isMr() ? 'फक्त रूम मालक स्विच करू शकतो' : 'Host controls room mode'}"><i class="fa-solid fa-lock mr-0.5"></i>${isMr() ? 'होस्ट कंट्रोल' : 'Host Only'}</span>
+                </div>
+              `}
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="App.sendPrivateIcebreaker('${pr.id}')" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-saffron-500 hover:text-brand-950 text-saffron-200 text-[10px] font-bold transition flex items-center gap-1" title="${isMr() ? 'संवाद सुरू करण्यासाठी प्रश्न पाठवा' : 'Send an Icebreaker question'}">
                   <i class="fa-solid fa-sparkles"></i><span>${isMr() ? 'परिचय प्रश्न' : 'Icebreaker'}</span>
                 </button>
-                ${roomMode === 'video' ? `<span class="text-[10px] text-emerald-300 font-semibold truncate">${isMr() ? `प्लेलिस्ट: ${videoPlaylist.length}` : `Playlist: ${videoPlaylist.length}`}</span>` : ''}
+                ${roomMode === 'video' && isHost ? `<span class="text-[10px] text-emerald-300 font-semibold truncate">${isMr() ? `प्लेलिस्ट: ${videoPlaylist.length}` : `Playlist: ${videoPlaylist.length}`}</span>` : ''}
               </div>
             </div>
 
@@ -12641,19 +12861,22 @@ Object.assign(App, {
                   ${curVideo ? `
                     <div class="px-3 py-1.5 bg-black/70 flex items-center justify-between gap-2 text-[11px] border-b border-white/10">
                       <span class="flex items-center gap-1.5 font-bold text-saffron-300 truncate"><span class="w-2 h-2 rounded-full bg-rose-500 live-dot shrink-0"></span>${esc(curVideo.title || 'Live Stream')}</span>
-                      <button type="button" onclick="App.stopPrivateVideo('${pr.id}')" class="px-2 py-0.5 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white font-bold text-[10px] shrink-0"><i class="fa-solid fa-stop mr-1"></i>${isMr() ? 'थांबवा' : 'Stop'}</button>
+                      ${isHost
+                        ? `<button type="button" onclick="App.stopPrivateVideo('${pr.id}')" class="px-2 py-0.5 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white font-bold text-[10px] shrink-0"><i class="fa-solid fa-stop mr-1"></i>${isMr() ? 'थांबवा' : 'Stop'}</button>`
+                        : `<span class="px-2 py-0.5 rounded-lg bg-white/10 text-saffron-200 font-bold text-[10px] shrink-0"><i class="fa-solid fa-crown mr-1 text-saffron-400"></i>${isMr() ? 'होस्ट कंट्रोल' : 'Host Control'}</span>`}
                     </div>
                     ${this._renderLightweightVideoPlayer(curVideo, pr.id)}
                   ` : `
                     <div class="py-5 sm:aspect-video flex flex-col items-center justify-center text-center px-4 text-xs text-white/70 space-y-1.5">
                       <i class="fa-solid fa-film text-2xl sm:text-3xl text-saffron-400"></i>
-                      <div class="font-bold text-white">${isMr() ? 'ऑनलाइन व्हिडिओ लिंक पेस्ट करा (YouTube किंवा MP4)' : 'Paste an online video URL (YouTube or MP4)'}</div>
-                      <div class="text-[10px] text-white/50">${isMr() ? 'प्ले करा आणि खाली प्लेलिस्टमध्ये सेव्ह करा' : 'Stream live and save to your playlist below'}</div>
+                      <div class="font-bold text-white">${isHost ? (isMr() ? 'ऑनलाइन व्हिडिओ लिंक पेस्ट करा (YouTube किंवा MP4)' : 'Paste an online video URL (YouTube or MP4)') : (isMr() ? 'रूम मालक लवकरच व्हिडिओ सुरू करतील...' : 'Waiting for Room Owner to start a video...')}</div>
+                      <div class="text-[10px] text-white/50">${isHost ? (isMr() ? 'प्ले करा आणि खाली प्लेलिस्टमध्ये सेव्ह करा' : 'Stream live and save to your playlist below') : (isMr() ? 'व्हिडिओ प्लेबॅकचे पूर्ण नियंत्रण रूम मालकाकडे राहील' : 'Room Owner has full playback control')}</div>
                     </div>
                   `}
                 </div>
 
-                <!-- Add / Stream Video URL Form -->
+                ${isHost ? `
+                <!-- Add / Stream Video URL Form (Room Owner Only) -->
                 <form onsubmit="App.playOrSavePrivateVideo(event, '${pr.id}')" class="glass-card p-2.5 space-y-2 text-xs">
                   <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
                     <input name="url" type="url" required placeholder="${isMr() ? 'व्हिडिओ लिंक (YouTube / .mp4)' : 'Video URL (YouTube / .mp4)'}" class="sm:col-span-2 px-3 py-2 rounded-xl bg-white/15 border border-white/20 text-white placeholder-rose-200/70 text-xs focus:outline-none" />
@@ -12697,6 +12920,12 @@ Object.assign(App, {
                       </div>`
                   }
                 </div>
+                ` : `
+                <div class="glass-card p-3 text-center text-[11px] text-white/80 space-y-1">
+                  <div class="font-bold text-saffron-300"><i class="fa-solid fa-crown mr-1"></i>${isMr() ? 'रूम मालक व्हिडिओ नियंत्रित करत आहेत' : 'Room Owner Controls Playback'}</div>
+                  <div class="text-[10px] text-white/60">${isMr() ? 'आवाज कमी-जास्त करण्यासाठी उजव्या बाजूला वर/खाली स्लाइड करा.' : 'Slide up or down on the right edge to adjust room volume.'}</div>
+                </div>
+                `}
               </div>
             ` : `
             ${activeStreamVideo ? `
@@ -12705,8 +12934,10 @@ Object.assign(App, {
                 <div class="px-3 py-1.5 bg-black/70 flex items-center justify-between gap-2 text-[11px] border-b border-white/10">
                   <span class="flex items-center gap-1.5 font-bold text-saffron-300 truncate"><span class="w-2 h-2 rounded-full bg-rose-500 live-dot shrink-0"></span>${esc(activeStreamVideo.title || 'Live Stream')}</span>
                   <div class="flex items-center gap-1 shrink-0">
-                    <button type="button" onclick="State.privRoomMode=State.privRoomMode||{}; State.privRoomMode['${pr.id}']='video'; App.openPrivateRoom('${pr.id}');" class="px-2 py-0.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-[10px]">${isMr() ? 'मोठा स्क्रीन' : 'Expand'}</button>
-                    <button type="button" onclick="App.stopPrivateVideo('${pr.id}')" class="px-2 py-0.5 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white font-bold text-[10px]"><i class="fa-solid fa-stop"></i></button>
+                    ${isHost ? `
+                      <button type="button" onclick="App.switchPrivateRoomMode('${pr.id}', 'video')" class="px-2 py-0.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-[10px]">${isMr() ? 'मोठा स्क्रीन' : 'Expand'}</button>
+                      <button type="button" onclick="App.stopPrivateVideo('${pr.id}')" class="px-2 py-0.5 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white font-bold text-[10px]"><i class="fa-solid fa-stop"></i></button>
+                    ` : `<span class="px-2 py-0.5 rounded-lg bg-white/10 text-saffron-200 font-bold text-[10px]"><i class="fa-solid fa-crown mr-1 text-saffron-400"></i>${isMr() ? 'होस्ट कंट्रोल' : 'Host'}</span>`}
                   </div>
                 </div>
                 <div class="max-h-44 sm:max-h-52 overflow-hidden">
@@ -12773,12 +13004,27 @@ Object.assign(App, {
                 <i class="fa-solid fa-right-from-bracket text-xs"></i>
               </button>
             </div>
+
+            <!-- Invisible Right-Side Vertical Slide Sound Control + Volume Bar & Number HUD -->
+            <div id="priv-room-vol-slider-${pr.id}"
+                 class="absolute right-0 top-24 bottom-20 w-9 sm:w-10 z-30 bg-transparent select-none cursor-ns-resize"
+                 style="touch-action:none;"
+                 aria-label="${isMr() ? 'रूम आवाज नियंत्रण (वर/खाली स्लाइड करा)' : 'Room volume slide control'}"></div>
+            <div id="priv-room-vol-hud"
+                 class="pointer-events-none opacity-0 transition-opacity duration-200 absolute right-4 top-1/2 -translate-y-1/2 z-40 bg-black/80 backdrop-blur-md border border-white/20 rounded-2xl px-2.5 py-3 flex flex-col items-center gap-2 shadow-2xl">
+              <i id="priv-room-vol-hud-icon" class="fa-solid fa-volume-high text-xs text-emerald-300"></i>
+              <div class="w-2.5 h-28 rounded-full bg-white/20 overflow-hidden flex flex-col justify-end">
+                <div id="priv-room-vol-hud-bar" class="w-full rounded-full bg-gradient-to-t from-emerald-400 via-saffron-400 to-rose-400 transition-all duration-75" style="height:${typeof State.roomVolume === 'number' ? State.roomVolume : 100}%"></div>
+              </div>
+              <span id="priv-room-vol-hud-num" class="text-[11px] font-extrabold text-white tabular-nums">${typeof State.roomVolume === 'number' ? State.roomVolume : 100}%</span>
+            </div>
           </div>
         `);
         setTimeout(() => {
           const feed = document.getElementById('priv-room-feed-' + pr.id);
           if (feed) feed.scrollTop = feed.scrollHeight;
           this._attachPrivateVideoHandlers(pr.id);
+          this._attachPrivateRoomVolumeSlider(pr.id);
           this._renderPrivateVideoDock();
         }, 20);
         // Auto-hide the system welcome notification after 30 seconds (user chat messages stay visible until exit)
@@ -12878,19 +13124,134 @@ Object.assign(App, {
         toast(isMr() ? 'तुम्ही सीट सोडली आहे.' : 'You left the seat.', 'info');
         this.openPrivateRoom(roomId);
       },
-      toggleRoomSpeakerMute() {
-        State.roomSpeakerMuted = !State.roomSpeakerMuted;
-        const muted = !!State.roomSpeakerMuted;
-        if (typeof WebRTCAudio !== 'undefined' && typeof WebRTCAudio.setSpeakerMuted === 'function') {
-          WebRTCAudio.setSpeakerMuted(muted);
+      setRoomVolume(pct, showHud = true) {
+        const vol = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+        State.roomVolume = vol;
+        if (vol > 0) State.lastNonZeroRoomVolume = vol;
+        State.roomSpeakerMuted = (vol === 0);
+        const vol01 = vol / 100;
+        if (typeof WebRTCAudio !== 'undefined') {
+          if (typeof WebRTCAudio.setSpeakerVolume === 'function') WebRTCAudio.setSpeakerVolume(vol01);
+          if (typeof WebRTCAudio.setSpeakerMuted === 'function') WebRTCAudio.setSpeakerMuted(vol === 0);
         }
+        document.querySelectorAll('[data-priv-video-room]').forEach(el => {
+          if (el.tagName === 'VIDEO') {
+            try {
+              el.volume = vol01;
+              el.muted = (vol === 0);
+            } catch (e) {}
+          } else if (el.tagName === 'IFRAME' && el.contentWindow) {
+            try {
+              el.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [vol] }), '*');
+              el.contentWindow.postMessage(JSON.stringify({ event: 'command', func: vol === 0 ? 'mute' : 'unMute', args: '' }), '*');
+            } catch (e) {}
+          }
+        });
         document.querySelectorAll('[data-room-speaker-btn]').forEach(btn => {
-          btn.className = `w-8 h-8 rounded-full flex items-center justify-center ${muted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}`;
-          btn.title = muted
+          btn.className = `w-8 h-8 rounded-full flex items-center justify-center ${vol === 0 ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}`;
+          btn.title = vol === 0
             ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room')
             : (isMr() ? 'रूम आवाज बंद (Mute) करा' : 'Mute Room');
-          btn.innerHTML = `<i class="fa-solid ${muted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i>`;
+          btn.innerHTML = `<i class="fa-solid ${vol === 0 ? 'fa-volume-xmark' : (vol < 50 ? 'fa-volume-low' : 'fa-volume-high')} text-xs"></i>`;
         });
+        const hud = document.getElementById('priv-room-vol-hud');
+        const bar = document.getElementById('priv-room-vol-hud-bar');
+        const num = document.getElementById('priv-room-vol-hud-num');
+        const icon = document.getElementById('priv-room-vol-hud-icon');
+        if (bar) bar.style.height = vol + '%';
+        if (num) num.textContent = vol + '%';
+        if (icon) {
+          icon.className = `fa-solid ${vol === 0 ? 'fa-volume-xmark text-rose-400' : (vol < 50 ? 'fa-volume-low text-saffron-300' : 'fa-volume-high text-emerald-300')} text-xs`;
+        }
+        if (hud && showHud) {
+          hud.classList.remove('opacity-0');
+          hud.classList.add('opacity-100');
+          clearTimeout(this._roomVolHudTimer);
+          this._roomVolHudTimer = setTimeout(() => {
+            const h = document.getElementById('priv-room-vol-hud');
+            if (h) {
+              h.classList.remove('opacity-100');
+              h.classList.add('opacity-0');
+            }
+          }, 1400);
+        }
+      },
+      _attachPrivateRoomVolumeSlider(roomId) {
+        const el = document.getElementById('priv-room-vol-slider-' + roomId);
+        if (!el || el.dataset.volWired === '1') return;
+        el.dataset.volWired = '1';
+        let dragging = false;
+        let startY = 0;
+        let startVol = 100;
+        const beginDrag = (clientY) => {
+          dragging = true;
+          startY = clientY;
+          startVol = typeof State.roomVolume === 'number' ? State.roomVolume : (State.roomSpeakerMuted ? 0 : 100);
+          this.setRoomVolume(startVol, true);
+        };
+        const moveDrag = (clientY) => {
+          if (!dragging) return;
+          const deltaY = startY - clientY;
+          const sensitivity = Math.max(140, Math.min(220, el.clientHeight * 0.7 || 160));
+          const nextVol = Math.round(startVol + (deltaY / sensitivity) * 100);
+          this.setRoomVolume(nextVol, true);
+        };
+        const endDrag = () => { dragging = false; };
+
+        if (window.PointerEvent) {
+          el.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            try { el.setPointerCapture(e.pointerId); } catch (err) {}
+            beginDrag(e.clientY);
+          });
+          el.addEventListener('pointermove', (e) => {
+            if (!dragging) return;
+            e.preventDefault();
+            moveDrag(e.clientY);
+          });
+          el.addEventListener('pointerup', endDrag);
+          el.addEventListener('pointercancel', endDrag);
+        } else {
+          el.addEventListener('touchstart', (e) => {
+            if (!e.touches || !e.touches[0]) return;
+            e.preventDefault();
+            beginDrag(e.touches[0].clientY);
+          }, { passive: false });
+          el.addEventListener('touchmove', (e) => {
+            if (!dragging || !e.touches || !e.touches[0]) return;
+            e.preventDefault();
+            moveDrag(e.touches[0].clientY);
+          }, { passive: false });
+          el.addEventListener('touchend', endDrag);
+          el.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            beginDrag(e.clientY);
+            const onMove = (me) => moveDrag(me.clientY);
+            const onUp = () => {
+              endDrag();
+              window.removeEventListener('mousemove', onMove);
+              window.removeEventListener('mouseup', onUp);
+            };
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+          });
+        }
+        el.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const cur = typeof State.roomVolume === 'number' ? State.roomVolume : 100;
+          this.setRoomVolume(cur + (e.deltaY < 0 ? 5 : -5), true);
+        }, { passive: false });
+      },
+      toggleRoomSpeakerMute() {
+        const curVol = typeof State.roomVolume === 'number' ? State.roomVolume : (State.roomSpeakerMuted ? 0 : 100);
+        const willMute = !State.roomSpeakerMuted && curVol > 0;
+        if (willMute) {
+          State.lastNonZeroRoomVolume = curVol > 0 ? curVol : 100;
+          this.setRoomVolume(0, true);
+        } else {
+          this.setRoomVolume(State.lastNonZeroRoomVolume || 100, true);
+        }
+        const muted = !!State.roomSpeakerMuted;
         toast(muted
           ? (isMr() ? 'रूमचा आवाज म्यूट (Mute) केला आहे.' : 'Room audio muted.')
           : (isMr() ? 'रूमचा आवाज सुरू (Unmute) केला आहे.' : 'Room audio unmuted.'), 'info');
@@ -13275,24 +13636,53 @@ Object.assign(App, {
                   this.openPrivateRoom(roomId);
                 }
               }
+              if (payload.roomMode && !this.isPrivateRoomHost(roomId)) {
+                State.privRoomMode = State.privRoomMode || {};
+                const nextMode = payload.roomMode === 'video' ? 'video' : 'chat';
+                if (State.privRoomMode[roomId] !== nextMode) {
+                  State.privRoomMode[roomId] = nextMode;
+                  if (State.activePrivateRoomId === roomId) {
+                    this.openPrivateRoom(roomId);
+                  }
+                }
+              }
               if (payload.currentVideo && (!State.privCurrentVideo || !State.privCurrentVideo[roomId])) {
                 if (typeof this._handleIncomingPrivateVideoSync === 'function') {
-                  this._handleIncomingPrivateVideoSync(roomId, { video: payload.currentVideo, videoState: payload.videoState || null }, false);
+                  this._handleIncomingPrivateVideoSync(roomId, { video: payload.currentVideo, videoState: payload.videoState || null, roomMode: payload.roomMode }, false);
                 }
+              }
+            })
+            .on('broadcast', { event: 'priv_room_mode' }, ({ payload }) => {
+              if (!payload || payload.roomId !== roomId || !payload.roomMode) return;
+              const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+              const me = DBService.getUser(State.currentUserId);
+              if (me && payload.senderId && payload.senderId === me.id) return;
+              const ownerId = pr?.hostId || payload.hostId;
+              if (ownerId && payload.senderId && payload.senderId !== ownerId) return;
+              State.privRoomMode = State.privRoomMode || {};
+              State.privRoomMode[roomId] = payload.roomMode === 'video' ? 'video' : 'chat';
+              if (State.activePrivateRoomId === roomId) {
+                this.openPrivateRoom(roomId);
               }
             })
             .on('broadcast', { event: 'priv_video_sync' }, ({ payload }) => {
               if (!payload || payload.roomId !== roomId) return;
+              const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
               const me = DBService.getUser(State.currentUserId);
               if (me && payload.senderId && payload.senderId === me.id) return;
+              const ownerId = pr?.hostId || payload.hostId;
+              if (ownerId && payload.senderId && payload.senderId !== ownerId) return;
               if (typeof this._handleIncomingPrivateVideoSync === 'function') {
                 this._handleIncomingPrivateVideoSync(roomId, payload, false);
               }
             })
             .on('broadcast', { event: 'priv_video_control' }, ({ payload }) => {
               if (!payload || payload.roomId !== roomId) return;
+              const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
               const me = DBService.getUser(State.currentUserId);
               if (me && payload.senderId && payload.senderId === me.id) return;
+              const ownerId = pr?.hostId || payload.hostId;
+              if (ownerId && payload.senderId && payload.senderId !== ownerId) return;
               if (typeof this._applyPrivateVideoControl === 'function') {
                 this._applyPrivateVideoControl(roomId, payload);
               }
@@ -13345,7 +13735,8 @@ Object.assign(App, {
               partnerJoined: !!pr.partnerJoined,
               partnerMuted: pr.partnerMuted !== false,
               currentVideo: (State.privCurrentVideo && State.privCurrentVideo[roomId]) || pr.currentVideo || null,
-              videoState: (State.privVideoState && State.privVideoState[roomId]) || pr.videoState || null
+              videoState: (State.privVideoState && State.privVideoState[roomId]) || pr.videoState || null,
+              roomMode: (State.privRoomMode && State.privRoomMode[roomId]) || 'chat'
             }
           });
         } catch (e) {}
