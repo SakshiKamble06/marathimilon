@@ -9667,56 +9667,129 @@ Object.assign(App, {
               const pg = DBService.getPaymentConfig();
               const allowUpi = pg.enabled && pg.allowUpiUpgrade !== false;
               const allowEpin = itemType === 'plan' && pg.allowEpinUpgrade !== false;
-              let html = '';
-              if (allowEpin) {
-                html += `
-                  <div class="rounded-2xl border border-emerald-300 bg-emerald-50/70 p-3.5 space-y-2">
-                    <div class="text-xs font-extrabold text-emerald-900"><i class="fa-solid fa-key mr-1 text-emerald-700"></i>${isMr() ? 'E-Pin द्वारे झटपट अपग्रेड करा' : 'Upgrade Instantly via E-Pin'}</div>
-                    <div class="flex gap-2">
-                      <input id="co-epin-code" placeholder="${isMr() ? 'E-Pin कोड टाका (उदा. MM-XXXX)' : 'Enter E-Pin code'}" class="flex-1 px-3 py-2 rounded-xl border border-emerald-300 bg-white text-xs font-mono uppercase" />
-                      <button type="button" onclick="App.redeemCheckoutEPin()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shrink-0">
-                        ${isMr() ? 'E-Pin वापरा' : 'Apply E-Pin'}
+              const initTotal = item.price + Math.round((item.price * (pg.gstPercent || 0)) / 100);
+              const itemTitle = isMr() ? item.nameMr : item.nameEn;
+              const upiDeepUrl = `upi://pay?pa=${encodeURIComponent(pg.upiId || '')}&pn=MarathiMilan&am=${encodeURIComponent(initTotal)}&cu=INR&tn=${encodeURIComponent('Marathi Milan ' + (itemTitle || itemId))}`;
+              State._checkoutPaymentCtx = { itemType, itemId, itemTitle, upiId: pg.upiId || '', finalTotal: initTotal };
+              State._checkoutPayMode = allowUpi ? '' : (allowEpin ? 'epin' : '');
+              if (!allowUpi && !allowEpin) {
+                return `<div class="text-xs p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold">${isMr() ? 'सध्या प्लॅन अपग्रेड (UPI / E-Pin) तात्पुरते बंद आहे. कृपया अ‍ॅडमिनशी संपर्क साधा.' : 'Plan upgrade payment options (UPI / E-Pin) are currently paused by Admin.'}</div>`;
+              }
+              return `
+                <div class="space-y-3">
+                  <div class="text-xs font-extrabold text-brand-900">${isMr() ? 'पेमेंट पद्धत निवडा:' : 'Choose Payment Method:'}</div>
+                  <div class="grid ${allowUpi && allowEpin ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5">
+                    ${allowUpi ? `
+                      <button type="button" id="co-opt-upi" onclick="App.selectCheckoutPayMode('upi')"
+                        class="p-3 rounded-2xl border-2 border-saffron-500/40 bg-cream hover:bg-saffron-50 text-left transition flex items-center gap-2.5 shadow-xs">
+                        <span class="w-9 h-9 rounded-xl bg-brand-800 text-saffron-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-bolt"></i></span>
+                        <div class="min-w-0">
+                          <div class="font-extrabold text-xs text-brand-900">${isMr() ? 'Pay with UPI' : 'Pay with UPI'}</div>
+                          <div class="text-[10px] text-gray-600 truncate">${isMr() ? 'डिफॉल्ट UPI अ‍ॅप उघडा' : 'Open default UPI app'}</div>
+                        </div>
+                      </button>
+                    ` : ''}
+                    ${allowEpin ? `
+                      <button type="button" id="co-opt-epin" onclick="App.selectCheckoutPayMode('epin')"
+                        class="p-3 rounded-2xl border-2 border-emerald-400/50 bg-emerald-50/70 hover:bg-emerald-100/70 text-left transition flex items-center gap-2.5 shadow-xs">
+                        <span class="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-key"></i></span>
+                        <div class="min-w-0">
+                          <div class="font-extrabold text-xs text-emerald-950">${isMr() ? 'I have E-PIN' : 'I have E-PIN'}</div>
+                          <div class="text-[10px] text-emerald-800 truncate">${isMr() ? 'झटपट E-Pin वापरा' : 'Redeem E-Pin code'}</div>
+                        </div>
+                      </button>
+                    ` : ''}
+                  </div>
+
+                  ${allowEpin ? `
+                    <div id="co-panel-epin" class="${State._checkoutPayMode === 'epin' ? '' : 'hidden '}rounded-2xl border border-emerald-300 bg-emerald-50/80 p-3.5 space-y-2">
+                      <div class="text-xs font-extrabold text-emerald-900"><i class="fa-solid fa-key mr-1 text-emerald-700"></i>${isMr() ? 'E-Pin द्वारे झटपट अपग्रेड करा' : 'Upgrade Instantly via E-Pin'}</div>
+                      <div class="flex gap-2">
+                        <input id="co-epin-code" placeholder="${isMr() ? 'E-Pin कोड टाका (उदा. MM-XXXX)' : 'Enter E-Pin code'}" class="flex-1 px-3 py-2 rounded-xl border border-emerald-300 bg-white text-xs font-mono uppercase" />
+                        <button type="button" onclick="App.redeemCheckoutEPin()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shrink-0">
+                          ${isMr() ? 'E-Pin वापरा' : 'Apply E-Pin'}
+                        </button>
+                      </div>
+                    </div>
+                  ` : ''}
+
+                  ${allowUpi ? `
+                    <div id="co-panel-upi" class="hidden rounded-2xl border border-saffron-500/35 bg-cream p-3.5 space-y-3">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-brand-900"><i class="fa-solid fa-bolt text-saffron-600 mr-1"></i>${esc(pg.gateway)} ${isMr() ? 'ऑनलाइन पेमेंट (UPI)' : 'Online Payment (UPI)'}</span>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">₹<span id="co-upi-amt-label">${initTotal}</span></span>
+                      </div>
+                      <a id="co-upi-deep-link" href="${esc(upiDeepUrl)}"
+                        class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow">
+                        <i class="fa-solid fa-mobile-screen-button"></i>
+                        <span>${isMr() ? `डिफॉल्ट UPI अ‍ॅप उघडा (₹${initTotal})` : `Open Default UPI App (₹${initTotal})`}</span>
+                      </a>
+                      <div class="flex flex-col items-center text-center gap-2.5 pt-1">
+                        <div class="bg-white p-2 rounded-2xl border border-saffron-500/30 shadow-sm">
+                          <img id="co-upi-qr" src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(upiDeepUrl)}" alt="UPI QR"
+                            class="w-44 h-44 object-contain rounded-lg" onerror="this.style.display='none'" />
+                        </div>
+                        <div class="text-xs flex items-center gap-2 flex-wrap justify-center">
+                          <span class="text-gray-700">UPI ID: <b class="font-mono text-brand-900">${esc(pg.upiId)}</b></span>
+                          <button type="button" onclick="navigator.clipboard?.writeText('${esc(pg.upiId)}'); toast('UPI ID Copied!','success');" class="px-2.5 py-1 rounded-lg bg-white border border-saffron-500/40 text-[11px] font-bold text-brand-800 shadow-xs"><i class="fa-solid fa-copy mr-1"></i>Copy</button>
+                        </div>
+                      </div>
+                      <input id="co-txref" placeholder="${isMr() ? 'पेमेंट झाल्यावर UTR / ट्रान्झॅक्शन नंबर टाका (ऐच्छिक)' : 'UTR / Transaction Reference (optional)'}" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs" />
+                      <button type="button" onclick="App.completeCheckout('${itemType}','${itemId}')" class="w-full py-3 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold text-sm shadow">
+                        <i class="fa-solid fa-check-circle mr-1"></i>${t('payNow')}
                       </button>
                     </div>
-                  </div>`;
-              }
-              if (allowUpi) {
-                html += `
-                  <div class="rounded-2xl border border-saffron-500/30 bg-cream p-3.5 space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-xs font-extrabold text-brand-900"><i class="fa-solid fa-bolt text-saffron-600 mr-1"></i>${esc(pg.gateway)} ${isMr() ? 'ऑनलाइन पेमेंट (UPI)' : 'Online Payment (UPI)'}</span>
-                      <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">SECURE</span>
-                    </div>
-                    <div class="flex flex-col items-center text-center gap-3 py-1">
-                      <div class="bg-white p-2.5 rounded-2xl border border-saffron-500/30 shadow-sm">
-                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(`upi://pay?pa=${pg.upiId}&pn=MarathiMilan&am=${item.price}&cu=INR`)}" alt="UPI QR"
-                          class="w-52 h-52 object-contain rounded-lg" onerror="this.style.display='none'" />
-                      </div>
-                      <div class="text-xs space-y-1.5">
-                        <div class="text-gray-700">UPI ID: <b class="font-mono text-brand-900 text-sm">${esc(pg.upiId)}</b></div>
-                        <button type="button" onclick="navigator.clipboard?.writeText('${esc(pg.upiId)}'); toast('UPI ID Copied!','success');" class="px-3.5 py-1.5 rounded-lg bg-white border border-saffron-500/40 text-xs font-bold text-brand-800 shadow-sm"><i class="fa-solid fa-copy mr-1"></i>Copy UPI</button>
-                      </div>
-                    </div>
-                    <input id="co-txref" placeholder="${isMr() ? 'UTR / ट्रान्झॅक्शन रेफरन्स नंबर (ऐच्छिक)' : 'UTR / Transaction Reference (optional)'}" class="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs" />
-                  </div>`;
-              }
-              if (!allowUpi && !allowEpin) {
-                html += `<div class="text-xs p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold">${isMr() ? 'सध्या प्लॅन अपग्रेड (UPI / E-Pin) तात्पुरते बंद आहे. कृपया अ‍ॅडमिनशी संपर्क साधा.' : 'Plan upgrade payment options (UPI / E-Pin) are currently paused by Admin.'}</div>`;
-              }
-              return html;
+                  ` : ''}
+                </div>
+              `;
             })() : ''}
 
             <div class="text-[11px] text-gray-500 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
               <i class="fa-solid fa-lock mr-1 text-amber-700"></i>${t('contactLockNote')}
             </div>
 
-            ${(item.price === 0 || (DBService.getPaymentConfig().enabled && DBService.getPaymentConfig().allowUpiUpgrade !== false)) ? `
+            ${item.price === 0 ? `
               <button onclick="App.completeCheckout('${itemType}','${itemId}')" class="w-full py-3 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold text-sm shadow">
-                ${item.price === 0 ? (isMr() ? 'मोफत प्लॅन सक्रिय करा' : 'Activate Free Plan') : t('payNow')}
+                ${isMr() ? 'मोफत प्लॅन सक्रिय करा' : 'Activate Free Plan'}
               </button>
             ` : ''}
           </div>
         `);
+      },
+      selectCheckoutPayMode(mode) {
+        State._checkoutPayMode = mode;
+        const upiBtn = document.getElementById('co-opt-upi');
+        const epinBtn = document.getElementById('co-opt-epin');
+        const upiPanel = document.getElementById('co-panel-upi');
+        const epinPanel = document.getElementById('co-panel-epin');
+        if (upiBtn) {
+          upiBtn.classList.toggle('ring-2', mode === 'upi');
+          upiBtn.classList.toggle('ring-brand-800', mode === 'upi');
+        }
+        if (epinBtn) {
+          epinBtn.classList.toggle('ring-2', mode === 'epin');
+          epinBtn.classList.toggle('ring-emerald-700', mode === 'epin');
+        }
+        if (upiPanel) upiPanel.classList.toggle('hidden', mode !== 'upi');
+        if (epinPanel) epinPanel.classList.toggle('hidden', mode !== 'epin');
+        if (mode === 'epin') {
+          setTimeout(() => document.getElementById('co-epin-code')?.focus(), 50);
+        } else if (mode === 'upi') {
+          const ctx = State._checkoutPaymentCtx || {};
+          const upiLink = document.getElementById('co-upi-deep-link');
+          const url = upiLink ? upiLink.getAttribute('href') : '';
+          if (url && ctx.upiId) {
+            toast(isMr() ? `₹${ctx.finalTotal || 0} साठी तुमचे डिफॉल्ट UPI अ‍ॅप उघडत आहे...` : `Opening default UPI app for ₹${ctx.finalTotal || 0}...`, 'info');
+            try {
+              const a = document.createElement('a');
+              a.href = url;
+              a.style.display = 'none';
+              document.body.appendChild(a);
+              a.click();
+              setTimeout(() => a.remove(), 300);
+            } catch (e) {}
+          }
+        }
       },
       _calcDiscount(price, code) {
         if (!code) return { discount: 0, msg: '', validCode: null };
@@ -9757,7 +9830,22 @@ Object.assign(App, {
         document.getElementById('co-discount').textContent = '-' + formatINR(res.discount);
         const gstEl = document.getElementById('co-gst');
         if (gstEl) gstEl.textContent = '+' + formatINR(gstAmt);
-        document.getElementById('co-total').textContent = formatINR(afterDisc + gstAmt);
+        const finalTotal = afterDisc + gstAmt;
+        document.getElementById('co-total').textContent = formatINR(finalTotal);
+        if (State._checkoutPaymentCtx) {
+          State._checkoutPaymentCtx.finalTotal = finalTotal;
+          const upiUrl = `upi://pay?pa=${encodeURIComponent(State._checkoutPaymentCtx.upiId || '')}&pn=MarathiMilan&am=${encodeURIComponent(finalTotal)}&cu=INR&tn=${encodeURIComponent('Marathi Milan ' + (State._checkoutPaymentCtx.itemTitle || itemId))}`;
+          const linkEl = document.getElementById('co-upi-deep-link');
+          if (linkEl) {
+            linkEl.setAttribute('href', upiUrl);
+            const sp = linkEl.querySelector('span');
+            if (sp) sp.textContent = isMr() ? `डिफॉल्ट UPI अ‍ॅप उघडा (₹${finalTotal})` : `Open Default UPI App (₹${finalTotal})`;
+          }
+          const amtLbl = document.getElementById('co-upi-amt-label');
+          if (amtLbl) amtLbl.textContent = String(finalTotal);
+          const qrEl = document.getElementById('co-upi-qr');
+          if (qrEl) qrEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(upiUrl)}`;
+        }
         const msgEl = document.getElementById('co-coupon-msg');
         msgEl.className = 'text-[11px] mt-1 font-semibold ' + (res.err ? 'text-rose-600' : 'text-emerald-700');
         msgEl.textContent = res.msg;
