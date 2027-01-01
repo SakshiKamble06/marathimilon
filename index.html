@@ -14027,7 +14027,7 @@ Object.assign(App, {
                     <i class="fa-solid fa-microphone-lines text-brand-950 text-xs sm:text-sm"></i>
                   </div>
                   <div class="min-w-0 flex-1">
-                    <div class="font-extrabold text-sm leading-snug text-white line-clamp-2 sm:truncate">${esc((isMr() ? (r.titleMr || r.titleEn) : (r.titleEn || r.titleMr)) || (isMr() ? 'व्हॉइस रूम' : 'Voice Room'))}</div>
+                    <div class="font-extrabold text-sm leading-snug text-white break-words">${esc((isMr() ? (r.titleMr || r.titleEn) : (r.titleEn || r.titleMr)) || (isMr() ? 'व्हॉइस रूम' : 'Voice Room'))}</div>
                     <div class="hidden sm:flex text-[10px] text-saffron-400 items-center gap-2 flex-wrap">
                       <span class="inline-flex items-center gap-1 text-emerald-400 font-bold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>LIVE</span>
                       <span>${esc(r.category || 'Marathi Mingle')}</span>
