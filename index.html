@@ -1504,7 +1504,7 @@ main, #app, .dashboard-container {
         return user;
       },
       updateUser(id, patch) {
-        const idx = this._data.users.findIndex(u => u.id === id);
+        const idx = this._data.users.findIndex(u => u.id === id || (u.supabaseUserId && u.supabaseUserId === id));
         if (idx === -1) return null;
         this._data.users[idx] = { ...this._data.users[idx], ...patch };
         this.save();
@@ -11233,6 +11233,13 @@ Object.assign(App, {
           this.navigate('plans');
           return;
         }
+        const myIds = [me?.id, me?.supabaseUserId].filter(Boolean);
+        const existingOwned = DBService.getPrivateRooms().find(pr => myIds.includes(pr.hostId));
+        if (existingOwned) {
+          toast(isMr() ? 'एका युझरला स्वतःची फक्त १ खाजगी रूम बनवता येते!' : 'Each user can create only 1 personal private room.', 'warn');
+          this.openPrivateRoom(existingOwned.id);
+          return;
+        }
         openModal(`
           <div class="p-5 space-y-4 max-w-sm mx-auto">
             <div class="flex items-center justify-between border-b pb-3">
@@ -11274,7 +11281,8 @@ Object.assign(App, {
           this.navigate('plans');
           return;
         }
-        const existingOwned = DBService.getPrivateRooms().find(pr => pr.hostId === me.id);
+        const myIds = [me?.id, me?.supabaseUserId].filter(Boolean);
+        const existingOwned = DBService.getPrivateRooms().find(pr => myIds.includes(pr.hostId));
         if (existingOwned) {
           toast(isMr() ? 'एका युझरला स्वतःची फक्त १ खाजगी रूम बनवता येते!' : 'Each user can create only 1 personal private room.', 'warn');
           this.openPrivateRoom(existingOwned.id);
@@ -14333,7 +14341,7 @@ Object.assign(App, {
               <div class="flex gap-1.5 overflow-x-auto hide-scrollbar">
                 <button type="button" onclick="App.toggleYoEmojiTray('${r.id}')"
                   class="shrink-0 px-2.5 py-1 rounded-full bg-saffron-500/25 hover:bg-saffron-500/45 border border-saffron-400/50 text-[11px] font-bold text-saffron-200 flex items-center gap-1 transition active:scale-90"
-                  title="${isMr() ? 'सर्व इमोशन व स्मायली' : 'All Emotions & Smileys'}">
+                  title="${isMr() ? 'इमोजी' : 'Emojis'}">
                   <span>😊</span><span class="text-[9px]">${isMr() ? 'इमोजी' : 'Emotions'}</span>
                 </button>
                 ${[
@@ -14355,8 +14363,7 @@ Object.assign(App, {
 
             <!-- Yo Voice Chat Full Emotion & Smiley Tray (collapsible) -->
             <div id="yo-emoji-tray-${r.id}" class="glass-card hidden mx-3 sm:mx-4 mb-2 p-2.5 max-h-48 overflow-y-auto space-y-2">
-              <div class="flex items-center justify-between text-[10px] font-bold text-saffron-300 px-1">
-                <span><i class="fa-solid fa-face-smile mr-1"></i>${isMr() ? 'Yo व्हॉइस रूम — इमोशन व स्मायली' : 'Yo Voice Room — Emotions & Smileys'}</span>
+              <div class="flex items-center justify-end px-1">
                 <button type="button" onclick="App.toggleYoEmojiTray('${r.id}')" class="w-5 h-5 rounded-full bg-white/10 hover:bg-white/25 flex items-center justify-center text-white"><i class="fa-solid fa-xmark text-[10px]"></i></button>
               </div>
               ${[
@@ -14890,7 +14897,7 @@ Object.assign(App, {
         return { id: 'guest', name: isMr() ? 'सदस्य' : 'Member' };
       },
       _formatRoomMsgHtml(text) {
-        return esc(text || '').replace(/(@[\p{L}\p{N}_.-]+)/gu, '<span class="px-1 rounded bg-saffron-500/30 text-saffron-200 font-bold">$1</span>');
+        return esc(text || '').replace(/(@[\p{L}\p{M}\p{N}_.-]+)/gu, '<span class="px-1 rounded bg-saffron-500/30 text-saffron-200 font-bold">$1</span>');
       },
       mentionMemberInRoom(roomId, memberName) {
         const cleanName = String(memberName || '').trim();
@@ -16029,13 +16036,20 @@ Object.assign(App, {
           }
         }
       },
+      isSelfUser(userId) {
+        if (!userId || State.role !== 'user') return false;
+        if (userId === State.currentUserId) return true;
+        const me = DBService.getUser(State.currentUserId);
+        if (!me) return false;
+        return userId === me.id || (me.supabaseUserId && userId === me.supabaseUserId);
+      },
       async handleProfilePhotoUpload(e, userId) {
         const input = e?.target;
         const file = input?.files?.[0];
         if (!file) return;
         if (input) input.value = '';
 
-        if (State.role !== 'admin' && userId !== State.currentUserId) {
+        if (State.role !== 'admin' && !this.isSelfUser(userId)) {
           toast(isMr() ? 'इतर सदस्यांचा प्रोफाइल फोटो बदलण्याची परवानगी नाही.' : 'You can only update your own profile photo.', 'error');
           return;
         }
@@ -16116,7 +16130,7 @@ Object.assign(App, {
         );
       },
       openEditProfileModal(userId, isAdmin) {
-        if (State.role !== 'admin' && userId !== State.currentUserId) {
+        if (State.role !== 'admin' && !this.isSelfUser(userId)) {
           toast(isMr() ? 'इतर सदस्यांची प्रोफाइल बदलण्याची परवानगी नाही.' : 'Access denied: You can only edit your own profile.', 'error');
           return;
         }
@@ -16321,7 +16335,7 @@ Object.assign(App, {
       openBioEditorModal(userId) {
         const u = DBService.getUser(userId);
         if (!u) return;
-        if (State.role !== 'admin' && userId !== State.currentUserId) {
+        if (State.role !== 'admin' && !this.isSelfUser(userId)) {
           toast(isMr() ? 'फक्त स्वतःचा बायो बदलता येतो.' : 'You can only edit your own bio.', 'error');
           return;
         }
@@ -16388,7 +16402,7 @@ Object.assign(App, {
       },
       saveQuickBio(e, userId) {
         e.preventDefault();
-        if (State.role !== 'admin' && userId !== State.currentUserId) {
+        if (State.role !== 'admin' && !this.isSelfUser(userId)) {
           toast(isMr() ? 'इतर सदस्यांचा बायो बदलण्याची परवानगी नाही.' : 'Unauthorized bio update blocked.', 'error');
           return;
         }
@@ -16420,7 +16434,7 @@ Object.assign(App, {
       },
       saveMemberProfile(e, userId, isAdmin) {
         e.preventDefault();
-        if (State.role !== 'admin' && userId !== State.currentUserId) {
+        if (State.role !== 'admin' && !this.isSelfUser(userId)) {
           toast(isMr() ? 'इतर सदस्यांची प्रोफाइल बदलण्याची परवानगी नाही.' : 'Unauthorized profile update blocked.', 'error');
           return;
         }
