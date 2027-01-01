@@ -13392,9 +13392,7 @@ Object.assign(App, {
               const allLocked = !!r.allSeatsLocked;
               const canManage = this.canManagePublicRoom(r);
               return canManage ? `
-                <div class="px-3 sm:px-4 pt-2 flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
-                  <span class="text-saffron-200 font-bold"><i class="fa-solid fa-shield-halved mr-1"></i>${isMr() ? 'होस्ट कंट्रोल्स (सीटवर क्लिक करून Mute/Take Down/Kick/Ban)' : 'Host Controls (Click any seat to moderate)'}</span>
-                  <button type="button" onclick="App.openPubTickerSettingsModal()" class="px-2.5 py-1 rounded-full font-bold transition bg-saffron-500/90 hover:bg-saffron-400 text-brand-950 shadow" title="${isMr() ? 'Notification पट्टी सेटिंग्ज' : 'Ticker Notification Settings'}"><i class="fa-solid fa-bullhorn mr-1"></i>${isMr() ? 'सूचना पट्टी' : 'Ticker'}</button>
+                <div class="px-3 sm:px-4 pt-2 flex items-center justify-end gap-1.5 text-[10px]">
                   <button type="button" onclick="App.toggleAllSeatsLock('${r.id}')" class="px-2.5 py-1 rounded-full font-bold transition ${allLocked ? 'bg-amber-500 text-brand-950' : 'bg-white/15 hover:bg-white/25 text-white border border-white/20'}">
                     <i class="fa-solid ${allLocked ? 'fa-lock' : 'fa-lock-open'} mr-1"></i>${allLocked ? (isMr() ? 'सर्व सीट्स अनलॉक करा' : 'Unlock All Seats') : (isMr() ? 'सर्व सीट्स लॉक करा' : 'Lock All Seats')}
                   </button>
