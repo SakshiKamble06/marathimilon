@@ -704,6 +704,9 @@ main, #app, .dashboard-container {
   <!-- Minimized Voice Room Floating Bar -->
   <div id="voice-mini-bar" class="hidden fixed bottom-20 sm:bottom-5 right-3 sm:right-5 z-40 max-w-[330px] w-[calc(100%-1.5rem)]"></div>
 
+  <!-- Live Private Room Video Dock (Dashboard / Chat / App-wide) -->
+  <div id="priv-video-dock" class="hidden fixed bottom-20 sm:bottom-5 left-3 sm:left-5 z-40 max-w-[350px] w-[calc(100%-1.5rem)]"></div>
+
   <!-- Core Modules -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
@@ -1092,6 +1095,29 @@ main, #app, .dashboard-container {
           this._data = structuredClone(DEFAULT_SEED);
           this.save();
         }
+        try {
+          const savedPrivacy = localStorage.getItem('mm_privacy_config_v1');
+          if (savedPrivacy) {
+            const parsedPrivacy = JSON.parse(savedPrivacy);
+            if (parsedPrivacy && typeof parsedPrivacy === 'object') {
+              this._data.privacyConfig = { ...(this._data.privacyConfig || {}), ...parsedPrivacy };
+            }
+          }
+          const savedContact = localStorage.getItem('mm_contact_config_v1');
+          if (savedContact) {
+            const parsedContact = JSON.parse(savedContact);
+            if (parsedContact && typeof parsedContact === 'object') {
+              this._data.contactConfig = { ...(this.getContactConfig() || {}), ...parsedContact };
+            }
+          }
+          const savedSupabase = localStorage.getItem('mm_supabase_config_v1');
+          if (savedSupabase) {
+            const parsedSupabase = JSON.parse(savedSupabase);
+            if (parsedSupabase && typeof parsedSupabase === 'object') {
+              this._data.supabaseConfig = { ...(this._data.supabaseConfig || {}), ...parsedSupabase };
+            }
+          }
+        } catch (e) {}
         return this._data;
       },
       save() {
@@ -1106,18 +1132,46 @@ main, #app, .dashboard-container {
           return false;
         }
       },
+      _getPreservedConfigs() {
+        let privacyConfig = structuredClone(this._data?.privacyConfig || DEFAULT_SEED.privacyConfig);
+        let contactConfig = structuredClone(this.getContactConfig());
+        let supabaseConfig = structuredClone(this.getSupabaseConfig());
+        try {
+          const savedPrivacy = localStorage.getItem('mm_privacy_config_v1');
+          if (savedPrivacy) {
+            const p = JSON.parse(savedPrivacy);
+            if (p && typeof p === 'object') privacyConfig = { ...privacyConfig, ...p };
+          }
+          const savedContact = localStorage.getItem('mm_contact_config_v1');
+          if (savedContact) {
+            const c = JSON.parse(savedContact);
+            if (c && typeof c === 'object') contactConfig = { ...contactConfig, ...c };
+          }
+          const savedSupabase = localStorage.getItem('mm_supabase_config_v1');
+          if (savedSupabase) {
+            const s = JSON.parse(savedSupabase);
+            if (s && typeof s === 'object') supabaseConfig = { ...supabaseConfig, ...s };
+          }
+        } catch (e) {}
+        return { privacyConfig, contactConfig, supabaseConfig };
+      },
       resetAll() {
+        const preserved = this._getPreservedConfigs();
         this._data = structuredClone(DEFAULT_SEED);
+        this._data.privacyConfig = preserved.privacyConfig;
+        this._data.contactConfig = preserved.contactConfig;
+        this._data.supabaseConfig = preserved.supabaseConfig;
         this.save();
       },
       clearDemoData() {
+        const preserved = this._getPreservedConfigs();
         const keepPlans = this._data?.plans || DEFAULT_SEED.plans;
         const keepAddons = this._data?.addons || DEFAULT_SEED.addons;
         const keepCoupons = this._data?.coupons || DEFAULT_SEED.coupons;
-        const keepPrivacy = this._data?.privacyConfig || DEFAULT_SEED.privacyConfig;
-        const keepSupabase = this.getSupabaseConfig();
+        const keepPrivacy = preserved.privacyConfig;
+        const keepSupabase = preserved.supabaseConfig;
         const keepAdmin = this.getAdminProfile();
-        const keepContact = this.getContactConfig();
+        const keepContact = preserved.contactConfig;
         const keepPayment = this.getPaymentConfig();
         this._data = {
           meta: { version: 2, clearedDemoAt: new Date().toISOString() },
@@ -1431,6 +1485,7 @@ main, #app, .dashboard-container {
       getPrivacyConfig() { return this._data.privacyConfig; },
       updatePrivacyConfig(patch) {
         this._data.privacyConfig = { ...this._data.privacyConfig, ...patch, lastUpdated: new Date().toISOString().slice(0, 10) };
+        try { localStorage.setItem('mm_privacy_config_v1', JSON.stringify(this._data.privacyConfig)); } catch (e) {}
         this.save();
       },
       getContactConfig() {
@@ -1452,6 +1507,7 @@ main, #app, .dashboard-container {
       },
       updateContactConfig(patch) {
         this._data.contactConfig = { ...this.getContactConfig(), ...patch, updatedAt: new Date().toISOString() };
+        try { localStorage.setItem('mm_contact_config_v1', JSON.stringify(this._data.contactConfig)); } catch (e) {}
         this.logActivity('Updated Contact Us page settings');
         this.save();
       },
@@ -1742,6 +1798,51 @@ main, #app, .dashboard-container {
           this.save();
         }
       },
+      getStaffTargets() {
+        if (!Array.isArray(this._data.staffTargets)) {
+          this._data.staffTargets = [
+            {
+              id: 'TGT-DEMO-1',
+              title: 'साप्ताहिक १० KYC प्रोफाइल धमाका',
+              period: 'weekly',
+              role: 'All',
+              metric: 'approved',
+              targetCount: 10,
+              rewardAmount: 500,
+              offerText: '₹५०० कॅश बोनस + Star Performer बॅज',
+              endDate: addDaysISO(7).slice(0, 10),
+              active: true,
+              awardedStaffIds: [],
+              createdAt: new Date().toISOString()
+            }
+          ];
+        }
+        return this._data.staffTargets;
+      },
+      addStaffTarget(tgt) {
+        const list = this.getStaffTargets();
+        list.unshift(tgt);
+        this.logActivity(`Created ${tgt.period} target for ${tgt.role}: ${tgt.title} (Reward ₹${tgt.rewardAmount || 0})`);
+        this.save();
+        if (typeof this.isSupabaseActive === 'function' && this.isSupabaseActive()) {
+          const sb = this.getSupabase();
+          if (sb && typeof sb.upsertStaffTarget === 'function') {
+            sb.upsertStaffTarget(tgt).catch(err => console.warn('Supabase staff_targets upsert skipped:', err?.message || err));
+          }
+        }
+        return tgt;
+      },
+      deleteStaffTarget(id) {
+        this._data.staffTargets = this.getStaffTargets().filter(x => x.id !== id);
+        this.logActivity(`Deleted staff target: ${id}`);
+        this.save();
+        if (typeof this.isSupabaseActive === 'function' && this.isSupabaseActive()) {
+          const sb = this.getSupabase();
+          if (sb && typeof sb.deleteStaffTargetRemote === 'function') {
+            sb.deleteStaffTargetRemote(id).catch(err => console.warn('Supabase staff_targets delete skipped:', err?.message || err));
+          }
+        }
+      },
       getPayoutRequests() {
         if (!Array.isArray(this._data.payoutRequests)) {
           this._data.payoutRequests = [
@@ -1916,12 +2017,14 @@ main, #app, .dashboard-container {
           throw new Error('Never paste a service_role or sb_secret_ key in the browser.');
         }
         this._data.supabaseConfig = { ...this.getSupabaseConfig(), ...patch, disabled: false, updatedAt: new Date().toISOString() };
+        try { localStorage.setItem('mm_supabase_config_v1', JSON.stringify(this._data.supabaseConfig)); } catch (e) {}
         if (typeof SupabaseAdapter !== 'undefined') SupabaseAdapter.resetClient();
         this.logActivity('Updated Supabase URL & Anon Key settings');
         this.save();
       },
       clearSupabaseConfig() {
         this._data.supabaseConfig = { url: '', anonKey: '', disabled: true, updatedAt: new Date().toISOString() };
+        try { localStorage.setItem('mm_supabase_config_v1', JSON.stringify(this._data.supabaseConfig)); } catch (e) {}
         if (typeof SupabaseAdapter !== 'undefined') SupabaseAdapter.resetClient();
         this.logActivity('Cleared Supabase settings (reverted to localStorage)');
         this.save();
@@ -2084,6 +2187,30 @@ main, #app, .dashboard-container {
           .single();
         if (error) throw error;
         return data?.value || DBService.getPrivacyConfig();
+      },
+      async fetchPublicContactConfig() {
+        const sb = this.getClient();
+        if (!sb) return DBService.getContactConfig();
+        const { data, error } = await sb
+          .from('app_settings')
+          .select('value')
+          .eq('key', 'contact_config')
+          .maybeSingle();
+        if (error) throw error;
+        return data?.value || null;
+      },
+      async savePublicContactAndPrivacyConfig(contactCfg, privacyCfg) {
+        const sb = this.getClient();
+        if (!sb) return false;
+        const rows = [];
+        if (contactCfg) rows.push({ key: 'contact_config', value: contactCfg, is_public: true });
+        if (privacyCfg) rows.push({ key: 'privacy_config', value: privacyCfg, is_public: true });
+        if (!rows.length) return false;
+        const { error } = await sb
+          .from('app_settings')
+          .upsert(rows, { onConflict: 'key' });
+        if (error) throw error;
+        return true;
       },
 
       // --- Profiles & Consent-Gated Private Contacts ---
@@ -2518,6 +2645,44 @@ main, #app, .dashboard-container {
         const sb = this.getClient();
         if (!sb || !momentId) return false;
         const { error } = await sb.from('moments').delete().eq('id', momentId);
+        if (error) throw error;
+        return true;
+      },
+
+      async fetchStaffTargets() {
+        const sb = this.getClient();
+        if (!sb) return [];
+        const { data, error } = await sb.from('staff_targets').select('*').order('created_at', { ascending: false });
+        if (error) throw error;
+        return data || [];
+      },
+
+      async upsertStaffTarget(t) {
+        const sb = this.getClient();
+        if (!sb || !t || !t.id) return null;
+        const { data, error } = await sb.from('staff_targets').upsert({
+          id: t.id,
+          title: String(t.title || ''),
+          period: t.period === 'monthly' ? 'monthly' : 'weekly',
+          role: String(t.role || 'All'),
+          metric: String(t.metric || 'approved'),
+          target_count: Math.max(1, Number(t.targetCount) || 1),
+          reward_amount: Math.max(0, Number(t.rewardAmount) || 0),
+          offer_text: String(t.offerText || ''),
+          end_date: t.endDate || null,
+          active: t.active !== false,
+          awarded_staff_ids: Array.isArray(t.awardedStaffIds) ? t.awardedStaffIds : [],
+          created_at: t.createdAt || new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }).select().single();
+        if (error) throw error;
+        return data;
+      },
+
+      async deleteStaffTargetRemote(targetId) {
+        const sb = this.getClient();
+        if (!sb || !targetId) return false;
+        const { error } = await sb.from('staff_targets').delete().eq('id', targetId);
         if (error) throw error;
         return true;
       },
@@ -3416,6 +3581,38 @@ main, #app, .dashboard-container {
         if (u.supabaseUserId && State.onlineUserIds.has(u.supabaseUserId)) return true;
       }
       return u.online === true && u.isLoggedIn === true;
+    }
+    function formatLastSeen(u, compact = false) {
+      const mr = isMr();
+      if (isUserOnline(u)) return mr ? 'ऑनलाइन' : 'Online';
+      const raw = u && (u.lastSeen || u.last_seen_at);
+      if (!raw) return mr ? 'ऑफलाइन' : 'Offline';
+      const dt = new Date(raw);
+      if (Number.isNaN(dt.getTime())) return mr ? 'ऑफलाइन' : 'Offline';
+      const diffMs = Math.max(0, Date.now() - dt.getTime());
+      const diffMin = Math.floor(diffMs / 60000);
+      const timeStr = dt.toLocaleTimeString(mr ? 'mr-IN' : 'en-IN', { hour: '2-digit', minute: '2-digit' });
+      let label = '';
+      if (diffMin < 1) {
+        label = mr ? 'आत्ताच' : 'just now';
+      } else if (diffMin < 60) {
+        label = mr ? `${diffMin} मिनिटांपूर्वी` : `${diffMin}m ago`;
+      } else {
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const dtDayStart = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime();
+        const dayDiff = Math.round((todayStart - dtDayStart) / 86400000);
+        if (dayDiff === 0) {
+          label = mr ? `आज, ${timeStr}` : `Today, ${timeStr}`;
+        } else if (dayDiff === 1) {
+          label = mr ? `काल, ${timeStr}` : `Yesterday, ${timeStr}`;
+        } else {
+          const dateStr = dt.toLocaleDateString(mr ? 'mr-IN' : 'en-IN', { day: 'numeric', month: 'short' });
+          label = `${dateStr}, ${timeStr}`;
+        }
+      }
+      if (compact) return label;
+      return mr ? `अखेरचे ऑनलाइन: ${label}` : `Last seen: ${label}`;
     }
     function formatDistrictTaluka(u) {
       if (!u) return '';
@@ -4912,7 +5109,83 @@ main, #app, .dashboard-container {
         this.render();
         this.startLiveRoomTicker();
         this.restoreSupabaseSession();
+        if (typeof this.startLastSeenHeartbeat === 'function') this.startLastSeenHeartbeat();
+        if (typeof this.syncPublicContactAndPrivacy === 'function') this.syncPublicContactAndPrivacy();
         if (typeof this.initInviteRealtimeListener === 'function') this.initInviteRealtimeListener();
+      },
+      _lastSeenTouchAt: 0,
+      _lastSeenTimer: null,
+      async touchUserLastSeen(force = false) {
+        try {
+          if (State.role !== 'user' || !State.currentUserId) return;
+          const nowMs = Date.now();
+          if (!force && (nowMs - this._lastSeenTouchAt < 45000)) return;
+          this._lastSeenTouchAt = nowMs;
+          const nowIso = new Date(nowMs).toISOString();
+          const cur = DBService.getUser(State.currentUserId);
+          if (cur) {
+            cur.lastSeen = nowIso;
+            DBService.save();
+          }
+          if (DBService.isSupabaseActive() && typeof SupabaseService !== 'undefined') {
+            const sb = SupabaseService.getClient();
+            const uid = (cur && cur.supabaseUserId) || State.currentUserId;
+            if (sb && uid) {
+              await sb.from('profiles').update({ last_seen_at: nowIso }).eq('id', uid).catch(() => {});
+            }
+          }
+        } catch (e) {}
+      },
+      startLastSeenHeartbeat() {
+        if (this._lastSeenTimer) return;
+        this.touchUserLastSeen(true);
+        this._lastSeenTimer = setInterval(() => {
+          if (document.visibilityState === 'visible' && State.role === 'user') {
+            this.touchUserLastSeen(false);
+          }
+        }, 60000);
+        document.addEventListener('visibilitychange', () => {
+          if (State.role === 'user') {
+            this.touchUserLastSeen(document.visibilityState === 'hidden');
+          }
+        });
+      },
+      async syncPublicContactAndPrivacy() {
+        try {
+          if (!DBService.isSupabaseActive() || typeof SupabaseService === 'undefined') return;
+          let changed = false;
+          const [remoteContact, remotePrivacy] = await Promise.all([
+            SupabaseService.fetchPublicContactConfig().catch(() => null),
+            SupabaseService.fetchPublicPrivacyConfig().catch(() => null)
+          ]);
+          if (remotePrivacy && typeof remotePrivacy === 'object') {
+            DBService.updatePrivacyConfig(remotePrivacy);
+            changed = true;
+          }
+          if (remoteContact && typeof remoteContact === 'object') {
+            DBService.updateContactConfig(remoteContact);
+            changed = true;
+          }
+          const sb = SupabaseService.getClient();
+          if (sb) {
+            const { data: sbSettingsRow } = await sb
+              .from('app_settings')
+              .select('value')
+              .eq('key', 'supabase_client_settings')
+              .maybeSingle()
+              .catch(() => ({ data: null }));
+            if (sbSettingsRow && sbSettingsRow.value && typeof sbSettingsRow.value === 'object') {
+              const cur = DBService.getSupabaseConfig();
+              if (!cur.disabled) {
+                DBService.updateSupabaseConfig(sbSettingsRow.value);
+                if (State.view === 'admin' && State.adminTab === 'supabase') changed = true;
+              }
+            }
+          }
+          if (changed && ['contact', 'landing', 'about', 'home', 'admin'].includes(State.view)) {
+            this.render();
+          }
+        } catch (e) {}
       },
       _screenshotShieldTimer: null,
       _ensureScreenshotOverlay() {
@@ -5030,6 +5303,7 @@ main, #app, .dashboard-container {
           isBlocked: !!p.is_blocked,
           isVerified: !!p.is_verified,
           online: true,
+          lastSeen: p.last_seen_at || p.updated_at || '',
           planId: p.plan_id || 'free',
           planStart: p.plan_started_at || new Date().toISOString(),
           planExpiry: p.plan_expires_at || addDaysISO(3650),
@@ -5302,6 +5576,31 @@ main, #app, .dashboard-container {
               console.warn('Supabase payments sync skipped:', payErr?.message || payErr);
             }
           }
+          // Sync Staff Targets (Weekly/Monthly Offers & Win Rewards)
+          try {
+            if (typeof sb.fetchStaffTargets === 'function') {
+              const sbTargets = await sb.fetchStaffTargets();
+              if (Array.isArray(sbTargets) && sbTargets.length > 0) {
+                DBService._data.staffTargets = sbTargets.map(row => ({
+                  id: row.id,
+                  title: row.title || '',
+                  period: row.period || 'weekly',
+                  role: row.role || 'All',
+                  metric: row.metric || 'approved',
+                  targetCount: Number(row.target_count) || 1,
+                  rewardAmount: Number(row.reward_amount) || 0,
+                  offerText: row.offer_text || '',
+                  endDate: row.end_date || '',
+                  active: row.active !== false,
+                  awardedStaffIds: Array.isArray(row.awarded_staff_ids) ? row.awarded_staff_ids : [],
+                  createdAt: row.created_at || new Date().toISOString()
+                }));
+                DBService.save();
+              }
+            }
+          } catch (tgtErr) {
+            console.warn('Supabase staff_targets sync skipped:', tgtErr?.message || tgtErr);
+          }
           // Sync Staff Portal Accounts, CRM Leads & Family Meetings (admin-accessible via RLS)
           try {
             if (typeof sb.fetchStaffPortalAccounts === 'function') {
@@ -5449,6 +5748,7 @@ main, #app, .dashboard-container {
             const myKey = (me && (me.supabaseUserId || me.id)) || State.currentUserId || ('guest_' + Math.random().toString(36).slice(2, 8));
             const presenceCh = sb.channel('mm-live-presence', { config: { presence: { key: myKey } } });
             const syncPresenceSet = () => {
+              const prevSet = State.onlineUserIds instanceof Set ? new Set(State.onlineUserIds) : new Set();
               const st = presenceCh.presenceState() || {};
               const onlineSet = new Set();
               Object.values(st).forEach(arr => {
@@ -5456,6 +5756,12 @@ main, #app, .dashboard-container {
                   if (item && item.userId) onlineSet.add(item.userId);
                   if (item && item.supabaseUserId) onlineSet.add(item.supabaseUserId);
                 });
+              });
+              prevSet.forEach(uid => {
+                if (!onlineSet.has(uid)) {
+                  const uLeft = DBService.getUser(uid);
+                  if (uLeft) uLeft.lastSeen = new Date().toISOString();
+                }
               });
               State.onlineUserIds = onlineSet;
               if (State.view === 'matches' || State.view === 'chat' || State.view === 'profile' || State.view === 'voice') {
@@ -6014,6 +6320,7 @@ main, #app, .dashboard-container {
           default: root.innerHTML = State.role === 'user' ? this.viewHome() : this.viewLanding();
         }
         if (typeof window.MM_updateMobileMenu === 'function') window.MM_updateMobileMenu();
+        if (typeof this._renderPrivateVideoDock === 'function') this._renderPrivateVideoDock();
       },
       renderDesktopSidebar() {
         const aside = document.getElementById('desktop-sidebar');
@@ -7052,7 +7359,8 @@ Object.assign(App, {
               <p class="text-xs text-gray-500 mt-1">${mr ? 'कृपया खालील ३ टप्प्यांमधील माहिती भरा. माइक बटण दाबून मराठीत बोलूनही भरता येते.' : 'Please complete the 3 sections below. Tap the mic icon for Marathi (mr-IN) voice typing.'}</p>
             </div>
             ${(() => {
-              const refCode = State.pendingRefCode || localStorage.getItem('mm_pending_ref_v1') || '';
+              const inputRefCode = (document.getElementById('reg-refcode')?.value || '').trim().toUpperCase();
+        const refCode = inputRefCode || String(State.pendingRefCode || localStorage.getItem('mm_pending_ref_v1') || '').trim().toUpperCase();
               if (!refCode) return '';
               return `<div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800 flex items-center justify-between gap-2">
                 <span><i class="fa-solid fa-gift mr-1"></i>${mr ? `रेफरल कोड लागू आहे: ${esc(refCode)}` : `Referral Code Applied: ${esc(refCode)}`}</span>
@@ -7406,6 +7714,19 @@ Object.assign(App, {
               </section>
 
               <div data-reg-step="6" class="hidden space-y-3">
+                <div class="rounded-2xl border border-emerald-300 bg-emerald-50/70 p-3.5 space-y-2">
+                  <label for="reg-refcode" class="flex items-center gap-1.5 text-xs font-extrabold text-emerald-950">
+                    <i class="fa-solid fa-gift text-emerald-600"></i>
+                    <span>${mr ? 'रेफरल कोड (ऐच्छिक — मित्राचा कोड असल्यास टाका)' : 'Referral Code (Optional — enter friend’s code)'}</span>
+                  </label>
+                  <input id="reg-refcode" name="referralCodeInput" type="text" autocomplete="off"
+                    value="${esc(State.pendingRefCode || (typeof localStorage !== 'undefined' ? (localStorage.getItem('mm_pending_ref_v1') || '') : ''))}"
+                    placeholder="MM-XXXXXX"
+                    class="w-full px-3 py-2 rounded-xl bg-white text-brand-900 placeholder-gray-400 font-mono font-bold text-sm uppercase tracking-wider border border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <p class="text-[11px] text-emerald-800 leading-snug">
+                    ${mr ? 'KYC मंजूर झाल्यावर तुम्हाला व तुमच्या मित्राला प्रत्येकी +३ मोफत चॅट क्रेडिट्स मिळतील!' : 'Once KYC is approved, both you and your friend get +3 free Chat Credits!'}
+                  </p>
+                </div>
                 <div class="rounded-2xl border border-saffron-400/50 bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 text-white p-3.5 sm:p-4 space-y-2 shadow-sm">
                   <label for="reg-epin" class="flex items-center gap-1.5 text-xs font-extrabold">
                     <i class="fa-solid fa-key text-saffron-300"></i>
@@ -7970,7 +8291,8 @@ Object.assign(App, {
 
         const loginId = check.mobile || ('MM' + String(Date.now()).slice(-6));
         const loginPassword = (typeof generateRandomPassword === 'function') ? generateRandomPassword(6) : ('MM' + Math.random().toString(36).slice(2, 8).toUpperCase());
-        const refCode = State.pendingRefCode || localStorage.getItem('mm_pending_ref_v1') || '';
+        const inputRefCode = (document.getElementById('reg-refcode')?.value || '').trim().toUpperCase();
+        const refCode = inputRefCode || String(State.pendingRefCode || localStorage.getItem('mm_pending_ref_v1') || '').trim().toUpperCase();
         const uniqueId = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
           ? 'u_' + crypto.randomUUID()
           : 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
@@ -8943,6 +9265,8 @@ Object.assign(App, {
             </div>
 
             <!-- Renewal Reminder Banner -->
+            ${this._renderLiveRoomVideoBanner()}
+            ${this._renderUserReferralDashboardCard(user)}
             ${statusKey !== 'active' ? `
               <div class="rounded-2xl bg-amber-50 border-2 border-amber-300 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-start gap-3">
@@ -10127,6 +10451,7 @@ Object.assign(App, {
         State.raisedHands = State.raisedHands || {};
         return `
           <div class="space-y-4">
+            ${this._renderLiveRoomVideoBanner()}
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h1 class="text-2xl font-extrabold text-brand-900">🎙️ ${isMr() ? 'व्हॉइस रूम्स — थेट संवाद' : 'Voice Rooms — Live Conversations'}</h1>
@@ -10610,6 +10935,32 @@ Object.assign(App, {
                 resolver(payload.room);
               }
             })
+            .on('broadcast', { event: 'private_room_video_sync' }, ({ payload }) => {
+              if (!payload || !payload.roomId) return;
+              if (State.role !== 'user') return;
+              const me = DBService.getUser(State.currentUserId);
+              if (!me) return;
+              if (payload.senderId && payload.senderId === me.id) return;
+              const pr = DBService.getPrivateRooms().find(x => x.id === payload.roomId);
+              if (pr && !this._isUserInPrivateRoom(pr, me)) return;
+              if (!pr) {
+                const myIds = [me.id, me.supabaseUserId].filter(Boolean);
+                const targets = Array.isArray(payload.targetIds) ? payload.targetIds : [];
+                if (!targets.some(id => myIds.includes(id))) return;
+              }
+              if (typeof this._handleIncomingPrivateVideoSync === 'function') {
+                this._handleIncomingPrivateVideoSync(payload.roomId, payload, true);
+              }
+            })
+            .on('broadcast', { event: 'private_room_video_control' }, ({ payload }) => {
+              if (!payload || !payload.roomId) return;
+              if (State.role !== 'user') return;
+              const me = DBService.getUser(State.currentUserId);
+              if (!me || (payload.senderId && payload.senderId === me.id)) return;
+              if (typeof this._applyPrivateVideoControl === 'function') {
+                this._applyPrivateVideoControl(payload.roomId, payload);
+              }
+            })
             .subscribe();
         } catch (e) {}
       },
@@ -10888,13 +11239,430 @@ Object.assign(App, {
         const m = String(url || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
         return m ? m[1] : '';
       },
-      _renderLightweightVideoPlayer(v) {
+      _isUserInPrivateRoom(pr, user = DBService.getUser(State.currentUserId)) {
+        if (!pr || !user) return false;
+        const myIds = [user.id, user.supabaseUserId].filter(Boolean);
+        if (myIds.includes(pr.hostId) || myIds.includes(pr.invitedId)) return true;
+        const invitedIds = Array.isArray(pr.invitedIds) ? pr.invitedIds : [];
+        if (invitedIds.some(id => myIds.includes(id))) return true;
+        if (myIds.includes(pr.seat1UserId) || myIds.includes(pr.seat2UserId)) return true;
+        return false;
+      },
+      _renderLightweightVideoPlayer(v, roomId = '', opts = {}) {
         if (!v || !v.url) return '';
         const ytId = this._extractYouTubeId(v.url);
+        const domId = opts.domId || (roomId ? `priv-video-el-${roomId}` : `priv-video-el-${Date.now()}`);
+        const roomAttr = roomId ? `data-priv-video-room="${esc(roomId)}"` : '';
         if (ytId) {
-          return `<iframe class="w-full aspect-video" src="https://www.youtube-nocookie.com/embed/${esc(ytId)}?autoplay=1&rel=0" title="${esc(v.title || 'Video')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+          return `<iframe id="${esc(domId)}" ${roomAttr} class="w-full aspect-video" src="https://www.youtube-nocookie.com/embed/${esc(ytId)}?autoplay=1&rel=0&enablejsapi=1" title="${esc(v.title || 'Video')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
         }
-        return `<video class="w-full aspect-video bg-black" src="${esc(v.url)}" controls playsinline autoplay preload="metadata"></video>`;
+        return `<video id="${esc(domId)}" ${roomAttr} class="w-full aspect-video bg-black" src="${esc(v.url)}" controls playsinline autoplay preload="metadata"></video>`;
+      },
+      _attachPrivateVideoHandlers(roomId) {
+        if (!roomId) return;
+        const els = document.querySelectorAll(`[data-priv-video-room="${CSS && CSS.escape ? CSS.escape(String(roomId)) : String(roomId).replace(/"/g, '')}"]`);
+        els.forEach(el => {
+          if (el.tagName !== 'VIDEO' || el.dataset.syncWired === '1') return;
+          el.dataset.syncWired = '1';
+          // Attempt autoplay; if browser blocks unmuted autoplay on remote tab, fallback to muted play
+          try {
+            const playPromise = el.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+              playPromise.catch(() => {
+                el.muted = true;
+                el.play().catch(() => {});
+              });
+            }
+          } catch (e) {}
+          const sendCtrl = (action) => {
+            if (el._suppressSync) return;
+            this._broadcastPrivateRoomVideoControl(roomId, {
+              action,
+              currentTime: Number(el.currentTime || 0),
+              updatedAt: Date.now()
+            });
+          };
+          el.addEventListener('play', () => sendCtrl('play'));
+          el.addEventListener('pause', () => sendCtrl('pause'));
+          el.addEventListener('seeked', () => sendCtrl('seek'));
+        });
+      },
+      _broadcastPrivateRoomVideoSync(roomId, video, videoState = null) {
+        const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+        const me = DBService.getUser(State.currentUserId);
+        State.privCurrentVideo = State.privCurrentVideo || {};
+        State.privCurrentVideo[roomId] = video || null;
+        State.privVideoState = State.privVideoState || {};
+        State.privVideoState[roomId] = videoState || (video ? { action: 'play', currentTime: 0, updatedAt: Date.now() } : null);
+        if (pr) {
+          DBService.updatePrivateRoom(roomId, {
+            currentVideo: video || null,
+            videoState: State.privVideoState[roomId]
+          });
+        }
+        const senderName = me ? String((isMr() ? me.name : me.nameEn) || me.name || 'Partner').trim().split(/\s+/)[0] : 'Partner';
+        const payload = {
+          roomId,
+          roomTitle: pr?.title || '',
+          hostId: pr?.hostId || '',
+          invitedId: pr?.invitedId || '',
+          invitedIds: Array.isArray(pr?.invitedIds) ? pr.invitedIds : [],
+          targetIds: pr ? [pr.hostId, pr.invitedId, ...(Array.isArray(pr.invitedIds) ? pr.invitedIds : [])].filter(Boolean) : [],
+          video: video || null,
+          videoState: State.privVideoState[roomId],
+          senderId: me?.id || '',
+          senderName
+        };
+        try {
+          const ch = this._ensurePrivateRoomRealtime(roomId);
+          if (ch) ch.send({ type: 'broadcast', event: 'priv_video_sync', payload });
+        } catch (e) {}
+        try {
+          if (typeof this.initInviteRealtimeListener === 'function') this.initInviteRealtimeListener();
+          if (this._inviteChannel) {
+            this._inviteChannel.send({ type: 'broadcast', event: 'private_room_video_sync', payload });
+          }
+        } catch (e) {}
+      },
+      _broadcastPrivateRoomVideoControl(roomId, ctrl) {
+        if (!roomId || !ctrl) return;
+        const me = DBService.getUser(State.currentUserId);
+        const now = Date.now();
+        this._lastVideoCtrlSentAt = this._lastVideoCtrlSentAt || {};
+        if (ctrl.action === 'seek' && now - (this._lastVideoCtrlSentAt[roomId] || 0) < 350) return;
+        this._lastVideoCtrlSentAt[roomId] = now;
+        const payload = {
+          roomId,
+          action: ctrl.action,
+          currentTime: Number(ctrl.currentTime || 0),
+          updatedAt: ctrl.updatedAt || now,
+          senderId: me?.id || ''
+        };
+        State.privVideoState = State.privVideoState || {};
+        State.privVideoState[roomId] = payload;
+        try {
+          const ch = this._ensurePrivateRoomRealtime(roomId);
+          if (ch) ch.send({ type: 'broadcast', event: 'priv_video_control', payload });
+        } catch (e) {}
+        try {
+          if (this._inviteChannel) {
+            this._inviteChannel.send({ type: 'broadcast', event: 'private_room_video_control', payload });
+          }
+        } catch (e) {}
+      },
+      _applyPrivateVideoControl(roomId, payload) {
+        if (!roomId || !payload) return;
+        State.privVideoState = State.privVideoState || {};
+        State.privVideoState[roomId] = payload;
+        const els = document.querySelectorAll(`[data-priv-video-room="${CSS && CSS.escape ? CSS.escape(String(roomId)) : String(roomId).replace(/"/g, '')}"]`);
+        els.forEach(el => {
+          if (el.tagName === 'VIDEO') {
+            el._suppressSync = true;
+            try {
+              if (typeof payload.currentTime === 'number' && Math.abs((el.currentTime || 0) - payload.currentTime) > 1.2) {
+                el.currentTime = payload.currentTime;
+              }
+              if (payload.action === 'play' && el.paused) {
+                const p = el.play();
+                if (p && typeof p.catch === 'function') {
+                  p.catch(() => { el.muted = true; el.play().catch(() => {}); });
+                }
+              } else if (payload.action === 'pause' && !el.paused) {
+                el.pause();
+              }
+            } catch (e) {}
+            setTimeout(() => { el._suppressSync = false; }, 250);
+          } else if (el.tagName === 'IFRAME' && el.contentWindow) {
+            try {
+              const fn = payload.action === 'pause' ? 'pauseVideo' : 'playVideo';
+              el.contentWindow.postMessage(JSON.stringify({ event: 'command', func: fn, args: '' }), '*');
+            } catch (e) {}
+          }
+        });
+      },
+      _handleIncomingPrivateVideoSync(roomId, payload, fromGlobal = false) {
+        if (!roomId || !payload) return;
+        const video = payload.video || null;
+        State.privCurrentVideo = State.privCurrentVideo || {};
+        const prevVid = State.privCurrentVideo[roomId];
+        const sameVideo = (prevVid && video && prevVid.url === video.url && prevVid.id === video.id) || (!prevVid && !video);
+        State.privCurrentVideo[roomId] = video;
+        State.privVideoState = State.privVideoState || {};
+        State.privVideoState[roomId] = payload.videoState || null;
+        State.privVideoDockDismissed = State.privVideoDockDismissed || {};
+        if (video) State.privVideoDockDismissed[roomId] = false;
+
+        const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+        if (pr) {
+          DBService.updatePrivateRoom(roomId, { currentVideo: video, videoState: payload.videoState || null });
+        }
+        if (video && video.url) {
+          const list = this.getPrivateVideoPlaylist(roomId);
+          if (!list.some(x => x.url === video.url)) {
+            list.unshift(video);
+            this._savePrivateVideoPlaylist(roomId, list.slice(0, 30));
+          }
+        }
+        if (typeof this._ensurePrivateRoomRealtime === 'function') {
+          this._ensurePrivateRoomRealtime(roomId);
+        }
+        if (State.activePrivateRoomId === roomId) {
+          if (!sameVideo) {
+            this.openPrivateRoom(roomId);
+            if (video) {
+              toast(isMr() ? `🎬 ${payload.senderName || 'पार्टनर'} यांनी व्हिडिओ सुरू केला: ${video.title}` : `🎬 ${payload.senderName || 'Partner'} started: ${video.title}`, 'info');
+            }
+          }
+        } else {
+          this._renderPrivateVideoDock();
+          if (fromGlobal && video && !sameVideo) {
+            toast(isMr() ? `🎬 ${payload.senderName || 'पार्टनर'} यांनी रूममध्ये व्हिडिओ स्ट्रीम सुरू केले!` : `🎬 ${payload.senderName || 'Partner'} started a video stream!`, 'info');
+            if (State.view === 'dashboard' || State.view === 'chat') {
+              this.render();
+            }
+          }
+        }
+      },
+      getMyReferralLink() {
+        const refCode = this.getMyReferralCode();
+        const base = (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin !== 'null')
+          ? (window.location.origin + window.location.pathname)
+          : 'https://marathimilan.in/';
+        return `${base}?ref=${encodeURIComponent(refCode)}`;
+      },
+      copyMyReferralLink() {
+        const link = this.getMyReferralLink();
+        const code = this.getMyReferralCode();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(link).then(() => {
+            toast(isMr() ? `रेफरल लिंक कॉपी झाली! (कोड: ${code})` : `Referral link copied! (Code: ${code})`, 'success');
+          }).catch(() => toast(link, 'info'));
+        } else {
+          toast(link, 'info');
+        }
+      },
+      shareMyReferralWhatsApp() {
+        const code = this.getMyReferralCode();
+        const link = this.getMyReferralLink();
+        const msg = isMr()
+          ? `नमस्कार! मराठी मिलन (MarathiMilan) या विश्वसनीय मराठी विवाह मंचावर मोफत नोंदणी करा.\nमाझा रेफरल कोड: ${code}\nKYC पूर्ण होताच तुम्हाला +३ मोफत चॅट क्रेडिट्स मिळतील!\nनोंदणी लिंक: ${link}`
+          : `Namaskar! Join MarathiMilan, a trusted Marathi matrimony platform.\nMy Referral Code: ${code}\nGet +3 free Chat Credits on KYC approval!\nRegister here: ${link}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      },
+      _renderUserReferralDashboardCard(user) {
+        if (!user) return '';
+        const code = this.getMyReferralCode();
+        const allUsers = DBService.getUsers() || [];
+        const myCodes = new Set([code.toUpperCase(), String(user.refCode || '').toUpperCase(), ('MM-' + String(user.id || '').toUpperCase())].filter(Boolean));
+        const referredUsers = allUsers.filter(x => x.id !== user.id && myCodes.has(String(x.referredByCode || x.referredBy || '').trim().toUpperCase()));
+        const approvedCount = Math.max(Number(user.referralSuccessCount) || 0, referredUsers.filter(x => x.kycStatus === 'approved' || x.referralRewarded).length);
+        const milestoneProgress = approvedCount % 5 === 0 && approvedCount > 0 ? 5 : (approvedCount % 5);
+        const milestonePct = Math.min(100, Math.round((milestoneProgress / 5) * 100));
+        const leftForSilver = approvedCount > 0 && approvedCount % 5 === 0 ? 0 : (5 - (approvedCount % 5));
+        return `
+          <section class="rounded-2xl bg-gradient-to-br from-emerald-900 via-teal-900 to-brand-900 text-white p-4 sm:p-5 border border-emerald-400/40 shadow-md space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-saffron-500 text-brand-950 text-[10px] font-extrabold">
+                  <i class="fa-solid fa-gift"></i>${isMr() ? 'रेफर करा आणि मोफत प्लॅन मिळवा' : 'Refer & Earn Free Plan'}
+                </div>
+                <h2 class="text-base sm:text-lg font-extrabold">${isMr() ? 'मित्र व नातेवाईकांना आमंत्रित करा' : 'Invite Friends & Relatives'}</h2>
+                <p class="text-xs text-emerald-100/90">
+                  ${isMr()
+                    ? 'प्रत्येक KYC मंजूर रेफरलवर तुम्हाला <b>+३ चॅट क्रेडिट्स व +१ प्रोफाइल बूस्ट</b>, आणि नवीन सदस्याला <b>+३ चॅट क्रेडिट्स</b> मिळतात!'
+                    : 'Get <b>+3 Chat Credits & +1 Profile Boost</b> per KYC-approved referral, and your friend gets <b>+3 Chat Credits</b>!'}
+                </p>
+              </div>
+              <div class="bg-black/30 border border-white/20 rounded-xl px-3.5 py-2 text-center shrink-0">
+                <div class="text-[10px] text-emerald-200 uppercase font-bold">${isMr() ? 'तुमचा रेफरल कोड' : 'Your Referral Code'}</div>
+                <div class="font-mono font-extrabold text-base text-saffron-300 tracking-wider">${esc(code)}</div>
+              </div>
+            </div>
+
+            <div class="bg-black/25 rounded-xl p-3 border border-white/10 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-emerald-200"><i class="fa-solid fa-award mr-1 text-saffron-300"></i>${isMr() ? '५ रेफरल Silver प्लॅन माइलस्टोन' : '5-Referral Silver Plan Milestone'}</span>
+                <span class="font-extrabold text-saffron-300">${approvedCount} ${isMr() ? 'यशस्वी' : 'Approved'} (${referredUsers.length} ${isMr() ? 'नोंदणीकृत' : 'Joined'})</span>
+              </div>
+              <div class="h-2.5 rounded-full bg-white/15 overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r from-saffron-400 to-emerald-400 transition-all" style="width:${milestonePct}%"></div>
+              </div>
+              <div class="text-[11px] text-emerald-100/90">
+                ${leftForSilver === 0
+                  ? (isMr() ? '🎉 अभिनंदन! तुमचा Silver प्लॅन माइलस्टोन रिवॉर्ड सक्रिय झाला आहे.' : '🎉 Congrats! Your Silver plan milestone reward is unlocked.')
+                  : (isMr() ? `आणखी <b>${leftForSilver}</b> KYC मंजूर रेफरलनंतर <b>१ महिना Silver प्लॅन मोफत</b> मिळेल!` : `<b>${leftForSilver}</b> more KYC-approved referrals to unlock <b>1 Month Free Silver Plan</b>!`)}
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="App.shareMyReferralWhatsApp()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-extrabold text-xs shadow flex items-center justify-center gap-1.5">
+                <i class="fa-brands fa-whatsapp text-sm"></i>${isMr() ? 'WhatsApp वर शेअर करा' : 'Share on WhatsApp'}
+              </button>
+              <button type="button" onclick="App.copyMyReferralLink()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/20 flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-copy"></i>${isMr() ? 'लिंक कॉपी करा' : 'Copy Referral Link'}
+              </button>
+            </div>
+          </section>
+        `;
+      },
+      _processReferralRewardOnKycApproval(userId) {
+        const u = DBService.getUser(userId);
+        if (!u || u.referralRewarded) return;
+        const refCode = String(u.referredByCode || u.referredBy || '').trim().toUpperCase();
+        if (!refCode) return;
+        const allUsers = DBService.getUsers() || [];
+        const referrer = allUsers.find(x => {
+          if (x.id === u.id) return false;
+          const xCode = String(x.refCode || ('MM-' + String(x.id || '').toUpperCase())).trim().toUpperCase();
+          return xCode === refCode;
+        });
+        if (!referrer) return;
+
+        // 1) Reward Referee (+3 Chat Credits)
+        const uCredits = (Number(u.msgCredits) || 0) + 3;
+        DBService.updateUser(u.id, { msgCredits: uCredits, referralRewarded: true });
+        DBService.addNotification({
+          toUserId: u.id,
+          type: 'referral_reward',
+          titleMr: '🎁 रेफरल बक्षीस जमा झाले!',
+          titleEn: '🎁 Referral Reward Credited!',
+          bodyMr: 'तुमचा KYC मंजूर झाल्यामुळे तुम्हाला +३ मोफत चॅट क्रेडिट्स मिळाले आहेत.',
+          bodyEn: 'Your KYC is approved! You received +3 free Chat Credits.'
+        });
+
+        // 2) Reward Referrer (+3 Chat Credits, +1 Boost, Milestone check at every 5 referrals)
+        const nextCount = (Number(referrer.referralSuccessCount) || 0) + 1;
+        const refUsage = referrer.usage && typeof referrer.usage === 'object'
+          ? { ...referrer.usage }
+          : { matchesUsed: 0, interestsUsed: 0, viewsUsed: 0, boostsLeft: 0 };
+        refUsage.boostsLeft = (Number(refUsage.boostsLeft) || 0) + 1;
+        let refCredits = (Number(referrer.msgCredits) || 0) + 3;
+        const refPatch = {
+          msgCredits: refCredits,
+          usage: refUsage,
+          referralSuccessCount: nextCount
+        };
+        let milestoneHit = false;
+        if (nextCount % 5 === 0) {
+          milestoneHit = true;
+          if (!referrer.planId || referrer.planId === 'free' || daysUntil(referrer.planExpiry) <= 0) {
+            refPatch.planId = 'silver';
+            refPatch.planStart = new Date().toISOString();
+            refPatch.planExpiry = addDaysISO(30);
+          } else {
+            const curExp = new Date(referrer.planExpiry || Date.now());
+            curExp.setDate(curExp.getDate() + 30);
+            refPatch.planExpiry = curExp.toISOString();
+          }
+        }
+        DBService.updateUser(referrer.id, refPatch);
+        DBService.addNotification({
+          toUserId: referrer.id,
+          type: 'referral_reward',
+          titleMr: milestoneHit ? '🏆 ५ रेफरल पूर्ण! मोफत Silver प्लॅन सक्रिय!' : '🎉 रेफरल बक्षीस मिळाले!',
+          titleEn: milestoneHit ? '🏆 5 Referrals! Free Silver Plan Unlocked!' : '🎉 Referral Reward Earned!',
+          bodyMr: milestoneHit
+            ? `${u.name} यांचा KYC मंजूर झाला! तुम्हाला +३ चॅट क्रेडिट्स, +१ बूस्ट आणि ३० दिवसांचा Silver प्लॅन मिळाला आहे.`
+            : `${u.name} यांचा KYC मंजूर झाला! तुम्हाला +३ चॅट क्रेडिट्स व +१ प्रोफाइल बूस्ट मिळाला आहे.`,
+          bodyEn: milestoneHit
+            ? `${u.name}'s KYC is approved! You unlocked +3 Chat Credits, +1 Boost, and 30 days of Silver Plan.`
+            : `${u.name}'s KYC is approved! You earned +3 Chat Credits & +1 Profile Boost.`
+        });
+        DBService.logActivity(`Referral reward credited: ${referrer.name} (+3 credits, +1 boost${milestoneHit ? ', 30d Silver milestone' : ''}) for ${u.name}`);
+      },
+      _renderLiveRoomVideoBanner() {
+        const active = typeof this._getActiveDashboardRoomVideo === 'function' ? this._getActiveDashboardRoomVideo() : null;
+        if (!active) return '';
+        const { room, video } = active;
+        return `
+          <div class="rounded-2xl bg-gradient-to-r from-[#2c091c] via-[#4a102f] to-[#1f0a22] text-white p-3.5 border border-saffron-400/50 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-rose-600/30 border border-rose-400/50 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-circle-play text-saffron-300 text-lg"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 text-[10px] font-extrabold text-rose-300 uppercase tracking-wider">
+                  <span class="w-2 h-2 rounded-full bg-rose-500 live-dot"></span>
+                  <span>${isMr() ? 'प्रायव्हेट रूममध्ये लाइव्ह व्हिडिओ सुरू आहे' : 'Live Video Streaming in Private Room'}</span>
+                </div>
+                <div class="font-bold text-sm text-white truncate">${esc(video.title || 'Live Stream')}</div>
+                <div class="text-[11px] text-rose-200 truncate">${esc(room.title || '')}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="State.privVideoDockDismissed=State.privVideoDockDismissed||{}; State.privVideoDockDismissed['${room.id}']=false; App._renderPrivateVideoDock();" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold">
+                <i class="fa-solid fa-tv mr-1"></i>${isMr() ? 'येथे प्ले करा' : 'Play Here'}
+              </button>
+              <button type="button" onclick="State.privRoomMode=State.privRoomMode||{}; State.privRoomMode['${room.id}']='video'; App.openPrivateRoom('${room.id}');" class="px-3.5 py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 text-xs font-extrabold">
+                <i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'रूम उघडा' : 'Open Room'}
+              </button>
+            </div>
+          </div>
+        `;
+      },
+      _getActiveDashboardRoomVideo() {
+        const me = DBService.getUser(State.currentUserId);
+        if (!me || State.role !== 'user') return null;
+        const rooms = DBService.getPrivateRooms().filter(pr => this._isUserInPrivateRoom(pr, me));
+        for (const pr of rooms) {
+          const vid = (State.privCurrentVideo && State.privCurrentVideo[pr.id]) || pr.currentVideo || null;
+          if (vid && vid.url) return { room: pr, video: vid };
+        }
+        return null;
+      },
+      dismissPrivateVideoDock(roomId) {
+        State.privVideoDockDismissed = State.privVideoDockDismissed || {};
+        State.privVideoDockDismissed[roomId] = true;
+        this._renderPrivateVideoDock();
+      },
+      _renderPrivateVideoDock() {
+        const dock = document.getElementById('priv-video-dock');
+        if (!dock) return;
+        const active = this._getActiveDashboardRoomVideo();
+        if (!active || State.activePrivateRoomId === active.room.id || (State.privVideoDockDismissed && State.privVideoDockDismissed[active.room.id])) {
+          dock.classList.add('hidden');
+          dock.innerHTML = '';
+          return;
+        }
+        const { room, video } = active;
+        dock.classList.remove('hidden');
+        dock.innerHTML = `
+          <div class="rounded-2xl overflow-hidden shadow-2xl border border-saffron-400/50 bg-[#1e0819] text-white">
+            <div class="px-3 py-2 bg-black/50 flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-rose-500 live-dot shrink-0"></span>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-[11px] text-saffron-300 truncate">${esc(video.title || 'Live Stream')}</div>
+                  <div class="text-[9px] text-white/70 truncate">${esc(room.title || (isMr() ? 'खाजगी रूम' : 'Private Room'))}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="State.privRoomMode=State.privRoomMode||{}; State.privRoomMode['${room.id}']='video'; App.openPrivateRoom('${room.id}')" class="px-2 py-1 rounded-lg bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-[10px]">
+                  <i class="fa-solid fa-door-open mr-1"></i>${isMr() ? 'रूम उघडा' : 'Room'}
+                </button>
+                <button type="button" onclick="App.dismissPrivateVideoDock('${room.id}')" class="w-6 h-6 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-[10px]" title="${isMr() ? 'लपवा' : 'Minimize'}">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+            </div>
+            <div class="bg-black">
+              ${this._renderLightweightVideoPlayer(video, room.id, { domId: `priv-video-dock-el-${room.id}` })}
+            </div>
+          </div>
+        `;
+        setTimeout(() => this._attachPrivateVideoHandlers(room.id), 30);
+      },
+      stopPrivateVideo(roomId) {
+        State.privCurrentVideo = State.privCurrentVideo || {};
+        State.privCurrentVideo[roomId] = null;
+        this._broadcastPrivateRoomVideoSync(roomId, null, null);
+        toast(isMr() ? 'व्हिडिओ स्ट्रीम थांबवले आहे.' : 'Video stream stopped.', 'info');
+        if (State.activePrivateRoomId === roomId) {
+          this.openPrivateRoom(roomId);
+        } else {
+          this._renderPrivateVideoDock();
+          this.render();
+        }
       },
       playOrSavePrivateVideo(e, roomId) {
         e.preventDefault();
@@ -10912,9 +11680,12 @@ Object.assign(App, {
         }
         State.privCurrentVideo = State.privCurrentVideo || {};
         State.privCurrentVideo[roomId] = item;
+        State.privVideoDockDismissed = State.privVideoDockDismissed || {};
+        State.privVideoDockDismissed[roomId] = false;
+        this._broadcastPrivateRoomVideoSync(roomId, item, { action: 'play', currentTime: 0, updatedAt: Date.now() });
         toast(action === 'save'
-          ? (isMr() ? 'व्हिडिओ प्लेलिस्टमध्ये सेव्ह झाला!' : 'Video saved to playlist!')
-          : (isMr() ? 'व्हिडिओ स्ट्रीम सुरू झाले!' : 'Streaming video!'), 'success');
+          ? (isMr() ? 'व्हिडिओ प्लेलिस्टमध्ये सेव्ह झाला आणि स्ट्रीम सुरू!' : 'Video saved and streaming!')
+          : (isMr() ? 'दोन्ही युजर्ससाठी व्हिडिओ स्ट्रीम सुरू झाले!' : 'Streaming video for both users!'), 'success');
         this.openPrivateRoom(roomId);
       },
       selectPrivateVideo(roomId, videoId) {
@@ -10923,13 +11694,18 @@ Object.assign(App, {
         if (!item) return;
         State.privCurrentVideo = State.privCurrentVideo || {};
         State.privCurrentVideo[roomId] = item;
+        State.privVideoDockDismissed = State.privVideoDockDismissed || {};
+        State.privVideoDockDismissed[roomId] = false;
+        this._broadcastPrivateRoomVideoSync(roomId, item, { action: 'play', currentTime: 0, updatedAt: Date.now() });
         this.openPrivateRoom(roomId);
       },
       deletePrivateVideo(roomId, videoId) {
         const list = this.getPrivateVideoPlaylist(roomId).filter(x => x.id !== videoId);
         this._savePrivateVideoPlaylist(roomId, list);
         if (State.privCurrentVideo && State.privCurrentVideo[roomId]?.id === videoId) {
-          State.privCurrentVideo[roomId] = list[0] || null;
+          const next = list[0] || null;
+          State.privCurrentVideo[roomId] = next;
+          this._broadcastPrivateRoomVideoSync(roomId, next, next ? { action: 'play', currentTime: 0, updatedAt: Date.now() } : null);
         }
         toast(isMr() ? 'व्हिडिओ प्लेलिस्ट मधून काढला.' : 'Removed from playlist.', 'info');
         this.openPrivateRoom(roomId);
@@ -11003,7 +11779,8 @@ Object.assign(App, {
         if (!State.privRoomMode || typeof State.privRoomMode !== 'object') State.privRoomMode = {};
         const roomMode = State.privRoomMode[pr.id] || 'chat';
         const videoPlaylist = this.getPrivateVideoPlaylist(pr.id);
-        const curVideo = (State.privCurrentVideo && State.privCurrentVideo[pr.id]) || videoPlaylist[0] || null;
+        const activeStreamVideo = (State.privCurrentVideo && State.privCurrentVideo[pr.id]) || pr.currentVideo || null;
+        const curVideo = activeStreamVideo || (roomMode === 'video' ? (videoPlaylist[0] || null) : null);
         openModal(`
           <div class="voice-room-fullscreen relative overflow-hidden text-white rounded-none sm:rounded-2xl flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90vh] w-full"
                style="background: radial-gradient(circle at 20% 0%, #8f1d3d 0%, #3b0a22 48%, #18091c 100%);">
@@ -11120,8 +11897,14 @@ Object.assign(App, {
             ${roomMode === 'video' ? `
               <!-- Lightweight Online Video Streamer + Saved Playlist -->
               <div class="mx-3 sm:mx-4 my-2 flex-1 min-h-0 overflow-y-auto space-y-2.5 hide-scrollbar">
-                <div class="rounded-2xl overflow-hidden bg-black/80 border border-white/15 shadow-lg">
-                  ${curVideo ? this._renderLightweightVideoPlayer(curVideo) : `
+                <div id="priv-video-stage-${pr.id}" class="rounded-2xl overflow-hidden bg-black/80 border border-white/15 shadow-lg">
+                  ${curVideo ? `
+                    <div class="px-3 py-1.5 bg-black/70 flex items-center justify-between gap-2 text-[11px] border-b border-white/10">
+                      <span class="flex items-center gap-1.5 font-bold text-saffron-300 truncate"><span class="w-2 h-2 rounded-full bg-rose-500 live-dot shrink-0"></span>${esc(curVideo.title || 'Live Stream')}</span>
+                      <button type="button" onclick="App.stopPrivateVideo('${pr.id}')" class="px-2 py-0.5 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white font-bold text-[10px] shrink-0"><i class="fa-solid fa-stop mr-1"></i>${isMr() ? 'थांबवा' : 'Stop'}</button>
+                    </div>
+                    ${this._renderLightweightVideoPlayer(curVideo, pr.id)}
+                  ` : `
                     <div class="py-5 sm:aspect-video flex flex-col items-center justify-center text-center px-4 text-xs text-white/70 space-y-1.5">
                       <i class="fa-solid fa-film text-2xl sm:text-3xl text-saffron-400"></i>
                       <div class="font-bold text-white">${isMr() ? 'ऑनलाइन व्हिडिओ लिंक पेस्ट करा (YouTube किंवा MP4)' : 'Paste an online video URL (YouTube or MP4)'}</div>
@@ -11176,6 +11959,21 @@ Object.assign(App, {
                 </div>
               </div>
             ` : `
+            ${activeStreamVideo ? `
+              <!-- Live Watch-Together Video in Chat Room -->
+              <div id="priv-video-stage-${pr.id}" class="mx-3 sm:mx-4 mb-2 rounded-2xl overflow-hidden bg-black/85 border border-saffron-400/40 shadow-lg shrink-0">
+                <div class="px-3 py-1.5 bg-black/70 flex items-center justify-between gap-2 text-[11px] border-b border-white/10">
+                  <span class="flex items-center gap-1.5 font-bold text-saffron-300 truncate"><span class="w-2 h-2 rounded-full bg-rose-500 live-dot shrink-0"></span>${esc(activeStreamVideo.title || 'Live Stream')}</span>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="State.privRoomMode=State.privRoomMode||{}; State.privRoomMode['${pr.id}']='video'; App.openPrivateRoom('${pr.id}');" class="px-2 py-0.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-[10px]">${isMr() ? 'मोठा स्क्रीन' : 'Expand'}</button>
+                    <button type="button" onclick="App.stopPrivateVideo('${pr.id}')" class="px-2 py-0.5 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white font-bold text-[10px]"><i class="fa-solid fa-stop"></i></button>
+                  </div>
+                </div>
+                <div class="max-h-44 sm:max-h-52 overflow-hidden">
+                  ${this._renderLightweightVideoPlayer(activeStreamVideo, pr.id)}
+                </div>
+              </div>
+            ` : ''}
             <!-- Live In-Room Chat Feed (WhatsApp Style) -->
             <div id="priv-room-feed-${pr.id}" class="glass-card mx-3 sm:mx-4 mb-2 p-2.5 sm:p-3 space-y-2 flex-1 min-h-[120px] max-h-48 sm:max-h-44 overflow-y-auto hide-scrollbar text-xs">
               ${msgs.map(m => this._buildPrivateChatBubbleHtml(m, State.currentUserId)).join('')}
@@ -11240,6 +12038,8 @@ Object.assign(App, {
         setTimeout(() => {
           const feed = document.getElementById('priv-room-feed-' + pr.id);
           if (feed) feed.scrollTop = feed.scrollHeight;
+          this._attachPrivateVideoHandlers(pr.id);
+          this._renderPrivateVideoDock();
         }, 20);
         // Auto-hide the system welcome notification after 30 seconds (user chat messages stay visible until exit)
         setTimeout(() => {
@@ -11417,6 +12217,7 @@ Object.assign(App, {
         if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.leaveRoom();
         closeModal();
         this.render();
+        if (typeof this._renderPrivateVideoDock === 'function') this._renderPrivateVideoDock();
       },
       openEditPrivateRoomModal(roomId) {
         const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
@@ -11543,6 +12344,7 @@ Object.assign(App, {
         if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.leaveRoom();
         closeModal();
         this.render();
+        if (typeof this._renderPrivateVideoDock === 'function') this._renderPrivateVideoDock();
       },
       minimizePublicVoiceRoom(roomId, canSpeak = true) {
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
@@ -11726,6 +12528,27 @@ Object.assign(App, {
                   this.openPrivateRoom(roomId);
                 }
               }
+              if (payload.currentVideo && (!State.privCurrentVideo || !State.privCurrentVideo[roomId])) {
+                if (typeof this._handleIncomingPrivateVideoSync === 'function') {
+                  this._handleIncomingPrivateVideoSync(roomId, { video: payload.currentVideo, videoState: payload.videoState || null }, false);
+                }
+              }
+            })
+            .on('broadcast', { event: 'priv_video_sync' }, ({ payload }) => {
+              if (!payload || payload.roomId !== roomId) return;
+              const me = DBService.getUser(State.currentUserId);
+              if (me && payload.senderId && payload.senderId === me.id) return;
+              if (typeof this._handleIncomingPrivateVideoSync === 'function') {
+                this._handleIncomingPrivateVideoSync(roomId, payload, false);
+              }
+            })
+            .on('broadcast', { event: 'priv_video_control' }, ({ payload }) => {
+              if (!payload || payload.roomId !== roomId) return;
+              const me = DBService.getUser(State.currentUserId);
+              if (me && payload.senderId && payload.senderId === me.id) return;
+              if (typeof this._applyPrivateVideoControl === 'function') {
+                this._applyPrivateVideoControl(roomId, payload);
+              }
             })
             .on('broadcast', { event: 'priv_seat_hello' }, ({ payload }) => {
               if (!payload || payload.roomId !== roomId) return;
@@ -11773,7 +12596,9 @@ Object.assign(App, {
               hostJoined: !!pr.hostJoined,
               hostMuted: pr.hostMuted !== false,
               partnerJoined: !!pr.partnerJoined,
-              partnerMuted: pr.partnerMuted !== false
+              partnerMuted: pr.partnerMuted !== false,
+              currentVideo: (State.privCurrentVideo && State.privCurrentVideo[roomId]) || pr.currentVideo || null,
+              videoState: (State.privVideoState && State.privVideoState[roomId]) || pr.videoState || null
             }
           });
         } catch (e) {}
@@ -14429,6 +15254,9 @@ Object.assign(App, {
           isVerified: status === 'approved',
           ...(kycDoc ? { kycDoc } : {})
         });
+        if (status === 'approved' && typeof this._processReferralRewardOnKycApproval === 'function') {
+          this._processReferralRewardOnKycApproval(userId);
+        }
         DBService.logActivity(`KYC ${status.toUpperCase()} for ${u.name}${note ? ' (' + note + ')' : ''}`);
         closeModal();
 
@@ -14700,6 +15528,7 @@ Object.assign(App, {
         const selCls = 'w-full px-2.5 py-2 rounded-xl bg-white border border-rose-200 text-xs font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-600';
         return `
           <div class="space-y-4">
+            ${this._renderLiveRoomVideoBanner()}
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border border-brand-200 text-brand-900 text-xs font-bold">
                 <i class="fa-solid fa-venus-mars text-brand-700"></i>${matchLabel} (<span id="match-count">${users.length}</span>)
@@ -14905,8 +15734,8 @@ Object.assign(App, {
                   </button>
                 </div>
                 <div class="absolute top-3 left-3 flex items-center gap-1.5">
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isUserOnline(u) ? 'bg-emerald-500 text-white' : 'bg-black/45 text-gray-100'}">
-                    ${isUserOnline(u) ? (isMr() ? 'ऑनलाइन' : 'Online') : (isMr() ? 'ऑफलाइन' : 'Offline')}
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isUserOnline(u) ? 'bg-emerald-500 text-white' : 'bg-black/55 text-gray-100'}">
+                    ${esc(formatLastSeen(u, true))}
                   </span>
                   <span class="px-2 py-0.5 rounded-full bg-brand-900/85 text-saffron-400 text-[10px] font-bold border border-saffron-400/40">
                     ${calcCompatibility(me, u)}% ${isMr() ? 'जुळणी' : 'Match'}
@@ -15317,7 +16146,8 @@ Object.assign(App, {
       viewProfile(profileId) {
         const u = DBService.getUser(profileId) || DBService.getUsers()[1];
         if (State.role === 'guest') {
-          const refCode = State.pendingRefCode || localStorage.getItem('mm_pending_ref_v1') || '';
+          const inputRefCode = (document.getElementById('reg-refcode')?.value || '').trim().toUpperCase();
+        const refCode = inputRefCode || String(State.pendingRefCode || localStorage.getItem('mm_pending_ref_v1') || '').trim().toUpperCase();
           return `
             <div class="max-w-md mx-auto bg-white rounded-3xl border-2 border-saffron-400/50 p-6 shadow-md text-center space-y-4 mt-6">
               <div class="relative w-24 h-24 mx-auto">
@@ -15381,6 +16211,10 @@ Object.assign(App, {
                     <h2 class="text-xl font-extrabold text-brand-900">${esc(isMr() ? u.name : u.nameEn)}</h2>
                     <p class="text-xs text-gray-600">${u.age} yrs • ${esc(u.height)}${formatDistrictTaluka(u) ? ' • ' + esc(formatDistrictTaluka(u)) : ''}</p>
                     <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${isUserOnline(u) ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-gray-100 text-gray-700 border border-gray-200'}">
+                        <span class="w-1.5 h-1.5 rounded-full ${isUserOnline(u) ? 'bg-emerald-500 live-dot' : 'bg-gray-400'}"></span>
+                        ${esc(formatLastSeen(u))}
+                      </span>
                       <button type="button" onclick="navigator.clipboard?.writeText('${esc(getProfileId(u))}'); toast('${isMr() ? 'प्रोफाइल ID कॉपी झाला!' : 'Profile ID copied!'}','success');" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-brand-900 text-saffron-300 border border-saffron-400/40 hover:bg-brand-800" title="${isMr() ? 'ID कॉपी करा' : 'Copy Profile ID'}">
                         ID: ${esc(getProfileId(u))} <i class="fa-solid fa-copy text-[9px]"></i>
                       </button>
@@ -15580,6 +16414,7 @@ Object.assign(App, {
         );
         return `
           <div class="space-y-4">
+            ${this._renderLiveRoomVideoBanner()}
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h1 class="text-2xl font-extrabold text-brand-900">💬 ${isMr() ? 'इनबॉक्स संदेश (Inbox)' : 'Inbox Messages'}</h1>
@@ -15626,7 +16461,7 @@ Object.assign(App, {
                       <div class="font-bold text-brand-900 text-sm truncate">${esc(isMr() ? partner.name : partner.nameEn)}</div>
                       <div class="text-[10px] font-semibold flex items-center gap-1.5 ${isUserOnline(partner) ? 'text-emerald-700' : 'text-gray-500'}">
                         <span class="w-1.5 h-1.5 rounded-full ${isUserOnline(partner) ? 'bg-emerald-500' : 'bg-gray-400'}"></span>
-                        ${isUserOnline(partner) ? (isMr() ? 'ऑनलाइन' : 'Online') : (isMr() ? 'ऑफलाइन (संदेश रांगेत जतन होतील)' : 'Offline (queued until online)')}
+                        ${esc(formatLastSeen(partner))}
                         • ${esc(isMr() ? partner.city : partner.cityEn)}
                       </div>
                     </div>
@@ -15914,6 +16749,9 @@ Object.assign(App, {
                 <button onclick="App.openStaffCreateRoomModal('${esc(me.id)}')" class="shrink-0 whitespace-nowrap min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold bg-saffron-500 hover:bg-saffron-400 text-brand-950 shadow"><i class="fa-solid fa-plus mr-1"></i>${isMr() ? 'नवीन रूम' : 'New Room'}</button>
               </div>
             </div>
+
+            <!-- Active Weekly / Monthly Targets, Offers & Win Rewards -->
+            ${this._renderStaffTargetsCard(me, { referrals: totalReferrals, approved: totalApproved, premium: totalPremium, earnings: totalEarnings })}
 
             <!-- Live Trust Score, Profile Level & Room Level Card -->
             <section class="bg-white rounded-2xl border border-saffron-500/30 p-4 shadow-sm space-y-3">
@@ -17935,10 +18773,10 @@ Object.assign(App, {
           </div>
         `;
       },
-      saveAdminContactConfig(e) {
+      async saveAdminContactConfig(e) {
         e.preventDefault();
         const f = e.target;
-        DBService.updateContactConfig({
+        const contactPatch = {
           email: f.email.value.trim(),
           phone: f.phone.value.trim(),
           whatsapp: f.whatsapp.value.trim(),
@@ -17948,12 +18786,24 @@ Object.assign(App, {
           addressEn: f.addressEn.value.trim(),
           subtitleMr: f.subtitleMr.value.trim(),
           subtitleEn: f.subtitleEn.value.trim()
-        });
-        DBService.updatePrivacyConfig({
+        };
+        const privacyPatch = {
           contactEmail: f.email.value.trim(),
           companyName: f.companyName.value.trim(),
           grievanceOfficer: f.grievanceOfficer.value.trim()
-        });
+        };
+        DBService.updateContactConfig(contactPatch);
+        DBService.updatePrivacyConfig(privacyPatch);
+        if (DBService.isSupabaseActive() && typeof SupabaseService !== 'undefined' && typeof SupabaseService.savePublicContactAndPrivacyConfig === 'function') {
+          try {
+            await SupabaseService.savePublicContactAndPrivacyConfig(
+              DBService.getContactConfig(),
+              DBService.getPrivacyConfig()
+            );
+          } catch (err) {
+            console.warn('Supabase contact_config sync failed:', err);
+          }
+        }
         toast(isMr() ? 'Contact Us पेज यशस्वीरित्या अपडेट झाले!' : 'Contact Us page updated successfully!', 'success');
         this.render();
       },
@@ -18350,6 +19200,29 @@ Object.assign(App, {
           turnUsername,
           turnCredential
         });
+        if (DBService.isSupabaseActive()) {
+          const sb = SupabaseService.getClient();
+          if (sb) {
+            sb.from('app_settings')
+              .upsert({
+                key: 'supabase_client_settings',
+                value: {
+                  enableLiveEmail,
+                  enableLiveFcm,
+                  emailFunctionName,
+                  fcmFunctionName,
+                  firebaseVapidKey,
+                  turnUrl,
+                  turnUsername,
+                  turnCredential,
+                  updatedAt: new Date().toISOString()
+                },
+                is_public: true
+              }, { onConflict: 'key' })
+              .then(() => {})
+              .catch((err) => console.warn('Supabase client settings sync failed:', err));
+          }
+        }
         toast(isMr() ? 'Supabase, Email आणि FCM पुश सेटिंग्ज जतन केल्या!' : 'Supabase, Email & FCM Push settings saved!', 'success');
         this.render();
       },
@@ -18991,6 +19864,246 @@ Object.assign(App, {
         `;
       },
 
+      _calcStaffTargetProgress(staffMember, tgt, overrideStats = null) {
+        if (!staffMember || !tgt) return { current: 0, target: 1, pct: 0, achieved: false, rewarded: false };
+        const allUsers = DBService.getUsers() || [];
+        const legacyId = staffMember.id === 'MM-AG-1001' ? 'ag1' : (staffMember.id === 'MM-MD-1001' ? 'ag2' : staffMember.id);
+        const myClients = allUsers.filter(u =>
+          u.agentId === staffMember.id ||
+          u.agentId === legacyId ||
+          (staffMember.loginId && u.agentId === staffMember.loginId) ||
+          (staffMember.contact && u.agentId === staffMember.contact) ||
+          (staffMember.refCode && (u.referredBy === staffMember.refCode || u.agentId === staffMember.refCode))
+        );
+        let current = 0;
+        if (overrideStats && typeof overrideStats[tgt.metric] === 'number') {
+          current = overrideStats[tgt.metric];
+        } else if (tgt.metric === 'referrals') {
+          current = Math.max(Number(staffMember.referrals) || 0, myClients.length);
+        } else if (tgt.metric === 'approved') {
+          current = Math.max(Number(staffMember.approved) || 0, myClients.filter(u => u.kycStatus === 'approved' || u.verified).length);
+        } else if (tgt.metric === 'premium') {
+          current = Math.max(Number(staffMember.premium) || 0, myClients.filter(u => u.planId && u.planId !== 'free').length);
+        } else if (tgt.metric === 'earnings') {
+          current = Number(staffMember.earnings) || 0;
+        }
+        const target = Math.max(1, Number(tgt.targetCount) || 1);
+        const pct = Math.min(100, Math.round((current / target) * 100));
+        const rewarded = Array.isArray(tgt.awardedStaffIds) && tgt.awardedStaffIds.includes(staffMember.id);
+        return { current, target, pct, achieved: current >= target, rewarded };
+      },
+      _renderStaffTargetsCard(me, stats = null) {
+        if (!me) return '';
+        const targets = (DBService.getStaffTargets() || []).filter(t => t.active !== false && (t.role === 'All' || t.role === me.role));
+        if (!targets.length) return '';
+        const metricLabels = {
+          referrals: isMr() ? 'नवीन रेफरल्स' : 'Referrals',
+          approved: isMr() ? 'KYC मंजूर प्रोफाइल्स' : 'KYC Approved',
+          premium: isMr() ? 'Paid प्लॅन अपग्रेड्स' : 'Paid Upgrades',
+          earnings: isMr() ? 'एकूण कमाई (₹)' : 'Earnings (₹)'
+        };
+        return `
+          <section class="rounded-2xl bg-gradient-to-br from-[#2b091c] via-[#48122f] to-[#1a0a24] text-white p-4 border border-saffron-400/50 shadow-md space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-saffron-500 text-brand-950 flex items-center justify-center font-extrabold"><i class="fa-solid fa-trophy"></i></span>
+                <div>
+                  <h2 class="font-extrabold text-sm text-saffron-300">${isMr() ? '🎯 साप्ताहिक / मासिक टार्गेट्स व Win Rewards' : '🎯 Weekly / Monthly Targets & Win Rewards'}</h2>
+                  <p class="text-[11px] text-rose-200">${isMr() ? `${me.role} साठी Admin ने दिलेले विशेष ऑफर्स व बक्षिसे` : `Special offers & win rewards for ${me.role}`}</p>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${targets.map(tgt => {
+                const p = this._calcStaffTargetProgress(me, tgt, stats);
+                const isWeekly = tgt.period === 'weekly';
+                return `
+                  <div class="rounded-xl bg-black/30 border ${p.achieved ? 'border-emerald-400/60' : 'border-white/15'} p-3 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${isWeekly ? 'bg-sky-500/25 text-sky-200' : 'bg-purple-500/25 text-purple-200'}">${isWeekly ? (isMr() ? 'साप्ताहिक (Weekly)' : 'Weekly') : (isMr() ? 'मासिक (Monthly)' : 'Monthly')}</span>
+                          <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-white/10 text-saffron-200">${esc(metricLabels[tgt.metric] || tgt.metric)}</span>
+                        </div>
+                        <div class="font-bold text-xs text-white mt-1">${esc(tgt.title)}</div>
+                      </div>
+                      ${p.rewarded
+                        ? `<span class="px-2 py-1 rounded-lg bg-emerald-500 text-white text-[10px] font-extrabold shrink-0"><i class="fa-solid fa-check-double mr-1"></i>${isMr() ? 'Reward मिळाला!' : 'Reward Won!'}</span>`
+                        : (p.achieved
+                          ? `<span class="px-2 py-1 rounded-lg bg-saffron-500 text-brand-950 text-[10px] font-extrabold shrink-0"><i class="fa-solid fa-trophy mr-1"></i>${isMr() ? 'टार्गेट पूर्ण!' : 'Achieved!'}</span>`
+                          : `<span class="text-[11px] font-extrabold text-saffron-300 shrink-0">${p.current}/${p.target}</span>`)}
+                    </div>
+                    <div class="h-2 rounded-full bg-white/15 overflow-hidden">
+                      <div class="h-full rounded-full ${p.achieved ? 'bg-emerald-400' : 'bg-saffron-400'} transition-all" style="width:${p.pct}%"></div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span class="text-emerald-300 font-bold"><i class="fa-solid fa-gift mr-1 text-saffron-300"></i>${esc(tgt.offerText || `₹${tgt.rewardAmount || 0} Bonus`)}</span>
+                      ${tgt.endDate ? `<span class="text-white/60 text-[10px]">${isMr() ? 'अंतिम तारीख:' : 'Till:'} ${esc(tgt.endDate)}</span>` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        `;
+      },
+      _renderAdminStaffTargetsSection(allStaff) {
+        const targets = DBService.getStaffTargets() || [];
+        const metricLabels = {
+          referrals: isMr() ? 'रेफरल्स' : 'Referrals',
+          approved: isMr() ? 'KYC मंजूर' : 'KYC Approved',
+          premium: isMr() ? 'Paid प्लॅन विक्री' : 'Paid Upgrades',
+          earnings: isMr() ? 'कमाई (₹)' : 'Earnings (₹)'
+        };
+        return `
+          <div class="bg-white rounded-2xl border border-saffron-500/30 p-4 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-sm text-brand-900"><i class="fa-solid fa-trophy text-saffron-600 mr-1.5"></i>${isMr() ? 'साप्ताहिक / मासिक टार्गेट, ऑफर व Win Reward व्यवस्थापन' : 'Weekly / Monthly Targets, Offers & Win Rewards'}</h3>
+                <p class="text-[11px] text-gray-500">${isMr() ? 'District Manager, Agent, Voice Host आणि Madhyasth साठी टार्गेट व बक्षिसे ठरवा.' : 'Set targets, offers & win rewards for District Manager, Agent, Voice Host & Madhyasth.'}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-saffron-100 text-brand-900 text-[11px] font-bold">${targets.length} ${isMr() ? 'सक्रिय टार्गेट्स' : 'Active Targets'}</span>
+            </div>
+
+            <form onsubmit="App.createStaffTarget(event)" class="bg-cream/60 rounded-xl border border-saffron-500/20 p-3 space-y-2.5 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <input name="title" required placeholder="${isMr() ? 'टार्गेटचे नाव (उदा. सुपर वीकली धमाका)' : 'Target Title (e.g. Weekly Bonus)'}" class="sm:col-span-2 px-3 py-2 rounded-lg border bg-white" />
+                <select name="period" class="px-3 py-2 rounded-lg border bg-white">
+                  <option value="weekly">${isMr() ? 'साप्ताहिक (Weekly)' : 'Weekly'}</option>
+                  <option value="monthly">${isMr() ? 'मासिक (Monthly)' : 'Monthly'}</option>
+                </select>
+                <select name="role" class="px-3 py-2 rounded-lg border bg-white">
+                  <option value="All">${isMr() ? 'सर्व स्टाफ (All Roles)' : 'All Staff Roles'}</option>
+                  <option value="District Manager">District Manager</option>
+                  <option value="Agent">Agent</option>
+                  <option value="Voice Host">Voice Host</option>
+                  <option value="Madhyasth">Madhyasth</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <select name="metric" class="px-3 py-2 rounded-lg border bg-white">
+                  <option value="approved">${isMr() ? 'KYC मंजूर प्रोफाइल्स' : 'KYC Approved'}</option>
+                  <option value="premium">${isMr() ? 'Paid प्लॅन विक्री' : 'Paid Plan Sales'}</option>
+                  <option value="referrals">${isMr() ? 'नवीन रेफरल्स' : 'New Referrals'}</option>
+                  <option value="earnings">${isMr() ? 'एकूण कमाई (₹)' : 'Earnings (₹)'}</option>
+                </select>
+                <input name="targetCount" type="number" min="1" required placeholder="${isMr() ? 'टार्गेट संख्या (उदा. 10)' : 'Target (e.g. 10)'}" class="px-3 py-2 rounded-lg border bg-white" />
+                <input name="rewardAmount" type="number" min="0" required placeholder="${isMr() ? 'Win Reward ₹ (उदा. 500)' : 'Reward ₹ (e.g. 500)'}" class="px-3 py-2 rounded-lg border bg-white" />
+                <input name="offerText" placeholder="${isMr() ? 'ऑफर / गिफ्ट (उदा. ₹500 + गोल्ड पिन)' : 'Offer text (e.g. ₹500 + Badge)'}" class="sm:col-span-2 px-3 py-2 rounded-lg border bg-white" />
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="flex items-center gap-2 text-[11px] font-semibold text-gray-700">
+                  <span>${isMr() ? 'अंतिम तारीख:' : 'Valid Till:'}</span>
+                  <input name="endDate" type="date" value="${addDaysISO(7).slice(0, 10)}" class="px-2.5 py-1.5 rounded-lg border bg-white" />
+                </label>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold text-xs">
+                  <i class="fa-solid fa-plus mr-1"></i>${isMr() ? 'टार्गेट व ऑफर जाहीर करा' : 'Publish Target & Offer'}
+                </button>
+              </div>
+            </form>
+
+            ${targets.length ? `
+              <div class="space-y-2.5">
+                ${targets.map(tgt => {
+                  const eligible = allStaff.filter(s => tgt.role === 'All' || s.role === tgt.role);
+                  const achievers = eligible.map(s => ({ staff: s, prog: this._calcStaffTargetProgress(s, tgt) })).filter(x => x.prog.achieved);
+                  return `
+                    <div class="rounded-xl border border-gray-200 p-3 space-y-2 text-xs bg-gray-50/70">
+                      <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="space-y-0.5">
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${tgt.period === 'weekly' ? 'bg-sky-100 text-sky-800' : 'bg-purple-100 text-purple-800'}">${tgt.period === 'weekly' ? 'WEEKLY' : 'MONTHLY'}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-100 text-brand-900">${esc(tgt.role)}</span>
+                            <span class="font-extrabold text-brand-900 text-sm">${esc(tgt.title)}</span>
+                          </div>
+                          <div class="text-[11px] text-gray-600">
+                            ${isMr() ? 'टार्गेट:' : 'Goal:'} <b>${tgt.targetCount} ${esc(metricLabels[tgt.metric] || tgt.metric)}</b> •
+                            ${isMr() ? 'Win Reward:' : 'Reward:'} <b class="text-emerald-700">${formatINR(tgt.rewardAmount || 0)}</b>
+                            ${tgt.offerText ? ` • <span class="text-amber-800 font-semibold">${esc(tgt.offerText)}</span>` : ''}
+                            ${tgt.endDate ? ` • ${isMr() ? 'अंतिम तारीख:' : 'Till:'} ${esc(tgt.endDate)}` : ''}
+                          </div>
+                        </div>
+                        <button type="button" onclick="App.deleteStaffTarget('${tgt.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-bold">
+                          <i class="fa-solid fa-trash mr-1"></i>${isMr() ? 'हटवा' : 'Delete'}
+                        </button>
+                      </div>
+                      <div class="pt-1 border-t border-gray-200/80 flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] font-bold text-gray-700">${isMr() ? 'विजेते / पात्र:' : 'Achievers:'}</span>
+                        ${achievers.length === 0
+                          ? `<span class="text-[11px] text-gray-500">${isMr() ? 'अद्याप कोणी टार्गेट पूर्ण केलेले नाही.' : 'No staff achieved this target yet.'}</span>`
+                          : achievers.map(({ staff, prog }) => prog.rewarded
+                            ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[10px] font-bold"><i class="fa-solid fa-check-double mr-1"></i>${esc(staff.name)} (${esc(staff.role)}) — ${isMr() ? 'Reward दिला' : 'Rewarded'}</span>`
+                            : `<button type="button" onclick="App.awardStaffTargetReward('${tgt.id}', '${staff.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold shadow-xs"><i class="fa-solid fa-award mr-1"></i>${esc(staff.name)} (${prog.current}/${prog.target}) — ${isMr() ? `Reward द्या (${formatINR(tgt.rewardAmount || 0)})` : `Credit Reward (${formatINR(tgt.rewardAmount || 0)})`}</button>`
+                          ).join('')}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      },
+      createStaffTarget(e) {
+        e.preventDefault();
+        const f = e.target;
+        const title = (f.title.value || '').trim();
+        if (!title) return;
+        const rewardAmount = Math.max(0, Number(f.rewardAmount.value) || 0);
+        const offerText = (f.offerText.value || '').trim() || `₹${rewardAmount} Win Bonus`;
+        DBService.addStaffTarget({
+          id: 'TGT-' + Date.now(),
+          title,
+          period: f.period.value || 'weekly',
+          role: f.role.value || 'All',
+          metric: f.metric.value || 'approved',
+          targetCount: Math.max(1, Number(f.targetCount.value) || 1),
+          rewardAmount,
+          offerText,
+          endDate: f.endDate.value || addDaysISO(7).slice(0, 10),
+          active: true,
+          awardedStaffIds: [],
+          createdAt: new Date().toISOString()
+        });
+        toast(isMr() ? 'नवीन टार्गेट व ऑफर सर्व संबंधित स्टाफसाठी जाहीर झाली!' : 'New target & offer published!', 'success');
+        this.render();
+      },
+      deleteStaffTarget(targetId) {
+        DBService.deleteStaffTarget(targetId);
+        toast(isMr() ? 'टार्गेट काढून टाकले.' : 'Target deleted.', 'info');
+        this.render();
+      },
+      awardStaffTargetReward(targetId, staffId) {
+        const tgt = DBService.getStaffTargets().find(x => x.id === targetId);
+        const staff = DBService.getStaff().find(x => x.id === staffId);
+        if (!tgt || !staff) return;
+        tgt.awardedStaffIds = Array.isArray(tgt.awardedStaffIds) ? tgt.awardedStaffIds : [];
+        if (tgt.awardedStaffIds.includes(staffId)) return;
+        tgt.awardedStaffIds.push(staffId);
+        const amt = Math.max(0, Number(tgt.rewardAmount) || 0);
+        staff.earnings = (Number(staff.earnings) || 0) + amt;
+        DBService.getCommissionLedger().unshift({
+          id: 'c_tgt_' + Date.now(),
+          agentId: staff.id,
+          role: staff.role,
+          event: `Target Reward: ${tgt.title}`,
+          amount: amt,
+          createdAt: new Date().toISOString()
+        });
+        DBService.logActivity(`Awarded ${formatINR(amt)} target reward to ${staff.name} (${staff.role}) for "${tgt.title}"`);
+        DBService.save();
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.upsertStaffTarget === 'function') {
+            sb.upsertStaffTarget(tgt).catch(err => console.warn('Supabase staff_targets award sync skipped:', err?.message || err));
+          }
+          if (sb && typeof sb.upsertStaffPortalAccount === 'function') {
+            sb.upsertStaffPortalAccount(staff).catch(err => console.warn('Supabase staff wallet sync skipped:', err?.message || err));
+          }
+        }
+        toast(isMr() ? `${staff.name} यांना ${formatINR(amt)} Win Reward वॉलेटमध्ये जमा केला!` : `Credited ${formatINR(amt)} win reward to ${staff.name}!`, 'success');
+        this.render();
+      },
       viewAdminStaff() {
         const allStaff = DBService.getStaff();
         const roleF = State.staffRoleFilter || '';
@@ -19048,6 +20161,9 @@ Object.assign(App, {
               </div>
               <button class="px-4 py-1.5 rounded-lg bg-saffron-500 text-brand-950 text-xs font-bold">${isMr() ? 'दर जतन करा' : 'Save Commission Rates'}</button>
             </form>
+
+            <!-- Weekly / Monthly Targets, Offers & Win Rewards (Admin Manager) -->
+            ${this._renderAdminStaffTargetsSection(allStaff)}
 
             <!-- Staff List with Role Filters & CSV Export -->
             <div class="bg-white rounded-2xl border border-saffron-500/20 shadow-sm overflow-hidden">
