@@ -245,6 +245,7 @@
         height: 100dvh !important;
         border-radius: 0 !important;
         margin: 0 !important;
+        padding-bottom: 0 !important;
       }
       .voice-room-fullscreen {
         height: 100dvh !important;
@@ -3661,12 +3662,15 @@ main, #app, .dashboard-container {
       const root = document.getElementById('modal-root');
       root.innerHTML = `<div class="bg-white w-full sm:max-w-[430px] md:max-w-lg max-h-[94dvh] sm:max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl shadow-2xl animate-slide-up">${html}</div>`;
       root.classList.remove('hidden');
+      document.body.classList.add('mm-modal-open');
+      if (typeof window.MM_closeCleanMenu === 'function') window.MM_closeCleanMenu();
       root.onclick = (e) => { if (e.target === root) closeModal(); };
     }
     function closeModal() {
       const root = document.getElementById('modal-root');
       root.classList.add('hidden');
       root.innerHTML = '';
+      document.body.classList.remove('mm-modal-open');
       if (typeof State !== 'undefined' && State.activePrivateRoomId) {
         const roomId = State.activePrivateRoomId;
         if (State.tempPrivateRoomMsgs) delete State.tempPrivateRoomMsgs[roomId];
@@ -11043,18 +11047,23 @@ Object.assign(App, {
             </div>
 
             <!-- 2-Chair Yo Voice Stage -->
-            <div id="priv-room-stage-${pr.id}" class="relative px-4 sm:px-5 pt-5 pb-3 flex items-center justify-around gap-3 overflow-hidden">
+            <div id="priv-room-stage-${pr.id}" class="relative shrink-0 px-4 sm:px-5 ${roomMode === 'video' ? 'pt-3.5 pb-2 sm:pt-5 sm:pb-3' : 'pt-5 pb-3'} flex items-center justify-around gap-3 overflow-hidden">
               <!-- Chair 1 (Anyone can sit here; mic default OFF; real voice-frequency vibes) -->
               <div class="flex flex-col items-center gap-2 w-1/2 ${!seat1Occupied ? 'cursor-pointer group' : ''}"
                 ${!seat1Occupied ? `onclick="App.takePrivateRoomSeat('${pr.id}', 1)" title="${isMr() ? 'Seat 1 वर बसण्यासाठी क्लिक करा' : 'Click to sit on Seat 1'}"` : ''}>
                 <div class="relative">
                   ${seat1Occupied ? `<div data-voice-vibe-ring="${esc(seat1User.id)}" style="opacity:0;transform:scale(1);transition:transform 90ms ease-out,opacity 120ms ease-out;" class="absolute -inset-2 rounded-full border-2 border-emerald-400 pointer-events-none"></div>` : ''}
                   <div id="priv-seat-dp-${pr.id}-1" data-seat-user-id="${seat1Occupied ? esc(seat1User.id) : ''}" class="relative w-24 h-24 rounded-full p-1 transition ${seat1Occupied ? (!seat1Muted ? 'bg-gradient-to-tr from-emerald-400/70 to-saffron-400/70' : 'bg-white/20') : 'border-2 border-dashed border-saffron-300/60 bg-white/5 group-hover:border-saffron-400 group-hover:bg-saffron-500/15'} overflow-hidden">
-                    ${seat1Occupied
-                      ? `<img src="${esc(getUserPhoto(seat1User))}" alt="" class="w-full h-full rounded-full object-cover object-top" />`
-                      : `<div class="w-full h-full rounded-full flex flex-col items-center justify-center bg-black/25 text-saffron-300"><i class="fa-solid fa-chair text-lg"></i><span class="text-[9px] font-extrabold mt-0.5">${isMr() ? 'बसा' : 'Take Seat'}</span></div>`}
+                    ${(() => {
+                      if (!seat1Occupied) return `<div class="w-full h-full rounded-full flex flex-col items-center justify-center bg-black/25 text-saffron-300"><i class="fa-solid fa-chair text-lg"></i><span class="text-[9px] font-extrabold mt-0.5">${isMr() ? 'बसा' : 'Take Seat'}</span></div>`;
+                      const p1 = getUserPhoto(seat1User);
+                      const n1 = String((isMr() ? seat1User.name : seat1User.nameEn) || seat1User.name || 'U').trim();
+                      return p1
+                        ? `<img src="${esc(p1)}" alt="" class="w-full h-full rounded-full object-cover object-top" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none" class="w-full h-full rounded-full bg-gradient-to-br from-brand-700 to-saffron-600 text-white font-extrabold text-xl items-center justify-center">${esc(getAvatarInitials(n1))}</div>`
+                        : `<div class="w-full h-full rounded-full bg-gradient-to-br from-brand-700 to-saffron-600 text-white font-extrabold text-xl flex items-center justify-center">${esc(getAvatarInitials(n1))}</div>`;
+                    })()}
                   </div>
-                  <span class="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full ${seat1Occupied ? (seat1User.id === pr.hostId ? 'bg-saffron-500 text-brand-950' : 'bg-emerald-500 text-white') : 'bg-white/20 text-saffron-200'} text-[9px] font-extrabold shadow whitespace-nowrap">
+                  <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 px-2 py-0.5 rounded-full ${seat1Occupied ? (seat1User.id === pr.hostId ? 'bg-saffron-500 text-brand-950' : 'bg-emerald-500 text-white') : 'bg-[#45112a] border border-saffron-300/40 text-saffron-200'} text-[9px] font-extrabold shadow whitespace-nowrap">
                     ${seat1Occupied && seat1User.id === pr.hostId ? '<i class="fa-solid fa-crown mr-0.5"></i>HOST • 1' : (seat1Occupied ? '<i class="fa-solid fa-chair mr-0.5"></i>SEAT • 1' : (isMr() ? 'रिकामी सीट • 1' : 'EMPTY • 1'))}
                   </span>
                   <span class="absolute bottom-0 right-0 w-7 h-7 rounded-full ${seat1Occupied ? (seat1Muted ? 'bg-rose-600' : 'bg-emerald-500') : 'bg-gray-600'} border-2 border-[#2a091b] flex items-center justify-center text-[11px] shadow">
@@ -11082,11 +11091,16 @@ Object.assign(App, {
                 <div class="relative">
                   ${seat2Occupied ? `<div data-voice-vibe-ring="${esc(seat2User.id)}" style="opacity:0;transform:scale(1);transition:transform 90ms ease-out,opacity 120ms ease-out;" class="absolute -inset-2 rounded-full border-2 border-emerald-400 pointer-events-none"></div>` : ''}
                   <div id="priv-seat-dp-${pr.id}-2" data-seat-user-id="${seat2Occupied ? esc(seat2User.id) : ''}" class="relative w-24 h-24 rounded-full p-1 transition ${seat2Occupied ? (!seat2Muted ? 'bg-gradient-to-tr from-emerald-400/70 to-teal-300/70' : 'bg-white/20') : 'border-2 border-dashed border-saffron-300/60 bg-white/5 group-hover:border-saffron-400 group-hover:bg-saffron-500/15'} overflow-hidden">
-                    ${seat2Occupied
-                      ? `<img src="${esc(getUserPhoto(seat2User))}" alt="" class="w-full h-full rounded-full object-cover object-top" />`
-                      : `<div class="w-full h-full rounded-full flex flex-col items-center justify-center bg-black/25 text-saffron-300"><i class="fa-solid fa-chair text-lg"></i><span class="text-[9px] font-extrabold mt-0.5">${isMr() ? 'बसा' : 'Take Seat'}</span></div>`}
+                    ${(() => {
+                      if (!seat2Occupied) return `<div class="w-full h-full rounded-full flex flex-col items-center justify-center bg-black/25 text-saffron-300"><i class="fa-solid fa-chair text-lg"></i><span class="text-[9px] font-extrabold mt-0.5">${isMr() ? 'बसा' : 'Take Seat'}</span></div>`;
+                      const p2 = getUserPhoto(seat2User);
+                      const n2 = String((isMr() ? seat2User.name : seat2User.nameEn) || seat2User.name || 'U').trim();
+                      return p2
+                        ? `<img src="${esc(p2)}" alt="" class="w-full h-full rounded-full object-cover object-top" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none" class="w-full h-full rounded-full bg-gradient-to-br from-brand-700 to-saffron-600 text-white font-extrabold text-xl items-center justify-center">${esc(getAvatarInitials(n2))}</div>`
+                        : `<div class="w-full h-full rounded-full bg-gradient-to-br from-brand-700 to-saffron-600 text-white font-extrabold text-xl flex items-center justify-center">${esc(getAvatarInitials(n2))}</div>`;
+                    })()}
                   </div>
-                  <span class="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full ${seat2Occupied ? (seat2User.id === pr.hostId ? 'bg-saffron-500 text-brand-950' : 'bg-emerald-500 text-white') : 'bg-white/20 text-saffron-200'} text-[9px] font-extrabold shadow whitespace-nowrap">
+                  <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 px-2 py-0.5 rounded-full ${seat2Occupied ? (seat2User.id === pr.hostId ? 'bg-saffron-500 text-brand-950' : 'bg-emerald-500 text-white') : 'bg-[#45112a] border border-saffron-300/40 text-saffron-200'} text-[9px] font-extrabold shadow whitespace-nowrap">
                     ${seat2Occupied && seat2User.id === pr.hostId ? '<i class="fa-solid fa-crown mr-0.5"></i>HOST • 2' : (seat2Occupied ? '<i class="fa-solid fa-chair mr-0.5"></i>SEAT • 2' : (isMr() ? 'रिकामी सीट • 2' : 'EMPTY • 2'))}
                   </span>
                   <span class="absolute bottom-0 right-0 w-7 h-7 rounded-full ${seat2Occupied ? (seat2Muted ? 'bg-rose-600' : 'bg-emerald-500') : 'bg-gray-600'} border-2 border-[#2a091b] flex items-center justify-center text-[11px] shadow">
@@ -11108,8 +11122,8 @@ Object.assign(App, {
               <div class="mx-3 sm:mx-4 my-2 flex-1 min-h-0 overflow-y-auto space-y-2.5 hide-scrollbar">
                 <div class="rounded-2xl overflow-hidden bg-black/80 border border-white/15 shadow-lg">
                   ${curVideo ? this._renderLightweightVideoPlayer(curVideo) : `
-                    <div class="aspect-video flex flex-col items-center justify-center text-center p-4 text-xs text-white/70 space-y-1.5">
-                      <i class="fa-solid fa-film text-3xl text-saffron-400"></i>
+                    <div class="py-5 sm:aspect-video flex flex-col items-center justify-center text-center px-4 text-xs text-white/70 space-y-1.5">
+                      <i class="fa-solid fa-film text-2xl sm:text-3xl text-saffron-400"></i>
                       <div class="font-bold text-white">${isMr() ? 'ऑनलाइन व्हिडिओ लिंक पेस्ट करा (YouTube किंवा MP4)' : 'Paste an online video URL (YouTube or MP4)'}</div>
                       <div class="text-[10px] text-white/50">${isMr() ? 'प्ले करा आणि खाली प्लेलिस्टमध्ये सेव्ह करा' : 'Stream live and save to your playlist below'}</div>
                     </div>
@@ -11204,20 +11218,20 @@ Object.assign(App, {
             `}
 
             <!-- Bottom Floating Yo Chat + Voice Controls Bar -->
-            <div class="px-3 sm:px-4 py-2.5 sm:py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-black/35 border-t border-white/10 flex items-center gap-1.5 sm:gap-2">
-              <form onsubmit="App.sendPrivateRoomMsg(event,'${pr.id}')" autocomplete="off" class="flex-1 flex gap-1.5">
-                <input id="priv-room-input-${pr.id}" name="msg" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required placeholder="${isMr() ? 'रूममध्ये संदेश लिहा...' : 'Say something...'}" class="flex-1 px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-xs text-white placeholder-rose-200 focus:outline-none focus:ring-1 focus:ring-saffron-400" />
-                <button type="button" onclick="startVoiceInput('priv-room-input-${pr.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 shrink-0" title="${t('voiceTyping')}"><i class="fa-solid fa-microphone-lines text-xs"></i></button>
-                <button type="submit" class="w-9 h-9 rounded-full bg-saffron-500 text-brand-950 font-bold shrink-0"><i class="fa-solid fa-paper-plane text-xs"></i></button>
+            <div class="shrink-0 px-2.5 sm:px-4 py-2 sm:py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-black/35 border-t border-white/10 flex items-center gap-1.5 sm:gap-2">
+              <form onsubmit="App.sendPrivateRoomMsg(event,'${pr.id}')" autocomplete="off" class="flex-1 min-w-0 flex items-center gap-1.5">
+                <input id="priv-room-input-${pr.id}" name="msg" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required placeholder="${isMr() ? 'रूममध्ये संदेश लिहा...' : 'Say something...'}" class="flex-1 min-w-0 w-full px-3 py-2 rounded-full bg-white/15 border border-white/20 text-xs text-white placeholder-rose-200 focus:outline-none focus:ring-1 focus:ring-saffron-400" />
+                <button type="button" onclick="startVoiceInput('priv-room-input-${pr.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 shrink-0 flex items-center justify-center" title="${t('voiceTyping')}"><i class="fa-solid fa-microphone-lines text-xs"></i></button>
+                <button type="submit" class="w-9 h-9 rounded-full bg-saffron-500 text-brand-950 font-bold shrink-0 flex items-center justify-center"><i class="fa-solid fa-paper-plane text-xs"></i></button>
               </form>
               <button onclick="App.togglePrivateRoomMic('${pr.id}')"
                 title="${myMuted ? (isMr() ? 'माइक चालू करा' : 'Unmute Mic') : (isMr() ? 'माइक बंद करा' : 'Mute Mic')}"
-                class="w-10 h-10 rounded-full shrink-0 flex items-center justify-center shadow ${amSeated ? (myMuted ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-white') : 'bg-gray-600/80 text-white/70'}">
-                <i class="fa-solid ${amSeated && !myMuted ? 'fa-microphone' : 'fa-microphone-slash'}"></i>
+                class="w-9 h-9 sm:w-10 sm:h-10 rounded-full shrink-0 flex items-center justify-center shadow ${amSeated ? (myMuted ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-white') : 'bg-gray-600/80 text-white/70'}">
+                <i class="fa-solid ${amSeated && !myMuted ? 'fa-microphone' : 'fa-microphone-slash'} text-xs sm:text-sm"></i>
               </button>
               <button onclick="App.exitPrivateRoom('${pr.id}'); toast('${isMr() ? 'रूम कायमस्वरूपी सक्रिय राहील.' : 'Room remains permanently saved.'}','info');"
                 title="${isMr() ? 'बाहेर पडा (रूम जतन राहील)' : 'Leave (Room stays permanent)'}"
-                class="w-10 h-10 rounded-full bg-rose-700 hover:bg-rose-800 text-white shrink-0 flex items-center justify-center shadow">
+                class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-rose-700 hover:bg-rose-800 text-white shrink-0 flex items-center justify-center shadow">
                 <i class="fa-solid fa-right-from-bracket text-xs"></i>
               </button>
             </div>
@@ -12323,12 +12337,12 @@ Object.assign(App, {
             </div>
 
             <!-- Bottom Floating Yo Toolbar -->
-            <div class="px-3 sm:px-4 py-2.5 sm:py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-black/35 border-t border-white/10 flex items-center gap-1.5 sm:gap-2">
-              <form onsubmit="event.preventDefault(); App.sendPublicRoomMsg('${r.id}', this.msg.value, ${canSpeak}); this.reset();" autocomplete="off" class="flex-1 flex gap-1.5">
-                <input id="pub-room-input-${r.id}" name="msg" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required placeholder="${isMr() ? 'कमेंट लिहा...' : 'Write a message...'}" class="flex-1 px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-xs text-white placeholder-rose-200 focus:outline-none focus:ring-1 focus:ring-saffron-400" />
-                <button type="button" onclick="App.toggleYoEmojiTray('${r.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 shrink-0 text-sm" title="${isMr() ? 'इमोजी / स्मायली' : 'Emotions / Smileys'}">😊</button>
-                <button type="button" onclick="startVoiceInput('pub-room-input-${r.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 shrink-0" title="${t('voiceTyping')}"><i class="fa-solid fa-microphone-lines text-xs"></i></button>
-                <button type="submit" class="w-9 h-9 rounded-full bg-saffron-500 text-brand-950 font-bold shrink-0"><i class="fa-solid fa-paper-plane text-xs"></i></button>
+            <div class="shrink-0 px-2.5 sm:px-4 py-2 sm:py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-black/35 border-t border-white/10 flex items-center gap-1.5 sm:gap-2">
+              <form onsubmit="event.preventDefault(); App.sendPublicRoomMsg('${r.id}', this.msg.value, ${canSpeak}); this.reset();" autocomplete="off" class="flex-1 min-w-0 flex items-center gap-1.5">
+                <input id="pub-room-input-${r.id}" name="msg" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required placeholder="${isMr() ? 'कमेंट लिहा...' : 'Write a message...'}" class="flex-1 min-w-0 w-full px-3 py-2 rounded-full bg-white/15 border border-white/20 text-xs text-white placeholder-rose-200 focus:outline-none focus:ring-1 focus:ring-saffron-400" />
+                <button type="button" onclick="App.toggleYoEmojiTray('${r.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 shrink-0 flex items-center justify-center text-sm" title="${isMr() ? 'इमोजी / स्मायली' : 'Emotions / Smileys'}">😊</button>
+                <button type="button" onclick="startVoiceInput('pub-room-input-${r.id}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300 shrink-0 flex items-center justify-center" title="${t('voiceTyping')}"><i class="fa-solid fa-microphone-lines text-xs"></i></button>
+                <button type="submit" class="w-9 h-9 rounded-full bg-saffron-500 text-brand-950 font-bold shrink-0 flex items-center justify-center"><i class="fa-solid fa-paper-plane text-xs"></i></button>
               </form>
               <button onclick="App.togglePublicRoomMic('${r.id}', ${canSpeak})"
                 class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center shadow ${isMuted || !canSpeak ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-white'}" title="Mic">
@@ -21983,6 +21997,10 @@ if (typeof App !== 'undefined' && typeof App.loadMoreProfilesFromSupabase !== 'f
   }
   @media (min-width: 769px) {
     #mm-mobile-menu-btn { display: none !important; }
+  }
+  body:has(#modal-root:not(.hidden)) #mm-mobile-menu-btn,
+  body.mm-modal-open #mm-mobile-menu-btn {
+    display: none !important;
   }
   #mm-clean-dropdown {
     position: fixed;
