@@ -13300,6 +13300,8 @@ Object.assign(App, {
           from: 'system',
           text: (r.welcomeMessage && String(r.welcomeMessage).trim()) ? String(r.welcomeMessage).trim() : defaultPubWelcome
         };
+        const seatedIds = new Set(seats.map(s => s.userId).filter(Boolean));
+        const audience = users.filter(u => !seatedIds.has(u.id) && isUserOnline(u) && !(Array.isArray(r.bannedIds) && r.bannedIds.includes(u.id)));
         const msgs = [pubWelcomeMsg, ...tempPubMsgs];
 
         openModal(`
@@ -13492,34 +13494,6 @@ Object.assign(App, {
               `;
             })()}
 
-            <!-- Audience (Listeners - Auto-Muted, Scrollable with DP Quick Profile) -->
-            ${(() => {
-              const seatedIds = new Set(seats.map(s => s.userId).filter(Boolean));
-              const audience = users.filter(u => !seatedIds.has(u.id) && isUserOnline(u) && !(Array.isArray(r.bannedIds) && r.bannedIds.includes(u.id)));
-              return `
-                <div class="glass-card mx-3 sm:mx-4 mb-2 px-3 py-2 space-y-1.5 text-[10px]">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-rose-200 font-bold shrink-0"><i class="fa-solid fa-headphones mr-1 text-emerald-300"></i>${isMr() ? `ऑडियन्स (${audience.length})` : `Audience (${audience.length})`}</span>
-                    <button type="button" onclick="App.openRoomMembersModal('${r.id}')" class="shrink-0 text-saffron-300 hover:text-white font-bold underline">${isMr() ? 'सर्व पहा' : 'View All'}</button>
-                  </div>
-                  ${audience.length ? `
-                    <div class="flex items-center gap-2.5 overflow-x-auto hide-scrollbar pb-0.5">
-                      ${audience.map(u => {
-                        const uName = isMr() ? (u.name || u.nameEn || 'User') : (u.nameEn || u.name || 'User');
-                        const shortName = String(uName).split(' ')[0];
-                        return `
-                          <button type="button" onclick="App.openQuickRoomUserCard('${r.id}', '${esc(u.id)}')" class="flex flex-col items-center gap-0.5 shrink-0 w-12 group focus:outline-none" title="${esc(uName)}">
-                            <img src="${esc(getUserPhoto(u))}" alt="${esc(uName)}" class="w-8 h-8 rounded-full object-cover object-top border border-white/40 group-hover:border-saffron-400 transition" onerror="this.style.opacity='0.6'" />
-                            <span class="text-[9px] text-white/90 group-hover:text-saffron-300 truncate max-w-[46px] leading-tight">${esc(shortName)}</span>
-                          </button>
-                        `;
-                      }).join('')}
-                    </div>
-                  ` : `<div class="text-white/50 text-[10px]">${isMr() ? 'सध्या कोणीही ऑडियन्स नाही.' : 'No audience members online.'}</div>`}
-                </div>
-              `;
-            })()}
-
             <!-- Live In-Room Chat Feed -->
             <div id="pub-room-feed-${r.id}" class="glass-card mx-3 sm:mx-4 mb-2 p-2.5 sm:p-3 space-y-1.5 flex-1 min-h-[110px] max-h-40 sm:max-h-36 overflow-y-auto hide-scrollbar text-xs">
               ${msgs.map(m => m.from === 'system'
@@ -13626,6 +13600,49 @@ Object.assign(App, {
               </div>
             </div>
 
+            <!-- Right-Bottom Audience Drawer (collapsible, scrollable) -->
+            <div id="pub-room-audience-drawer-${r.id}" class="hidden ml-auto mx-2.5 sm:mx-4 mb-2 w-80 max-w-[calc(100%-1.25rem)] rounded-2xl bg-brand-950/95 border border-white/20 shadow-2xl p-2.5 space-y-2 backdrop-blur-md">
+              <div class="flex items-center justify-between text-[11px] font-bold text-emerald-300 px-1 border-b border-white/10 pb-1.5">
+                <span><i class="fa-solid fa-headphones mr-1.5"></i>${isMr() ? `ऑडियन्स (${audience.length})` : `Audience (${audience.length})`}</span>
+                <button type="button" onclick="App.togglePubRoomAudienceDrawer('${r.id}')" class="w-5 h-5 rounded-full bg-white/10 hover:bg-white/25 flex items-center justify-center text-white"><i class="fa-solid fa-xmark text-[10px]"></i></button>
+              </div>
+              ${audience.length ? `
+                <div class="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+                  ${audience.map(u => {
+                    const uName = isMr() ? (u.name || u.nameEn || 'User') : (u.nameEn || u.name || 'User');
+                    const uCity = isMr() ? (u.city || u.cityEn || '') : (u.cityEn || u.city || '');
+                    const isMe = u.id === State.currentUserId;
+                    return `
+                      <div class="flex items-center justify-between gap-2 p-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition">
+                        <div class="flex items-center gap-2 min-w-0">
+                          <img src="${esc(getUserPhoto(u))}" alt="${esc(uName)}" class="w-8 h-8 rounded-full object-cover object-top border border-white/30 shrink-0" onerror="this.style.opacity='0.6'" />
+                          <div class="min-w-0">
+                            <div class="text-[11px] font-bold text-white truncate">${esc(uName)}</div>
+                            <div class="text-[9px] text-white/60 truncate">${[u.age ? `${u.age} yrs` : '', uCity].filter(Boolean).map(esc).join(' • ') || (isMr() ? 'सदस्य' : 'Member')}</div>
+                          </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button type="button" onclick="App.togglePubRoomAudienceDrawer('${r.id}'); App.mentionMemberInRoom('${r.id}', '${esc(uName)}');"
+                            class="w-7 h-7 rounded-lg bg-saffron-500/25 hover:bg-saffron-500 text-saffron-200 hover:text-brand-950 font-extrabold text-[11px] flex items-center justify-center transition"
+                            title="${isMr() ? 'मेन्शन करा (@)' : 'Mention (@)'}">@</button>
+                          <button type="button" ${isMe ? 'disabled' : ''} onclick="State.chatWithId='${esc(u.id)}'; App.minimizeAndNavigate('${r.id}', ${canSpeak}, 'chat');"
+                            class="w-7 h-7 rounded-lg ${isMe ? 'bg-white/5 text-white/30 cursor-not-allowed' : 'bg-emerald-600/80 hover:bg-emerald-500 text-white'} flex items-center justify-center transition"
+                            title="${isMr() ? 'खाजगी मेसेज (Private Message)' : 'Private Message'}">
+                            <i class="fa-solid fa-comment-dots text-[11px]"></i>
+                          </button>
+                          <button type="button" onclick="State.selectedProfileId='${esc(u.id)}'; App.minimizeAndNavigate('${r.id}', ${canSpeak}, 'profile');"
+                            class="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition"
+                            title="${isMr() ? 'प्रोफाइल पहा' : 'View Profile'}">
+                            <i class="fa-solid fa-id-card text-[11px]"></i>
+                          </button>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : `<div class="py-4 text-center text-[11px] text-white/60">${isMr() ? 'सध्या कोणीही ऑडियन्स नाही.' : 'No audience members online.'}</div>`}
+            </div>
+
             <!-- Bottom Floating Yo Toolbar -->
             <div class="shrink-0 px-2.5 sm:px-4 py-2 sm:py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-black/35 border-t border-white/10 flex items-center gap-1.5 sm:gap-2">
               <button type="button" onclick="App.togglePubRoomNavDrawer('${r.id}')"
@@ -13643,8 +13660,11 @@ Object.assign(App, {
                 class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center shadow ${isMuted || !canSpeak ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-white'}" title="Mic">
                 <i class="fa-solid ${isMuted || !canSpeak ? 'fa-microphone-slash' : 'fa-microphone'} text-xs"></i>
               </button>
-              <button onclick="App.openReportModal('voice_room','${esc(isMr() ? r.titleMr : r.titleEn)}')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-rose-700 text-white shrink-0 flex items-center justify-center" title="Report">
-                <i class="fa-solid fa-flag text-xs"></i>
+              <button type="button" onclick="App.togglePubRoomAudienceDrawer('${r.id}')"
+                class="relative w-9 h-9 rounded-full bg-white/15 hover:bg-saffron-500/30 border border-white/20 text-emerald-300 shrink-0 flex items-center justify-center shadow"
+                title="${isMr() ? `ऑडियन्स (${audience.length})` : `Audience (${audience.length})`}">
+                <i class="fa-solid fa-users text-xs"></i>
+                ${audience.length > 0 ? `<span class="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-emerald-500 text-brand-950 text-[9px] font-extrabold flex items-center justify-center shadow">${audience.length}</span>` : ''}
               </button>
             </div>
           </div>
@@ -13746,13 +13766,26 @@ Object.assign(App, {
         if (!drawer) return;
         const emojiTray = document.getElementById('yo-emoji-tray-' + roomId);
         if (emojiTray) emojiTray.classList.add('hidden');
+        const audDrawer = document.getElementById('pub-room-audience-drawer-' + roomId);
+        if (audDrawer) audDrawer.classList.add('hidden');
         drawer.classList.toggle('hidden');
+      },
+      togglePubRoomAudienceDrawer(roomId) {
+        const audDrawer = document.getElementById('pub-room-audience-drawer-' + roomId);
+        if (!audDrawer) return;
+        const emojiTray = document.getElementById('yo-emoji-tray-' + roomId);
+        if (emojiTray) emojiTray.classList.add('hidden');
+        const navDrawer = document.getElementById('pub-room-nav-drawer-' + roomId);
+        if (navDrawer) navDrawer.classList.add('hidden');
+        audDrawer.classList.toggle('hidden');
       },
       toggleYoEmojiTray(roomId) {
         const tray = document.getElementById('yo-emoji-tray-' + roomId);
         if (!tray) return;
         const drawer = document.getElementById('pub-room-nav-drawer-' + roomId);
         if (drawer) drawer.classList.add('hidden');
+        const audDrawer = document.getElementById('pub-room-audience-drawer-' + roomId);
+        if (audDrawer) audDrawer.classList.add('hidden');
         tray.classList.toggle('hidden');
       },
       sendYoEmoji(roomId, emoji, label, canSpeak) {
