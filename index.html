@@ -13907,16 +13907,17 @@ Object.assign(App, {
         const me = DBService.getUser(State.currentUserId);
         const patch = { messages: [] };
         if (pr && me) {
+          const myIds = [me.id, me.supabaseUserId].filter(Boolean);
           const cur1 = pr.seat1UserId || (pr.hostJoined ? pr.hostId : '');
           const cur2 = pr.seat2UserId || (pr.partnerJoined ? pr.invitedId : '');
-          if (cur1 === me.id) {
+          if (myIds.includes(cur1)) {
             patch.seat1UserId = '';
             patch.seat1Muted = true;
             patch.seat1Meta = null;
             patch.hostJoined = false;
             patch.hostMuted = true;
           }
-          if (cur2 === me.id) {
+          if (myIds.includes(cur2)) {
             patch.seat2UserId = '';
             patch.seat2Muted = true;
             patch.seat2Meta = null;
@@ -14028,10 +14029,26 @@ Object.assign(App, {
           toast(isMr() ? 'बोलण्यासाठी Silver+ प्लॅन आवश्यक.' : 'Upgrade to Silver+ to speak.', 'warn');
           return;
         }
-        const me = DBService.getUser(State.currentUserId);
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        const me = (typeof this._getActiveVoiceRoomActor === 'function') ? this._getActiveVoiceRoomActor() : DBService.getUser(State.currentUserId);
+        const seatEntry = (r && r.activeSeats && me) ? Object.entries(r.activeSeats).find(([, s]) => s && s.userId === me.id) : null;
+        const isSeatedOnStage = !!seatEntry;
         State.pubRoomMuted = State.pubRoomMuted || {};
+        if (!isSeatedOnStage && !(r && this.canManagePublicRoom(r))) {
+          State.pubRoomMuted[roomId] = true;
+          if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.setMuted(true);
+          toast(isMr() ? 'होस्टने सीट अर्ज मंजूर केल्याशिवाय माइक बंद राहील.' : 'Mic stays OFF until the Host approves your seat request.', 'warn');
+          this.openPublicVoiceRoom(roomId, canSpeak);
+          return;
+        }
         const nextMuted = !State.pubRoomMuted[roomId];
         State.pubRoomMuted[roomId] = nextMuted;
+        if (seatEntry && r) {
+          const nextSeats = { ...(r.activeSeats || {}) };
+          nextSeats[seatEntry[0]] = { ...seatEntry[1], muted: nextMuted };
+          DBService.updateVoiceRoom(roomId, { activeSeats: nextSeats });
+          if (typeof this._broadcastPublicRoomSync === 'function') this._broadcastPublicRoomSync(roomId);
+        }
         if (typeof WebRTCAudio !== 'undefined') {
           try {
             if (!nextMuted && !WebRTCAudio.getStatus().joined && me) {
@@ -14049,16 +14066,20 @@ Object.assign(App, {
         const me = this._getActiveVoiceRoomActor();
         const patch = { messages: [] };
         if (r && r.activeSeats && me) {
+          const myIds = [me.id, me.supabaseUserId].filter(Boolean);
           const nextSeats = { ...r.activeSeats };
           Object.keys(nextSeats).forEach(k => {
-            if (nextSeats[k] && nextSeats[k].userId === me.id) delete nextSeats[k];
+            if (nextSeats[k] && myIds.includes(nextSeats[k].userId)) delete nextSeats[k];
           });
-          const nextReqs = (Array.isArray(r.seatRequests) ? r.seatRequests : []).filter(req => req && req.userId !== me.id);
+          const nextReqs = (Array.isArray(r.seatRequests) ? r.seatRequests : []).filter(req => req && !myIds.includes(req.userId));
           patch.activeSeats = nextSeats;
           patch.seatRequests = nextReqs;
           patch.speakerRequests = nextReqs.length;
         }
-        if (r) DBService.updateVoiceRoom(roomId, patch);
+        if (r) {
+          DBService.updateVoiceRoom(roomId, patch);
+          if (typeof this._broadcastPublicRoomSync === 'function') this._broadcastPublicRoomSync(roomId);
+        }
         if (State.tempPublicRoomMsgs) delete State.tempPublicRoomMsgs[roomId];
         if (State.activePublicRoomId === roomId) State.activePublicRoomId = null;
         if (State.pubRoomSeated) State.pubRoomSeated[roomId] = false;
@@ -14111,6 +14132,17 @@ Object.assign(App, {
         if (!min || !min.roomId) return;
         if (!min.canSpeak) {
           toast(isMr() ? 'बोलण्यासाठी Silver+ प्लॅन आवश्यक.' : 'Upgrade to Silver+ to speak.', 'warn');
+          return;
+        }
+        const r = DBService.getVoiceRooms().find(x => x.id === min.roomId);
+        const me = (typeof this._getActiveVoiceRoomActor === 'function') ? this._getActiveVoiceRoomActor() : DBService.getUser(State.currentUserId);
+        const isSeatedOnStage = !!(r && r.activeSeats && me && Object.values(r.activeSeats).some(s => s && s.userId === me.id));
+        if (!isSeatedOnStage && !(r && this.canManagePublicRoom(r))) {
+          State.pubRoomMuted = State.pubRoomMuted || {};
+          State.pubRoomMuted[min.roomId] = true;
+          if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.setMuted(true);
+          toast(isMr() ? 'होस्टने सीट अर्ज मंजूर केल्याशिवाय माइक बंद राहील.' : 'Mic stays OFF until the Host approves your seat request.', 'warn');
+          this.renderVoiceMiniBar();
           return;
         }
         State.pubRoomMuted = State.pubRoomMuted || {};
@@ -15278,6 +15310,9 @@ Object.assign(App, {
             ? `🙋 ${firstName} यांनी सीट ${seatNo} साठी अर्ज केला आहे (Host मंजुरीची प्रतीक्षा).`
             : `🙋 ${firstName} applied for Seat ${seatNo} (waiting for Host approval).`
         });
+        State.pubRoomMuted = State.pubRoomMuted || {};
+        State.pubRoomMuted[roomId] = true;
+        if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.setMuted(true);
         DBService.updateVoiceRoom(roomId, {
           seatRequests: filtered,
           speakerRequests: filtered.length,
@@ -15364,9 +15399,11 @@ Object.assign(App, {
         const me = this._getActiveVoiceRoomActor();
         if (wasSameSeat) {
           if (r && me) {
+            const myIds = [me.id, me.supabaseUserId].filter(Boolean);
             const nextSeats = { ...(r.activeSeats || {}) };
-            Object.keys(nextSeats).forEach(k => { if (nextSeats[k] && nextSeats[k].userId === me.id) delete nextSeats[k]; });
+            Object.keys(nextSeats).forEach(k => { if (nextSeats[k] && myIds.includes(nextSeats[k].userId)) delete nextSeats[k]; });
             DBService.updateVoiceRoom(roomId, { activeSeats: nextSeats });
+            if (typeof this._broadcastPublicRoomSync === 'function') this._broadcastPublicRoomSync(roomId);
           }
           State.pubRoomSeated[roomId] = false;
           if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.leaveRoom();
@@ -15386,6 +15423,7 @@ Object.assign(App, {
             muted: !!(State.pubRoomMuted && State.pubRoomMuted[roomId])
           };
           DBService.updateVoiceRoom(roomId, { activeSeats: nextSeats });
+          if (typeof this._broadcastPublicRoomSync === 'function') this._broadcastPublicRoomSync(roomId);
         }
         State.pubRoomSeated[roomId] = true;
         State.pubRoomSeatNo[roomId] = seatNo;
