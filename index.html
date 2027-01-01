@@ -6412,7 +6412,9 @@ main, #app, .dashboard-container {
       _liveTimer: null,
       startLiveRoomTicker() {
         if (this._liveTimer) return;
+        let _tickCycle = 0;
         this._liveTimer = setInterval(() => {
+          _tickCycle++;
           const rooms = DBService.getVoiceRooms();
           rooms.forEach(r => {
             if (r.active === false) return;
@@ -6423,7 +6425,12 @@ main, #app, .dashboard-container {
             const r = rooms.find(x => x.id === el.getAttribute('data-live-room'));
             if (r) el.textContent = String(r.listeners);
           });
-        }, 5000);
+          if (_tickCycle % 2 === 0 && State.view === 'voicerooms' && typeof this.syncPublicVoiceRoomsFromSupabase === 'function') {
+            this.syncPublicVoiceRoomsFromSupabase().then(added => {
+              if (added > 0 && State.view === 'voicerooms') this.render();
+            }).catch(() => {});
+          }
+        }, 2500);
       },
       toggleLang() {
         State.lang = isMr() ? 'en' : 'mr';
@@ -13322,7 +13329,7 @@ Object.assign(App, {
                 ch.send({ type: 'broadcast', event: 'priv_seat_hello', payload: { roomId, from: me?.id || '' } });
                 if (typeof this._broadcastPrivateRoomSeatSync === 'function') this._broadcastPrivateRoomSeatSync(roomId);
               } catch (e) {}
-            }, 350);
+            }, 50);
           }
         }
         const tempMsgs = Array.isArray(State.tempPrivateRoomMsgs[roomId]) ? State.tempPrivateRoomMsgs[roomId] : [];
@@ -13338,6 +13345,9 @@ Object.assign(App, {
         const videoPlaylist = this.getPrivateVideoPlaylist(pr.id);
         const activeStreamVideo = (State.privCurrentVideo && State.privCurrentVideo[pr.id]) || pr.currentVideo || null;
         const curVideo = activeStreamVideo || (roomMode === 'video' ? (videoPlaylist[0] || null) : null);
+        const prevPrivInput = document.getElementById('priv-room-input-' + pr.id);
+        const savedPrivDraft = prevPrivInput ? prevPrivInput.value : '';
+        const wasPrivFocused = prevPrivInput && document.activeElement === prevPrivInput;
         openModal(`
           <div class="voice-room-fullscreen relative overflow-hidden text-white rounded-none sm:rounded-2xl flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90vh] w-full"
                style="background: ${this.getRoomThemeBg((State.userRoomTheme && State.userRoomTheme[pr.id]) || pr.theme)};">
@@ -13639,6 +13649,11 @@ Object.assign(App, {
         setTimeout(() => {
           const feed = document.getElementById('priv-room-feed-' + pr.id);
           if (feed) feed.scrollTop = feed.scrollHeight;
+          const nextPrivInput = document.getElementById('priv-room-input-' + pr.id);
+          if (nextPrivInput && savedPrivDraft) {
+            nextPrivInput.value = savedPrivDraft;
+            if (wasPrivFocused) nextPrivInput.focus();
+          }
           this._attachPrivateVideoHandlers(pr.id);
           this._attachPrivateRoomVolumeSlider(pr.id);
           this._renderPrivateVideoDock();
@@ -13928,6 +13943,13 @@ Object.assign(App, {
         if (pr) {
           DBService.updatePrivateRoom(roomId, patch);
           if (typeof this._broadcastPrivateRoomSeatSync === 'function') this._broadcastPrivateRoomSeatSync(roomId);
+          if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+            const updatedPr = DBService.getPrivateRooms().find(x => x.id === roomId);
+            const sb = DBService.getSupabase();
+            if (updatedPr && sb && typeof sb.upsertPrivateRoomRemote === 'function') {
+              sb.upsertPrivateRoomRemote(updatedPr).catch(() => {});
+            }
+          }
           try {
             const ch = this._ensurePrivateRoomRealtime(roomId);
             if (ch && me) {
@@ -14086,6 +14108,14 @@ Object.assign(App, {
         if (r) {
           DBService.updateVoiceRoom(roomId, patch);
           if (typeof this._broadcastPublicRoomSync === 'function') this._broadcastPublicRoomSync(roomId);
+          if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+            try {
+              const sb = DBService.getSupabase && DBService.getSupabase().getClient ? DBService.getSupabase().getClient() : null;
+              if (sb && patch.activeSeats) {
+                sb.from('voice_rooms').update({ active_seats: patch.activeSeats }).eq('room_code', r.roomCode || r.id).then(() => {}).catch(() => {});
+              }
+            } catch (e) {}
+          }
           try {
             const ch = this._ensurePublicRoomRealtime(roomId);
             if (ch && me) {
@@ -14680,7 +14710,12 @@ Object.assign(App, {
                   });
                 });
                 State.pubRoomPresenceIds = State.pubRoomPresenceIds || {};
+                const prevSize = State.pubRoomPresenceIds[roomId] ? State.pubRoomPresenceIds[roomId].size : -1;
                 State.pubRoomPresenceIds[roomId] = pSet;
+                if (prevSize !== pSet.size && document.getElementById('pub-room-stage-' + roomId)) {
+                  const canSpeak = DBService.getPlan(DBService.getUser(State.currentUserId)?.planId)?.features?.voiceRooms === 'speak';
+                  this.openPublicVoiceRoom(roomId, !!canSpeak);
+                }
               } catch (e) {}
             })
             .on('presence', { event: 'leave' }, ({ leftPresences }) => {
@@ -14796,14 +14831,22 @@ Object.assign(App, {
         const meFirst = ((me?.name || (isMr() ? 'सदस्य' : 'Member')).split(' ')[0]);
 
         const activeSeats = (r.activeSeats && typeof r.activeSeats === 'object') ? r.activeSeats : {};
+        const roomPresenceSet = State.pubRoomPresenceIds && State.pubRoomPresenceIds[r.id] instanceof Set ? State.pubRoomPresenceIds[r.id] : null;
         const seatFor = (no, defaultRole = String(no)) => {
           const occ = activeSeats[String(no)];
           if (occ && occ.userId) {
-            const isMe = !!(me && occ.userId === me.id);
+            const isMe = !!(me && (occ.userId === me.id || (me.supabaseUserId && occ.userId === me.supabaseUserId)));
             const occUser = users.find(u => u.id === occ.userId || (u.supabaseUserId && u.supabaseUserId === occ.userId));
             // If this is a regular member who is currently logged out/offline, treat seat as empty
             if (!isMe && occUser && typeof isUserOnline === 'function' && !isUserOnline(occUser)) {
               return { no, role: defaultRole, name: '', photo: '', speaking: false, muted: false, isMe: false, open: true };
+            }
+            // If room presence is active and this user is no longer in the room channel, treat seat as empty
+            if (!isMe && roomPresenceSet && roomPresenceSet.size > 0) {
+              const inRoom = roomPresenceSet.has(occ.userId) || (occUser && occUser.supabaseUserId && roomPresenceSet.has(occUser.supabaseUserId));
+              if (!inRoom) {
+                return { no, role: defaultRole, name: '', photo: '', speaking: false, muted: false, isMe: false, open: true };
+              }
             }
             const occMuted = isMe ? isMuted : !!occ.muted;
             return {
@@ -14856,7 +14899,6 @@ Object.assign(App, {
           text: (r.welcomeMessage && String(r.welcomeMessage).trim()) ? String(r.welcomeMessage).trim() : defaultPubWelcome
         };
         const seatedIds = new Set(seats.map(s => s.userId).filter(Boolean));
-        const roomPresenceSet = State.pubRoomPresenceIds && State.pubRoomPresenceIds[r.id] instanceof Set ? State.pubRoomPresenceIds[r.id] : null;
         const audience = users.filter(u => {
           if (seatedIds.has(u.id) || (u.supabaseUserId && seatedIds.has(u.supabaseUserId))) return false;
           if (Array.isArray(r.bannedIds) && r.bannedIds.includes(u.id)) return false;
