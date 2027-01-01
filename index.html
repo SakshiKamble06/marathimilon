@@ -1873,12 +1873,11 @@ main, #app, .dashboard-container {
         this.save();
         return app;
       },
-      updateJobApplicationStatus(id, status) {
+      updateJobApplicationStatus(id, status, patch = {}) {
         const list = this.getJobApplications();
         const item = list.find(x => x.id === id);
         if (!item) return null;
-        item.status = status;
-        item.updatedAt = new Date().toISOString();
+        Object.assign(item, patch, { status, updatedAt: new Date().toISOString() });
         this.logActivity(`Updated job application ${item.name} -> ${status}`);
         this.save();
         return item;
@@ -7101,6 +7100,19 @@ Object.assign(App, {
                   <input name="experience" placeholder="${isMr() ? 'उदा. २ वर्षे सेल्स / समाजकार्य' : 'e.g. 2 yrs sales / community'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300" />
                 </label>
               </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label class="block font-semibold">${isMr() ? 'KYC कागदपत्र प्रकार' : 'KYC Document Type'}
+                  <select name="kycDocType" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white">
+                    <option value="Aadhaar Card">${isMr() ? 'आधार कार्ड (Aadhaar)' : 'Aadhaar Card'}</option>
+                    <option value="PAN Card">${isMr() ? 'पॅन कार्ड (PAN)' : 'PAN Card'}</option>
+                    <option value="Voter ID">${isMr() ? 'मतदान ओळखपत्र (Voter ID)' : 'Voter ID'}</option>
+                    <option value="Driving License">${isMr() ? 'ड्रायव्हिंग लायसन्स' : 'Driving License'}</option>
+                  </select>
+                </label>
+                <label class="block font-semibold">${isMr() ? 'KYC कागदपत्र क्रमांक (ऐच्छिक)' : 'KYC Document No. (Optional)'}
+                  <input name="kycNumber" placeholder="${isMr() ? 'उदा. XXXX-XXXX-1234' : 'e.g. XXXX-XXXX-1234'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 font-mono" />
+                </label>
+              </div>
               <label class="block font-semibold">${isMr() ? 'सध्याचा व्यवसाय व तुमचे नेटवर्क (माहिती)' : 'Current Work & Local Network'}
                 <textarea name="message" rows="2" placeholder="${isMr() ? 'तुमच्या जिल्ह्यात तुम्ही किती कुटुंबे / एजंट जोडू शकता?' : 'Briefly describe your local network and motivation...'}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300"></textarea>
               </label>
@@ -7131,6 +7143,9 @@ Object.assign(App, {
           email: f.email.value.trim(),
           education: f.education.value.trim(),
           experience: f.experience.value.trim(),
+          kycDocType: f.kycDocType ? f.kycDocType.value : 'Aadhaar Card',
+          kycNumber: f.kycNumber ? f.kycNumber.value.trim() : '',
+          kycStatus: 'pending',
           message: f.message.value.trim(),
           status: 'pending',
           createdAt: new Date().toISOString()
@@ -22319,7 +22334,7 @@ Object.assign(App, {
                 ${jobApps.length === 0 ? `<div class="p-5 text-center text-xs text-gray-500">${isMr() ? 'अद्याप कोणताही नवीन अर्ज नाही.' : 'No job applications yet.'}</div>` : `
                   <table class="w-full text-xs text-left min-w-[680px]">
                     <thead class="bg-gray-50 border-b text-gray-600">
-                      <tr><th class="p-3">Name / Mobile</th><th class="p-3">Role</th><th class="p-3">District / Taluka</th><th class="p-3">Edu / Exp</th><th class="p-3">Status</th><th class="p-3">Action</th></tr>
+                      <tr><th class="p-3">Name / Mobile</th><th class="p-3">Role</th><th class="p-3">District / Taluka</th><th class="p-3">KYC / Edu</th><th class="p-3">Status</th><th class="p-3">Action</th></tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                       ${jobApps.map(a => `
@@ -22327,11 +22342,18 @@ Object.assign(App, {
                           <td class="p-3"><b>${esc(a.name)}</b><div class="text-[11px] font-mono text-gray-500">${esc(a.mobile)}</div></td>
                           <td class="p-3 font-bold text-brand-800">${esc(a.role)}</td>
                           <td class="p-3">${esc(a.district)}<div class="text-[11px] text-gray-500">${esc(a.taluka)}</div></td>
-                          <td class="p-3">${esc(a.education)}<div class="text-[11px] text-gray-500">${esc(a.experience)}</div></td>
-                          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : a.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${esc(a.status)}</span></td>
                           <td class="p-3">
-                            <div class="flex gap-1">
-                              <button onclick="DBService.updateJobApplicationStatus('${a.id}','approved'); App.render(); toast('${isMr() ? 'अर्ज मंजूर केला!' : 'Application approved!'}','success');" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">${isMr() ? 'मंजूर' : 'Approve'}</button>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${a.kycStatus === 'verified' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${a.kycStatus === 'verified' ? (isMr() ? 'KYC पूर्ण' : 'KYC Verified') : (isMr() ? 'KYC प्रलंबित' : 'KYC Pending')}</span>
+                            <div class="text-[10px] text-gray-500 mt-0.5">${esc(a.kycDocType || 'Aadhaar')}${a.kycNumber ? ' • ' + esc(a.kycNumber) : ''}</div>
+                            <div class="text-[10px] text-gray-400">${esc(a.education)}</div>
+                          </td>
+                          <td class="p-3">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : a.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">${esc(a.status)}</span>
+                            ${a.loginId ? `<div class="text-[10px] font-mono text-brand-800 font-bold mt-0.5">ID: ${esc(a.loginId)}</div>` : ''}
+                          </td>
+                          <td class="p-3">
+                            <div class="flex flex-wrap gap-1">
+                              <button onclick="App.openJobAppKycApproveModal('${a.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">${a.status === 'approved' && a.loginId ? (isMr() ? 'ID/Pass पहा' : 'View ID/Pass') : (isMr() ? 'KYC व ID/Pass द्या' : 'KYC & Issue ID')}</button>
                               <button onclick="DBService.updateJobApplicationStatus('${a.id}','rejected'); App.render();" class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 text-[10px] font-bold">${isMr() ? 'नाकारा' : 'Reject'}</button>
                             </div>
                           </td>
@@ -22374,6 +22396,161 @@ Object.assign(App, {
         a.click();
         URL.revokeObjectURL(a.href);
         toast('Staff CSV exported!', 'success');
+      },
+      openJobAppKycApproveModal(appId) {
+        if (State.role !== 'admin') {
+          toast(isMr() ? 'फक्त Admin KYC पूर्ण करून ID/Password देऊ शकतात.' : 'Admin access required.', 'error');
+          return;
+        }
+        const a = DBService.getJobApplications().find(x => x.id === appId);
+        if (!a) return;
+        const prefix = a.role === 'Agent' ? 'AG' : a.role === 'Madhyasth' ? 'MD' : (a.role === 'Voice Host' || a.role === 'Host') ? 'HS' : 'DM';
+        const num = 1004 + DBService.getStaff().length;
+        const defaultStaffId = a.staffId || `MM-${prefix}-${num}`;
+        const defaultLoginId = a.loginId || a.mobile || defaultStaffId;
+        const existingStaff = DBService.getStaff().find(s => s.id === defaultStaffId || s.loginId === defaultLoginId);
+        const defaultPass = existingStaff?.password || a.issuedPassword || `mm@${num}`;
+        openModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+              <div>
+                <h3 class="font-extrabold text-brand-900 text-base"><i class="fa-solid fa-id-card-clip text-emerald-600 mr-1.5"></i>${isMr() ? 'KYC पडताळणी व ID/Password निर्मिती' : 'Complete KYC & Issue ID/Password'}</h3>
+                <p class="text-[11px] text-gray-500">${esc(a.name)} • <b>${esc(a.role)}</b> (${esc(a.district)})</p>
+              </div>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="App.completeJobAppKycAndIssueCredentials(event, '${esc(a.id)}')" class="space-y-3 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label class="block font-semibold">${isMr() ? 'KYC कागदपत्र प्रकार *' : 'KYC Document Type *'}
+                  <select name="kycDocType" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white">
+                    ${['Aadhaar Card', 'PAN Card', 'Voter ID', 'Driving License'].map(d => `<option value="${d}" ${(a.kycDocType || 'Aadhaar Card') === d ? 'selected' : ''}>${d}</option>`).join('')}
+                  </select>
+                </label>
+                <label class="block font-semibold">${isMr() ? 'KYC क्रमांक (Number) *' : 'KYC Document Number *'}
+                  <input name="kycNumber" required value="${esc(a.kycNumber || '')}" placeholder="उदा. 1234-5678-9012" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 font-mono" />
+                </label>
+                <label class="block font-semibold">${isMr() ? 'Staff ID *' : 'Staff ID *'}
+                  <input name="staffId" required value="${esc(defaultStaffId)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 font-mono font-bold" />
+                </label>
+                <label class="block font-semibold">${isMr() ? 'Login ID (मोबाईल किंवा ID) *' : 'Login ID *'}
+                  <input name="loginId" required value="${esc(defaultLoginId)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 font-mono font-bold" />
+                </label>
+                <label class="block font-semibold">${isMr() ? 'Login Password *' : 'Login Password *'}
+                  <input name="password" required value="${esc(defaultPass)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 font-mono font-bold" />
+                </label>
+                <label class="block font-semibold">${isMr() ? 'कमिशन प्लॅन' : 'Commission Plan'}
+                  <select name="commissionPlan" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white">
+                    <option value="District Manager Default">${isMr() ? 'नियमित पद कमिशन' : 'Standard Role Commission'}</option>
+                    <option value="Gold Partner 20%">Gold Partner 20%</option>
+                    <option value="Per Approval ₹150">Per Approval ₹150</option>
+                    <option value="Madhyasth ₹450">Madhyasth ₹450</option>
+                  </select>
+                </label>
+              </div>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 font-bold text-emerald-900 cursor-pointer">
+                <input type="checkbox" name="kycVerified" checked required class="w-4 h-4 accent-emerald-600" />
+                <span>${isMr() ? 'KYC कागदपत्रे तपासली व मंजूर केली आहेत' : 'KYC documents verified and approved'}</span>
+              </label>
+              <div class="flex gap-2 pt-1">
+                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow">
+                  <i class="fa-solid fa-key mr-1"></i>${isMr() ? 'KYC पूर्ण करा व ID/Password द्या' : 'Verify KYC & Issue Credentials'}
+                </button>
+                <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-bold">${isMr() ? 'रद्द' : 'Cancel'}</button>
+              </div>
+            </form>
+          </div>
+        `);
+      },
+      completeJobAppKycAndIssueCredentials(e, appId) {
+        e.preventDefault();
+        if (State.role !== 'admin') return;
+        const a = DBService.getJobApplications().find(x => x.id === appId);
+        if (!a) return;
+        const f = e.target;
+        const staffId = f.staffId.value.trim();
+        const loginId = f.loginId.value.trim();
+        const password = f.password.value.trim();
+        const kycDocType = f.kycDocType.value;
+        const kycNumber = f.kycNumber.value.trim();
+        const num = 1004 + DBService.getStaff().length;
+        const refCode = `MILON${num}`;
+        DBService.updateJobApplicationStatus(appId, 'approved', {
+          kycStatus: 'verified',
+          kycDocType,
+          kycNumber,
+          staffId,
+          loginId,
+          issuedPassword: password,
+          issuedAt: new Date().toISOString()
+        });
+        const existing = DBService.getStaff().find(s => s.id === staffId || s.loginId === loginId);
+        let staffObj;
+        if (existing) {
+          existing.password = password;
+          existing.loginId = loginId;
+          existing.kycStatus = 'verified';
+          existing.kycDocType = kycDocType;
+          existing.kycNumber = kycNumber;
+          existing.status = 'Active';
+          DBService.save();
+          staffObj = existing;
+        } else {
+          staffObj = {
+            id: staffId,
+            loginId,
+            password,
+            name: a.name,
+            role: a.role,
+            district: a.district,
+            taluka: a.taluka || '',
+            contact: a.mobile || '',
+            refCode,
+            commissionPlan: f.commissionPlan ? f.commissionPlan.value : 'Standard Role Commission',
+            kycStatus: 'verified',
+            kycDocType,
+            kycNumber,
+            status: 'Active',
+            appointedAt: new Date().toISOString(),
+            referrals: 0, approved: 0, premium: 0, earnings: 0, paid: 0, assignedRoom: ''
+          };
+          DBService.addStaff(staffObj);
+        }
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.upsertStaffPortalAccount === 'function') {
+            sb.upsertStaffPortalAccount(staffObj).catch(err => console.warn('Supabase staff sync skipped:', err?.message || err));
+          }
+        }
+        toast(isMr() ? `${a.role} KYC पूर्ण झाले व ID/Password तयार!` : `${a.role} KYC verified & credentials ready!`, 'success');
+        this.render();
+        this._showStaffCredentialsModal(staffObj);
+      },
+      _showStaffCredentialsModal(staffObj) {
+        const { id, loginId, password, name, role, contact = '', refCode = '' } = staffObj;
+        const waMsg = isMr()
+          ? `नमस्कार ${name}!\nतुमचे KYC पूर्ण होऊन मराठी मिलन (Marathi Milan) मध्ये *${role}* म्हणून नियुक्ती झाली आहे.\n\n• Staff ID: ${id}\n• Login ID: ${loginId}\n• Password: ${password}\n• Referral Code: ${refCode}\n\nपोर्टलमध्ये "Agent / Staff" निवडून लॉगिन करा: ${window.location.origin}`
+          : `Hello ${name}!\nYour KYC is verified and you are appointed as *${role}* at Marathi Milan.\n\n• Staff ID: ${id}\n• Login ID: ${loginId}\n• Password: ${password}\n• Referral Code: ${refCode}\n\nSign in via the Agent / Staff portal: ${window.location.origin}`;
+        const waPhone = String(contact || '').replace(/\D/g, '').slice(-10);
+        const waUrl = `https://wa.me/${waPhone.length === 10 ? '91' + waPhone : ''}?text=${encodeURIComponent(waMsg)}`;
+        openModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between border-b pb-2.5">
+              <h3 class="font-extrabold text-brand-900 text-base"><i class="fa-solid fa-user-check text-emerald-600 mr-1.5"></i>${isMr() ? `${role} लॉगिन तपशील तयार!` : `${role} Login Credentials Ready!`}</h3>
+              <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="bg-cream border border-saffron-500/30 rounded-2xl p-4 space-y-1.5 text-sm font-mono">
+              <div><span class="text-gray-500 font-sans text-xs">Name:</span> <b>${esc(name)}</b> (${esc(role)})</div>
+              <div><span class="text-gray-500 font-sans text-xs">Staff ID:</span> <b class="text-brand-900">${esc(id)}</b></div>
+              <div><span class="text-gray-500 font-sans text-xs">Login ID:</span> <b class="text-brand-900">${esc(loginId)}</b></div>
+              <div><span class="text-gray-500 font-sans text-xs">Password:</span> <b class="text-emerald-700">${esc(password)}</b></div>
+              <div><span class="text-gray-500 font-sans text-xs">Ref Code:</span> <b class="text-saffron-700">${esc(refCode)}</b></div>
+            </div>
+            <div class="flex gap-2">
+              <a href="${waUrl}" target="_blank" rel="noopener" class="flex-1 py-2.5 rounded-xl bg-[#25D366] text-white text-xs font-bold text-center"><i class="fa-brands fa-whatsapp mr-1"></i>${isMr() ? 'WhatsApp वर पाठवा' : 'Send via WhatsApp'}</a>
+              <button onclick="navigator.clipboard?.writeText('Login ID: ${esc(loginId)} | Password: ${esc(password)}'); toast('${isMr() ? 'कॉपी झाले!' : 'Copied!'}','success');" class="px-4 py-2.5 rounded-xl bg-brand-800 text-white text-xs font-bold">${isMr() ? 'कॉपी' : 'Copy'}</button>
+            </div>
+          </div>
+        `);
       },
       appointStaff(e) {
         e.preventDefault();
