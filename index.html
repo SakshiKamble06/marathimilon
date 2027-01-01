@@ -24357,8 +24357,13 @@ if (typeof App !== 'undefined' && typeof App.loadMoreProfilesFromSupabase !== 'f
     renderAdminMemberSearchResults(query = '') {
       const box = document.getElementById('mm-admin-search-results');
       if (!box) return;
-      const genderFilter = document.getElementById('mm-admin-search-gender')?.value || '';
+      const genderEl = document.getElementById('mm-admin-search-gender');
+      const genderFilter = genderEl ? genderEl.value : '';
       const q = String(query || '').trim().toLowerCase();
+      if (genderFilter === 'none') {
+        box.innerHTML = `<div class="text-center py-2 text-[11px] text-gray-400">${isMr() ? 'सदस्य पाहण्यासाठी वर शोधा किंवा फिल्टर बदला (No Data निवडले आहे).' : 'Clean view active (No Data). Type above or change filter to view members.'}</div>`;
+        return;
+      }
       const users = DBService.getUsers() || [];
 
       const filtered = users.filter(u => {
@@ -24438,12 +24443,13 @@ if (typeof App !== 'undefined' && typeof App.loadMoreProfilesFromSupabase !== 'f
         </div>
         <div class="flex flex-col sm:flex-row gap-2">
           <input id="mm-admin-search-input" type="text"
-            oninput="App.renderAdminMemberSearchResults(this.value)"
+            oninput="const g=document.getElementById('mm-admin-search-gender'); if(this.value.trim() && g && g.value==='none'){g.value='';} App.renderAdminMemberSearchResults(this.value)"
             placeholder="${isMr() ? 'नाव, मोबाईल, ID, शहर किंवा जात टाईप करा...' : 'Type name, mobile, ID, city, or caste...'}"
             class="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
           <select id="mm-admin-search-gender"
-            onchange="App.renderAdminMemberSearchResults(document.getElementById('mm-admin-search-input')?.value || '')"
+            onchange="if(this.value==='none'){const inp=document.getElementById('mm-admin-search-input'); if(inp) inp.value='';} App.renderAdminMemberSearchResults(document.getElementById('mm-admin-search-input')?.value || '')"
             class="px-3 py-2.5 rounded-xl border border-gray-300 text-xs font-semibold bg-white">
+            <option value="none" selected>${isMr() ? 'No Data (स्वच्छ व्ह्यू)' : 'No Data (Clean View)'}</option>
             <option value="">${isMr() ? 'सर्व (वधू + वर)' : 'All Genders'}</option>
             <option value="female">${isMr() ? 'फक्त वधू (Female)' : 'Female Only'}</option>
             <option value="male">${isMr() ? 'फक्त वर (Male)' : 'Male Only'}</option>
