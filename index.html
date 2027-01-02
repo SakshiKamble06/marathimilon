@@ -3723,6 +3723,7 @@ main, #app, .dashboard-container {
       pubRoomSeated: {},
       pubRoomSeatNo: {},
       minimizedVoiceRoom: null,
+      minimizedPrivateRoom: null,
       roomVolume: 100,
       lastNonZeroRoomVolume: 100
     };
@@ -13580,6 +13581,10 @@ Object.assign(App, {
         if (!State.tempPrivateRoomMsgs || typeof State.tempPrivateRoomMsgs !== 'object') {
           State.tempPrivateRoomMsgs = {};
         }
+        if (State.minimizedPrivateRoom && State.minimizedPrivateRoom.roomId === roomId) {
+          State.minimizedPrivateRoom = null;
+          if (typeof this.renderVoiceMiniBar === 'function') this.renderVoiceMiniBar();
+        }
         if (State.activePrivateRoomId !== roomId) {
           // Entering room fresh: discard any previous/persisted chat so room chat is strictly temporary
           State.tempPrivateRoomMsgs[roomId] = [];
@@ -13641,7 +13646,8 @@ Object.assign(App, {
                 <button type="button" onclick="App.toggleRoomSpeakerMute()" data-room-speaker-btn class="w-8 h-8 rounded-full ${State.roomSpeakerMuted ? 'bg-rose-600 text-white' : 'bg-white/15 hover:bg-white/25 text-emerald-300'}" title="${State.roomSpeakerMuted ? (isMr() ? 'रूम आवाज सुरू करा' : 'Unmute Room') : (isMr() ? 'रूम आवाज बंद (Mute) करा' : 'Mute Room')}"><i class="fa-solid ${State.roomSpeakerMuted ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs"></i></button>
                 ${isHost ? `<button type="button" onclick="App.openEditPrivateRoomModal('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-saffron-300" title="${isMr() ? 'रूम बदला' : 'Edit Room'}"><i class="fa-solid fa-pen-to-square text-xs"></i></button>` : ''}
                 <!-- Delete Room button removed from private voice room header -->
-                <button onclick="App.exitPrivateRoom('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 shrink-0" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}"><i class="fa-solid fa-chevron-down text-xs"></i></button>
+                <button type="button" onclick="App.minimizePrivateRoom('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center shrink-0" title="${isMr() ? 'लहान करा (Minimize Room)' : 'Minimize Room'}"><i class="fa-solid fa-chevron-down text-xs"></i></button>
+                <button type="button" onclick="App.exitPrivateRoom('${pr.id}')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-rose-700 text-white flex items-center justify-center shrink-0" title="${isMr() ? 'रूममधून बाहेर पडा' : 'Exit Room'}"><i class="fa-solid fa-xmark text-xs"></i></button>
               </div>
             </div>
 
@@ -14229,6 +14235,10 @@ Object.assign(App, {
         if (State._lastPrivHelloRoom === roomId) State._lastPrivHelloRoom = null;
         if (State.tempPrivateRoomMsgs) delete State.tempPrivateRoomMsgs[roomId];
         if (State.activePrivateRoomId === roomId) State.activePrivateRoomId = null;
+        if (State.minimizedPrivateRoom && State.minimizedPrivateRoom.roomId === roomId) {
+          State.minimizedPrivateRoom = null;
+          if (typeof this.renderVoiceMiniBar === 'function') this.renderVoiceMiniBar();
+        }
         if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.leaveRoom();
         closeModal();
         this.render();
@@ -14315,6 +14325,10 @@ Object.assign(App, {
         if (!ok) return;
         if (State.tempPrivateRoomMsgs) delete State.tempPrivateRoomMsgs[roomId];
         if (State.activePrivateRoomId === roomId) State.activePrivateRoomId = null;
+        if (State.minimizedPrivateRoom && State.minimizedPrivateRoom.roomId === roomId) {
+          State.minimizedPrivateRoom = null;
+          if (typeof this.renderVoiceMiniBar === 'function') this.renderVoiceMiniBar();
+        }
         if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.leaveRoom();
         DBService.deletePrivateRoom(roomId);
         closeModal();
@@ -14403,6 +14417,22 @@ Object.assign(App, {
         this.render();
         if (typeof this._renderPrivateVideoDock === 'function') this._renderPrivateVideoDock();
       },
+      minimizePrivateRoom(roomId) {
+        const pr = DBService.getPrivateRooms().find(x => x.id === roomId);
+        if (!pr) return;
+        State.minimizedVoiceRoom = null;
+        State.minimizedPrivateRoom = { roomId };
+        closeModal();
+        this.renderVoiceMiniBar();
+        toast(isMr() ? 'खाजगी व्हॉइस रूम लहान केला आहे — ऑडिओ सुरू राहील.' : 'Private voice room minimized — audio stays live.', 'info');
+      },
+      restorePrivateRoom() {
+        const min = State.minimizedPrivateRoom;
+        if (!min || !min.roomId) return;
+        State.minimizedPrivateRoom = null;
+        this.renderVoiceMiniBar();
+        this.openPrivateRoom(min.roomId);
+      },
       minimizePublicVoiceRoom(roomId, canSpeak = true) {
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
         if (!r) return;
@@ -14467,6 +14497,52 @@ Object.assign(App, {
       renderVoiceMiniBar() {
         const bar = document.getElementById('voice-mini-bar');
         if (!bar) return;
+        const minPriv = State.minimizedPrivateRoom;
+        if (minPriv && minPriv.roomId) {
+          const pr = DBService.getPrivateRooms().find(x => x.id === minPriv.roomId);
+          if (!pr) {
+            State.minimizedPrivateRoom = null;
+            bar.classList.add('hidden');
+            bar.innerHTML = '';
+            return;
+          }
+          const me = DBService.getUser(State.currentUserId);
+          const seat1Muted = (pr.seat1Muted !== undefined ? pr.seat1Muted : pr.hostMuted) !== false;
+          const seat2Muted = (pr.seat2Muted !== undefined ? pr.seat2Muted : pr.partnerMuted) !== false;
+          const mySeatNo = me ? (pr.seat1UserId === me.id ? 1 : (pr.seat2UserId === me.id ? 2 : 0)) : 0;
+          const isMuted = mySeatNo === 1 ? seat1Muted : (mySeatNo === 2 ? seat2Muted : true);
+          const rtc = (typeof WebRTCAudio !== 'undefined' && WebRTCAudio.getStatus) ? WebRTCAudio.getStatus() : { joined: false, mode: 'idle', peersCount: 0 };
+          const roomTitle = pr.title || (isMr() ? 'खाजगी रूम' : 'Private Room');
+          bar.innerHTML = `
+            <div class="relative group">
+              <button type="button" onclick="App.restorePrivateRoom()"
+                class="w-14 h-14 sm:w-16 sm:h-16 rounded-full shadow-2xl border-2 border-saffron-400/80 text-white flex flex-col items-center justify-center relative cursor-grab active:cursor-grabbing transition-transform hover:scale-105"
+                style="background: linear-gradient(135deg, #8f1d3d 0%, #4b0d2c 60%, #1d071b 100%);"
+                title="${esc(roomTitle)} • ${isMr() ? 'रूम मोठा करण्यासाठी क्लिक करा' : 'Click to restore room'}">
+                <span class="absolute -inset-1 rounded-full border border-emerald-400/40 ${rtc.joined ? 'animate-ping' : 'hidden'} pointer-events-none"></span>
+                <i class="fa-solid ${isMuted ? 'fa-microphone-slash text-rose-300' : 'fa-microphone-lines text-saffron-300'} text-lg sm:text-xl leading-none"></i>
+                <span class="text-[8px] font-extrabold text-white/90 mt-0.5 max-w-[46px] truncate">${esc(roomTitle)}</span>
+                <span class="w-3 h-3 rounded-full ${rtc.joined ? 'bg-emerald-400 live-dot' : 'bg-saffron-400'} border-2 border-[#2a091b] absolute -top-0.5 -right-0.5"></span>
+              </button>
+              <button type="button" onclick="event.stopPropagation(); App.exitPrivateRoom('${pr.id}')"
+                class="w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-700 text-white border border-white/60 flex items-center justify-center text-[9px] shadow absolute -top-1 -left-1"
+                title="${isMr() ? 'रूममधून बाहेर पडा' : 'Leave Room'}">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+          `;
+          bar.classList.remove('hidden');
+          if (State.voiceMiniBarPos && typeof State.voiceMiniBarPos.left === 'number' && typeof State.voiceMiniBarPos.top === 'number') {
+            const maxL = Math.max(8, window.innerWidth - (bar.offsetWidth || 64) - 8);
+            const maxT = Math.max(8, window.innerHeight - (bar.offsetHeight || 64) - 8);
+            bar.style.left = Math.max(8, Math.min(maxL, State.voiceMiniBarPos.left)) + 'px';
+            bar.style.top = Math.max(8, Math.min(maxT, State.voiceMiniBarPos.top)) + 'px';
+            bar.style.right = 'auto';
+            bar.style.bottom = 'auto';
+          }
+          this._attachVoiceMiniBarDrag(bar);
+          return;
+        }
         const min = State.minimizedVoiceRoom;
         if (!min || !min.roomId) {
           bar.classList.add('hidden');
@@ -27556,8 +27632,13 @@ if (typeof App !== 'undefined' && typeof App.loadMoreProfilesFromSupabase !== 'f
       App.minimizePublicVoiceRoom(State.activePublicRoomId, !!State._activePubCanSpeak);
       return;
     }
-    if (typeof State !== 'undefined' && State.minimizedVoiceRoom && State.minimizedVoiceRoom.roomId && typeof App !== 'undefined') {
-      try { history.pushState({ mmVoiceRoomKeep: State.minimizedVoiceRoom.roomId }, '', location.href); } catch (_) {}
+    if (inFullscreenRoom && typeof State !== 'undefined' && State.activePrivateRoomId && typeof App !== 'undefined') {
+      App.minimizePrivateRoom(State.activePrivateRoomId);
+      return;
+    }
+    if (typeof State !== 'undefined' && ((State.minimizedVoiceRoom && State.minimizedVoiceRoom.roomId) || (State.minimizedPrivateRoom && State.minimizedPrivateRoom.roomId)) && typeof App !== 'undefined') {
+      const keepId = (State.minimizedVoiceRoom && State.minimizedVoiceRoom.roomId) || (State.minimizedPrivateRoom && State.minimizedPrivateRoom.roomId);
+      try { history.pushState({ mmVoiceRoomKeep: keepId }, '', location.href); } catch (_) {}
       if (typeof toast === 'function') toast(typeof isMr === 'function' && isMr() ? 'व्हॉइस रूम सुरू आहे — बाहेर पडण्यासाठी मिनी बारवरील ✕ दाबा.' : 'Voice room is active — tap ✕ on mini bar to leave.', 'info');
     }
   });
