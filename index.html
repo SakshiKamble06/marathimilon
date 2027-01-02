@@ -22206,11 +22206,84 @@ Object.assign(App, {
           </div>
         `);
       },
+      openAdminLiveRoomsModal() {
+        const pubRooms = DBService.getVoiceRooms() || [];
+        const privRooms = DBService.getPrivateRooms() || [];
+        const pubLive = pubRooms.filter(r => r.active).length;
+        const privLive = privRooms.filter(r => r.active !== false).length;
+        const renderRoomRow = (r, isPrivate) => {
+          const isActive = isPrivate ? (r.active !== false) : !!r.active;
+          const title = isPrivate
+            ? (r.title || (isMr() ? 'खाजगी २-सीट रूम' : 'Private 2-Chair Room'))
+            : (isMr() ? (r.titleMr || r.titleEn || r.title || 'Public Room') : (r.titleEn || r.titleMr || r.title || 'Public Room'));
+          const host = isPrivate
+            ? (r.hostName || r.hostId || '—')
+            : (isMr() ? (r.hostMr || r.hostEn || '—') : (r.hostEn || r.hostMr || '—'));
+          const seatCount = isPrivate
+            ? ((r.partnerJoined ? 2 : 1) + '/2')
+            : (Array.isArray(r.seats) ? `${r.seats.filter(Boolean).length}/${r.seats.length}` : `${r.listeners || 0}`);
+          return `
+            <div class="rounded-xl border ${isActive ? 'border-emerald-200 bg-emerald-50/40' : 'border-gray-200 bg-gray-50'} p-3 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0 space-y-0.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPrivate ? 'bg-purple-100 text-purple-800' : 'bg-sky-100 text-sky-800'}">
+                    ${isPrivate ? (isMr() ? 'Private (खाजगी)' : 'Private') : (isMr() ? 'Public (सार्वजनिक)' : 'Public')}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-600'}">
+                    ${isActive ? (isMr() ? '● Active' : '● Active') : (isMr() ? 'बंद' : 'Ended')}
+                  </span>
+                </div>
+                <div class="font-bold text-gray-900 truncate">${esc(title)}</div>
+                <div class="text-[11px] text-gray-600 truncate">
+                  ${isMr() ? 'होस्ट:' : 'Host:'} <b>${esc(host)}</b> • ${isMr() ? 'सदस्य/सीट्स:' : 'Seats:'} <b>${esc(seatCount)}</b>
+                </div>
+              </div>
+            </div>
+          `;
+        };
+        const allRows = [
+          ...pubRooms.map(r => renderRoomRow(r, false)),
+          ...privRooms.map(r => renderRoomRow(r, true))
+        ];
+        openModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2 border-b pb-3">
+              <div>
+                <h3 class="text-base font-extrabold text-brand-900">
+                  <i class="fa-solid fa-microphone-lines text-saffron-600 mr-1.5"></i>
+                  ${isMr() ? 'सर्व Live Voice Rooms (Public + Private)' : 'All Live Voice Rooms (Public + Private)'}
+                </h3>
+                <p class="text-[11px] text-gray-600 mt-0.5">
+                  ${isMr()
+                    ? `एकूण सक्रिय: <b>${pubLive + privLive}</b> (Public: <b>${pubLive}</b> • Private: <b>${privLive}</b>)`
+                    : `Total Active: <b>${pubLive + privLive}</b> (Public: <b>${pubLive}</b> • Private: <b>${privLive}</b>)`}
+                </p>
+              </div>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="max-h-[55vh] overflow-y-auto space-y-2 pr-1">
+              ${allRows.length
+                ? allRows.join('')
+                : `<div class="text-center py-8 text-xs text-gray-500">${isMr() ? 'सध्या कोणतीही रूम उपलब्ध नाही.' : 'No rooms found right now.'}</div>`}
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2 border-t text-xs">
+              <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-xl border border-gray-300 text-gray-700 font-bold">${isMr() ? 'बंद करा' : 'Close'}</button>
+              <button type="button" onclick="closeModal(); State.adminTab='moderation'; App.render();" class="px-4 py-2 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold">
+                <i class="fa-solid fa-sliders mr-1"></i>${isMr() ? 'Moderation मध्ये पहा' : 'Open Moderation'}
+              </button>
+            </div>
+          </div>
+        `);
+      },
       viewAdminOverview() {
         const users = DBService.getUsers();
         const paid = DBService.getPayments().filter(p => p.status === 'paid');
         const revenue = paid.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-        const liveRooms = DBService.getVoiceRooms().filter(r => r.active).length;
+        const publicVoiceRooms = DBService.getVoiceRooms() || [];
+        const privateVoiceRooms = DBService.getPrivateRooms() || [];
+        const publicLiveCount = publicVoiceRooms.filter(r => r.active).length;
+        const privateLiveCount = privateVoiceRooms.filter(r => r.active !== false).length;
+        const liveRooms = publicLiveCount + privateLiveCount;
         const staff = DBService.getStaff();
         const pendPay = DBService.getPayoutRequests().filter(p => p.status === 'pending').length;
         const pendRep = DBService.getReports().filter(r => r.status === 'pending').length;
@@ -22235,7 +22308,15 @@ Object.assign(App, {
           { label: isMr() ? 'KYC प्रतीक्षेत' : 'Pending KYC', val: pendKyc, cls: 'text-amber-700', icon: 'fa-clock', tab: 'kyc' },
           { label: isMr() ? 'पडताळलेली प्रोफाइल' : 'Verified', val: verifiedCount, cls: 'text-emerald-700', icon: 'fa-shield-check', tab: 'kyc' },
           { label: isMr() ? 'सशुल्क सदस्यत्वे' : 'Paid Plans', val: paidUsersCount, cls: 'text-saffron-600', icon: 'fa-crown', tab: 'subscriptions' },
-          { label: isMr() ? 'Live Voice Rooms' : 'Live Rooms', val: liveRooms, cls: 'text-brand-700', icon: 'fa-microphone-lines', tab: 'moderation' },
+          {
+            label: isMr() ? 'Live Voice Rooms' : 'Live Rooms',
+            val: liveRooms,
+            sub: isMr() ? `Public: ${publicLiveCount} • Private: ${privateLiveCount}` : `Public: ${publicLiveCount} • Private: ${privateLiveCount}`,
+            cls: 'text-brand-700',
+            icon: 'fa-microphone-lines',
+            tab: 'moderation',
+            onClick: 'App.openAdminLiveRoomsModal()'
+          },
           { label: isMr() ? 'Pending Complaints' : 'Complaints', val: pendRep, cls: 'text-rose-700', icon: 'fa-flag', tab: 'reports' },
           { label: isMr() ? 'Pending Payouts' : 'Payouts', val: pendPay, cls: 'text-rose-700', icon: 'fa-money-bill-transfer', tab: 'payouts' }
         ];
@@ -22289,7 +22370,7 @@ Object.assign(App, {
                 icon: 'fa-user-tie',
                 badge: `${activeStaffCount} ${isMr() ? 'स्टाफ' : 'Staff'}`,
                 title: isMr() ? 'स्टाफ, Payouts व रूम्स' : 'Staff, Payouts & Rooms',
-                subtitle: `Live Rooms: ${liveRooms} • ${isMr() ? 'तक्रारी:' : 'Complaints:'} ${pendRep}`,
+                subtitle: `${isMr() ? 'Live रूम्स:' : 'Live Rooms:'} ${liveRooms} (Public ${publicLiveCount} • Private ${privateLiveCount}) • ${isMr() ? 'तक्रारी:' : 'Complaints:'} ${pendRep}`,
                 metric: { value: pendPay, label: isMr() ? 'प्रलंबित Payout विनंत्या' : 'Pending Payouts' },
                 onPress: "State.adminTab='payouts';App.render()",
                 actions: [
@@ -22303,16 +22384,17 @@ Object.assign(App, {
             <!-- Clickable Quick-Jump KPI Grid -->
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               ${kpis.map(k => `
-                <button type="button" onclick="State.adminTab='${k.tab}'; App.render();"
+                <button type="button" onclick="${k.onClick ? k.onClick : `State.adminTab='${k.tab}'; App.render();`}"
                   class="text-left bg-white rounded-2xl border border-saffron-500/20 hover:border-brand-700/40 active:scale-[0.98] p-3.5 shadow-sm transition flex flex-col justify-between gap-1">
                   <div class="flex items-center justify-between text-[11px] font-semibold text-gray-500">
                     <span class="truncate">${esc(k.label)}</span>
                     <i class="fa-solid ${k.icon} text-saffron-600 shrink-0"></i>
                   </div>
                   <div class="flex items-end justify-between gap-1">
-                    <span class="text-xl sm:text-2xl font-extrabold ${k.cls}">${esc(k.val)}</span>
+                    <span class="text-xl sm:text-2xl font-extrabold ${k.cls} underline decoration-dotted underline-offset-4">${esc(k.val)}</span>
                     <span class="text-[10px] font-bold text-brand-700">›</span>
                   </div>
+                  ${k.sub ? `<div class="text-[10px] font-semibold text-gray-500 truncate">${esc(k.sub)}</div>` : ''}
                 </button>`).join('')}
             </div>
 
