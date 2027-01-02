@@ -8016,8 +8016,12 @@ Object.assign(App, {
           return;
         }
 
-        if (role === 'admin' && typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive() && loginId.includes('@')) {
-          DBService.getSupabase().signIn(loginId, password).then(async (data) => {
+        const ap = DBService.getAdminProfile();
+        const adminCleanMob = loginId.replace(/\D/g, '').slice(-10);
+        const canTrySupabaseAdmin = role === 'admin' && typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive() && (loginId.includes('@') || adminCleanMob.length === 10);
+        if (canTrySupabaseAdmin) {
+          const adminAuthEmail = loginId.includes('@') ? loginId.toLowerCase() : `${adminCleanMob}@marathimilan.in`;
+          DBService.getSupabase().signIn(adminAuthEmail, password).then(async (data) => {
             const profile = await DBService.getSupabase().getCurrentProfile();
             if (!profile || profile.role !== 'admin') {
               await DBService.getSupabase().signOut();
@@ -8031,18 +8035,42 @@ Object.assign(App, {
             State.view = 'admin';
             State.adminTab = 'overview';
             this.startAdminIdleLogout();
-            localStorage.removeItem('mm_saved_admin_login_v1');
+            if (savePass) {
+              localStorage.setItem('mm_saved_admin_login_v1', JSON.stringify({ role: 'admin', adminId: loginId, remember: true }));
+            } else {
+              localStorage.removeItem('mm_saved_admin_login_v1');
+            }
             toast(isMr() ? 'Admin म्हणून सुरक्षित लॉगिन झाले! (Supabase Auth)' : 'Signed in as Admin! (Supabase Auth)', 'success');
-            await this.syncAllFromSupabase(true);
-            this.startSupabaseRealtimeSync();
+            try {
+              await this.syncAllFromSupabase(true);
+              this.startSupabaseRealtimeSync();
+            } catch (syncErr) {
+              console.warn('Admin post-login sync warning:', syncErr?.message || syncErr);
+            }
             this.render();
           }).catch((err) => {
-            toast((isMr() ? 'Admin लॉगिन अयशस्वी: ' : 'Admin login failed: ') + (err?.message || 'Invalid credentials'), 'error');
+            // Fallback to configured local Admin password if it matches
+            const validLocalIds = [ap.email, ap.mobile, 'admin'].filter(Boolean).map(v => String(v).toLowerCase());
+            if (ap.password && validLocalIds.includes(loginId.toLowerCase()) && password === ap.password) {
+              if (savePass) {
+                localStorage.setItem('mm_saved_admin_login_v1', JSON.stringify({ role: 'admin', adminId: loginId, remember: true }));
+              } else {
+                localStorage.removeItem('mm_saved_admin_login_v1');
+              }
+              this.loginAs('admin');
+              return;
+            }
+            const rawMsg = String(err?.message || err?.error_description || '').toLowerCase();
+            const friendly = rawMsg.includes('invalid login credentials')
+              ? (isMr() ? 'Admin ईमेल/मोबाईल किंवा पासवर्ड चुकीचा आहे.' : 'Incorrect Admin email/mobile or password.')
+              : rawMsg.includes('email not confirmed')
+                ? (isMr() ? 'Admin ईमेल कन्फर्म झालेला नाही (Confirm Email बंद करा).' : 'Admin email is not confirmed.')
+                : (err?.message || 'Invalid credentials');
+            toast((isMr() ? 'Admin लॉगिन अयशस्वी: ' : 'Admin login failed: ') + friendly, 'error');
           });
           return;
         }
 
-        const ap = DBService.getAdminProfile();
         const validIds = [ap.email, ap.mobile, 'admin'].filter(Boolean).map(v => v.toLowerCase());
         if (!validIds.includes(loginId.toLowerCase())) {
           toast(isMr() ? 'अ‍ॅडमिन ईमेल किंवा मोबाईल नंबर चुकीचा आहे.' : 'Invalid Admin email or mobile number.', 'error');
