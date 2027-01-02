@@ -7646,10 +7646,33 @@ Object.assign(App, {
         const cleanMob = userId.replace(/\D/g, '');
         const mob10 = cleanMob.length >= 10 ? cleanMob.slice(-10) : '';
         const hasEmailInput = userId.includes('@');
-        const isSupabaseLogin = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive() && (mob10.length === 10 || hasEmailInput);
+        const normInLogin = userId.replace(/\s+/g, '').toLowerCase();
+        const matchedLocalForAuth = DBService.getUsers().find(u =>
+          (u.email && String(u.email).trim().toLowerCase() === normInLogin) ||
+          (u.memberCode && String(u.memberCode).trim().toLowerCase() === normInLogin) ||
+          (u.loginId && String(u.loginId).trim().toLowerCase() === normInLogin)
+        );
+        const resolvedMob10 = mob10.length === 10
+          ? mob10
+          : String(matchedLocalForAuth?.phone || matchedLocalForAuth?.mobile || '').replace(/\D/g, '').slice(-10);
+        const isSupabaseLogin = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive() && (resolvedMob10.length === 10 || hasEmailInput);
         if (isSupabaseLogin) {
-          const authEmail = hasEmailInput ? userId.toLowerCase() : `${mob10}@marathimilan.in`;
-          DBService.getSupabase().signIn(authEmail, password).then(async (data) => {
+          const primaryAuthEmail = hasEmailInput ? userId.toLowerCase() : `${resolvedMob10}@marathimilan.in`;
+          const altAuthEmail = (hasEmailInput && resolvedMob10.length === 10 && `${resolvedMob10}@marathimilan.in` !== primaryAuthEmail)
+            ? `${resolvedMob10}@marathimilan.in`
+            : '';
+          const trySignIn = async () => {
+            try {
+              return await DBService.getSupabase().signIn(primaryAuthEmail, password);
+            } catch (firstErr) {
+              const msg1 = String(firstErr?.message || firstErr?.error_description || '').toLowerCase();
+              if (altAuthEmail && (msg1.includes('invalid login credentials') || String(firstErr?.code || '').toLowerCase() === 'invalid_credentials')) {
+                return await DBService.getSupabase().signIn(altAuthEmail, password);
+              }
+              throw firstErr;
+            }
+          };
+          trySignIn().then(async (data) => {
             const profile = await DBService.getSupabase().getCurrentProfile();
             if (profile && profile.is_blocked) {
               await DBService.getSupabase().signOut();
@@ -7665,8 +7688,8 @@ Object.assign(App, {
               // Fallback if profiles row hasn't been created yet
               await this.syncSupabaseUsersToLocal({
                 id: data.user.id,
-                name_mr: data.user.user_metadata?.name_mr || authEmail.split('@')[0],
-                name_en: data.user.user_metadata?.name_en || authEmail.split('@')[0],
+                name_mr: data.user.user_metadata?.name_mr || primaryAuthEmail.split('@')[0],
+                name_en: data.user.user_metadata?.name_en || primaryAuthEmail.split('@')[0],
                 role: 'user',
                 plan_id: 'free',
                 kyc_status: 'pending'
@@ -7699,8 +7722,12 @@ Object.assign(App, {
                 : 'Invalid mobile number or password, or account is not registered yet. Please register or reset your password.';
             } else if (errCode === 'email_not_confirmed' || rawMsg.includes('email not confirmed')) {
               friendlyMsg = isMr()
-                ? 'खाते अद्याप पडताळलेले नाही (Email not confirmed). कृपया Admin शी संपर्क साधा.'
-                : 'Account email is not confirmed yet. Please contact Admin.';
+                ? 'खाते अद्याप पडताळलेले नाही (Confirm Email चालू आहे). कृपया Supabase Dashboard → Authentication → Providers → Email मधून "Confirm email" बंद करा.'
+                : 'Account is not confirmed yet (Confirm Email is ON). Please disable "Confirm email" in Supabase Dashboard → Authentication → Providers → Email.';
+            } else if (rawMsg.includes('rate limit') || err?.status === 429) {
+              friendlyMsg = isMr()
+                ? 'Supabase ईमेल मर्यादा पूर्ण झाली आहे. कृपया थोड्या वेळाने प्रयत्न करा.'
+                : 'Supabase email rate limit reached. Please try again shortly.';
             }
             toast((isMr() ? 'लॉगिन अयशस्वी: ' : 'Login failed: ') + friendlyMsg, 'error');
             return;
@@ -8800,21 +8827,26 @@ Object.assign(App, {
             if (res?.user?.id) {
               newUser.supabaseUserId = res.user.id;
               newUser.email = authEmail;
-              try {
-                await sb.updateProfile(res.user.id, newUser);
-                await sb.updatePrivateContact(res.user.id, { phone: mobile, email: authEmail });
-              } catch (err) {
-                console.warn('Quick reg profile sync warning:', err?.message || err);
+              if (!res?.session) {
+                toast(isMr()
+                  ? 'नोंदणी झाली, पण Supabase मध्ये "Confirm email" चालू आहे — लॉगिनसाठी Supabase Auth मधून ते बंद करा.'
+                  : 'Registered, but Supabase "Confirm email" is ON — disable it in Supabase Auth for instant mobile login.', 'warn');
+              } else {
+                try {
+                  await sb.updateProfile(res.user.id, newUser);
+                  await sb.updatePrivateContact(res.user.id, { phone: mobile, email: authEmail });
+                } catch (err) {
+                  console.warn('Quick reg profile sync warning:', err?.message || err);
+                }
               }
             }
           } catch (err) {
             const msg = String(err?.message || '').toLowerCase();
             if (msg.includes('already registered') || msg.includes('already exists') || msg.includes('duplicate')) {
               toast(isMr() ? 'हा मोबाईल नंबर आधीच नोंदणीकृत आहे! कृपया लॉगिन करा.' : 'This mobile number is already registered! Please log in.', 'error');
-            } else {
-              toast((isMr() ? 'नोंदणी अयशस्वी (Supabase): ' : 'Registration failed (Supabase): ') + (err?.message || 'Error'), 'error');
+              return;
             }
-            return;
+            toast((isMr() ? 'Supabase चेतावणी (लोकल नोंदणी सेव्ह केली): ' : 'Supabase notice (saved locally): ') + (err?.message || 'Error'), 'warn');
           }
         }
         DBService.addUser(newUser);
@@ -9002,10 +9034,13 @@ Object.assign(App, {
         const uniqueId = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
           ? 'u_' + crypto.randomUUID()
           : 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        const nextRegNum = 10021 + DBService.getUsers().length;
         const newUser = {
           id: uniqueId,
+          memberCode: 'MM' + nextRegNum,
           loginId,
           loginPassword,
+          password: loginPassword,
           name, nameEn: name, gender, maritalStatus, age, dob, dobDisplay: dobCheck.dobDisplay,
           birthTime, birthPlace, weight, complexion, bloodGroup,
           religion, subCaste, gotra, devak, rashi, nakshatra,
@@ -9051,36 +9086,42 @@ Object.assign(App, {
               newUser.supabaseUserId = res.user.id;
               newUser.email = savedEmail;
               DBService.addUser(newUser);
-              try {
-                await sb.updateProfile(res.user.id, newUser);
-                await sb.updatePrivateContact(res.user.id, {
-                  phone: newUser.phone,
-                  parentMobile: newUser.parentMobile,
-                  email: savedEmail,
-                  fullAddress: newUser.address
-                });
-                if (regEPinCode && typeof sb.redeemEPinRemote === 'function') {
-                  const r = await sb.redeemEPinRemote(regEPinCode);
-                  if (r && r.ok) {
-                    const rp = DBService.getPlan(r.plan_id);
-                    activePlan = rp || activePlan;
-                    localEPinOk = true;
-                    DBService.updateUser(newUser.id, {
-                      planId: r.plan_id,
-                      planStart: new Date().toISOString(),
-                      planExpiry: r.expires_at
-                    });
-                    toast(isMr()
-                      ? `अभिनंदन! ई-पिनद्वारे ${rp ? rp.nameMr : r.plan_id} प्लॅन सक्रिय झाला! 🎉`
-                      : `E-Pin redeemed! Plan activated! 🎉`, 'success');
-                  } else if (r && !r.ok) {
-                    toast(isMr() ? 'नोंदणी पूर्ण झाली (Free प्लॅन), पण ई-पिन अवैध किंवा आधीच वापरलेला आहे.' : 'Registered on Free plan, but E-Pin is invalid or already used.', 'warn');
+              if (!res?.session) {
+                toast(isMr()
+                  ? 'नोंदणी झाली, पण Supabase मध्ये "Confirm email" चालू आहे — लॉगिनसाठी Supabase Auth मधून ते बंद करा.'
+                  : 'Registered, but Supabase "Confirm email" is ON — disable it in Supabase Auth for instant login.', 'warn');
+              } else {
+                try {
+                  await sb.updateProfile(res.user.id, newUser);
+                  await sb.updatePrivateContact(res.user.id, {
+                    phone: newUser.phone,
+                    parentMobile: newUser.parentMobile,
+                    email: savedEmail,
+                    fullAddress: newUser.address
+                  });
+                  if (regEPinCode && typeof sb.redeemEPinRemote === 'function') {
+                    const r = await sb.redeemEPinRemote(regEPinCode);
+                    if (r && r.ok) {
+                      const rp = DBService.getPlan(r.plan_id);
+                      activePlan = rp || activePlan;
+                      localEPinOk = true;
+                      DBService.updateUser(newUser.id, {
+                        planId: r.plan_id,
+                        planStart: new Date().toISOString(),
+                        planExpiry: r.expires_at
+                      });
+                      toast(isMr()
+                        ? `अभिनंदन! ई-पिनद्वारे ${rp ? rp.nameMr : r.plan_id} प्लॅन सक्रिय झाला! 🎉`
+                        : `E-Pin redeemed! Plan activated! 🎉`, 'success');
+                    } else if (r && !r.ok) {
+                      toast(isMr() ? 'नोंदणी पूर्ण झाली (Free प्लॅन), पण ई-पिन अवैध किंवा आधीच वापरलेला आहे.' : 'Registered on Free plan, but E-Pin is invalid or already used.', 'warn');
+                    }
                   }
+                } catch (e) {
+                  console.warn('Supabase profile/contact sync warning:', e?.message || e);
                 }
-              } catch (e) {
-                console.warn('Supabase profile/contact sync warning:', e?.message || e);
+                toast(isMr() ? 'नोंदणी यशस्वी व Supabase वर ऑनलाइन सुरक्षित जतन झाली!' : 'Registration successful & saved online to Supabase!', 'success');
               }
-              toast(isMr() ? 'नोंदणी यशस्वी व Supabase वर ऑनलाइन सुरक्षित जतन झाली!' : 'Registration successful & saved online to Supabase!', 'success');
             } else {
               DBService.addUser(newUser);
             }
@@ -9088,10 +9129,10 @@ Object.assign(App, {
             const msg = String(err?.message || '').toLowerCase();
             if (msg.includes('already registered') || msg.includes('already exists') || msg.includes('duplicate')) {
               toast(isMr() ? 'हा ईमेल/मोबाईल आधीच नोंदणीकृत आहे! कृपया लॉगिन करा.' : 'This email/mobile is already registered! Please log in.', 'error');
-            } else {
-              toast((isMr() ? 'नोंदणी अयशस्वी (Supabase): ' : 'Registration failed (Supabase): ') + (err?.message || 'Check connection'), 'error');
+              return;
             }
-            return;
+            DBService.addUser(newUser);
+            toast((isMr() ? 'Supabase चेतावणी (लोकल नोंदणी सेव्ह केली): ' : 'Supabase notice (saved locally): ') + (err?.message || 'Check connection'), 'warn');
           }
         } else {
           DBService.addUser(newUser);
@@ -9146,6 +9187,14 @@ Object.assign(App, {
           : `https://wa.me/?text=${encodeURIComponent(msg)}`;
       },
 
+      openMyWelcomeLetter() {
+        const user = DBService.getUser(State.currentUserId);
+        if (!user) return;
+        const plan = DBService.getPlan(user.planId);
+        const loginId = user.loginId || user.phone || user.mobile || user.email || user.id;
+        const loginPassword = user.loginPassword || user.password || (isMr() ? '(लॉगिन पासवर्ड)' : '(Your password)');
+        this.openWelcomeLetterModal(user, loginId, loginPassword, plan);
+      },
       openWelcomeLetterModal(user, loginId, loginPassword, plan, extra = {}) {
         const pc = DBService.getPrivacyConfig();
         const waMsg = this.getWelcomeWhatsAppMessage(user, loginId, loginPassword, plan);
@@ -9212,6 +9261,18 @@ Object.assign(App, {
                     ? `<b>मराठी मिलन</b> कुटुंबात आपले मनःपूर्वक स्वागत आहे! तुमची <b>${esc(planName)}</b> सदस्यत्वासाठी नोंदणी यशस्वीरित्या पूर्ण झाली आहे.`
                     : `Welcome to the <b>Marathi Milan</b> family! Your registration under the <b>${esc(planName)}</b> plan is complete.`}
                 </p>
+              </div>
+
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs space-y-1">
+                <div class="font-bold text-brand-900 text-[10px] uppercase tracking-wider mb-1">${isMr() ? 'सदस्य तपशील (Member Details)' : 'Member Details'}</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-gray-700">
+                  <div><b>${isMr() ? 'नाव:' : 'Name:'}</b> ${esc(user.name || user.nameEn || '—')}</div>
+                  ${user.memberCode ? `<div><b>${isMr() ? 'सदस्य क्र.:' : 'Member ID:'}</b> <span class="font-mono">${esc(user.memberCode)}</span></div>` : ''}
+                  <div><b>${isMr() ? 'मोबाईल:' : 'Mobile:'}</b> <span class="font-mono">${esc(user.phone || user.mobile || loginId || '—')}</span></div>
+                  <div><b>${isMr() ? 'प्लॅन:' : 'Plan:'}</b> ${esc(planName)}</div>
+                  ${user.city ? `<div><b>${isMr() ? 'शहर/गावं:' : 'City:'}</b> ${esc(isMr() ? user.city : (user.cityEn || user.city))}</div>` : ''}
+                  ${user.email ? `<div class="truncate"><b>${isMr() ? 'ईमेल:' : 'Email:'}</b> ${esc(user.email)}</div>` : ''}
+                </div>
               </div>
 
               <div class="rounded-xl bg-white border-2 border-dashed border-brand-300 p-3.5 space-y-2 text-xs">
@@ -10067,9 +10128,14 @@ Object.assign(App, {
                 <h1 class="text-xl sm:text-2xl font-extrabold text-brand-900">${isMr() ? 'माझे सदस्यत्व डॅशबोर्ड' : 'My Subscription Dashboard'}</h1>
                 <p class="text-xs text-gray-600">${esc(user.name)} • ${esc(user.city)} • KYC: <b class="${user.kycStatus === 'approved' ? 'text-emerald-700' : 'text-amber-700'}">${esc((user.kycStatus || 'pending').toUpperCase())}</b></p>
               </div>
-              <button onclick="App.navigate('plans')" class="w-full sm:w-auto px-4 py-2.5 min-h-[42px] rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-bold text-xs shadow">
-                <i class="fa-solid fa-crown mr-1"></i>${t('upgrade')}
-              </button>
+              <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <button type="button" onclick="App.openMyWelcomeLetter()" class="flex-1 sm:flex-none px-3.5 py-2.5 min-h-[42px] rounded-xl bg-white border border-brand-200 hover:bg-brand-50 text-brand-900 font-bold text-xs shadow-sm">
+                  <i class="fa-solid fa-envelope-open-text mr-1 text-saffron-600"></i>${isMr() ? 'स्वागत पत्र व तपशील' : 'Welcome Letter'}
+                </button>
+                <button onclick="App.navigate('plans')" class="flex-1 sm:flex-none px-4 py-2.5 min-h-[42px] rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-bold text-xs shadow">
+                  <i class="fa-solid fa-crown mr-1"></i>${t('upgrade')}
+                </button>
+              </div>
             </div>
 
             <!-- Renewal Reminder Banner -->
