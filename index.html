@@ -2746,17 +2746,17 @@ main, #app, .dashboard-container {
           });
           if (!error) return data || { ok: true, profiles_deleted: cleanIds.length };
           const msg = String(error?.message || '').toLowerCase();
-          if (!msg.includes('could not find the function') && !msg.includes('does not exist')) {
+          if (!msg.includes('could not find the function') && !(msg.includes('function') && msg.includes('does not exist'))) {
             throw error;
           }
         } catch (rpcErr) {
           const msg = String(rpcErr?.message || '').toLowerCase();
-          if (!msg.includes('could not find the function') && !msg.includes('does not exist')) {
+          if (!msg.includes('could not find the function') && !(msg.includes('function') && msg.includes('does not exist'))) {
             throw rpcErr;
           }
         }
         // Fallback if 0016_admin_delete_profiles.sql RPC is not yet applied
-        try { await sb.from('profile_private_contacts').delete().in('profile_id', cleanIds); } catch (_) {}
+        try { await sb.from('profile_private_contacts').delete().in('user_id', cleanIds); } catch (_) {}
         try { await sb.from('kyc_documents').delete().in('user_id', cleanIds); } catch (_) {}
         try { await sb.from('moments').delete().in('user_id', cleanIds); } catch (_) {}
         try { await sb.from('saved_profiles').delete().in('user_id', cleanIds); } catch (_) {}
@@ -3040,10 +3040,18 @@ main, #app, .dashboard-container {
         const digits = String(mobile || '').replace(/\D/g, '').slice(-10);
         if (!sb || digits.length < 10) return false;
         try {
+          const { data: rpcData, error: rpcErr } = await sb.rpc('check_mobile_registered', {
+            p_mobile: digits
+          });
+          if (!rpcErr && typeof rpcData === 'boolean') {
+            return rpcData;
+          }
+        } catch (_) {}
+        try {
           const { data, error } = await sb
             .from('profile_private_contacts')
             .select('user_id')
-            .or(`phone.ilike.%${digits}%,whatsapp.ilike.%${digits}%`)
+            .ilike('phone', `%${digits}%`)
             .limit(1);
           if (error) return false;
           return Array.isArray(data) && data.length > 0;
@@ -5927,6 +5935,17 @@ main, #app, .dashboard-container {
           const list = await sb.fetchProfiles({ limit: 500 });
           let count = 0;
           if (Array.isArray(list)) {
+            if (list.length < 500) {
+              const activeRemoteIds = new Set(list.map(p => p && p.id).filter(Boolean));
+              const uuidRx = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+              const staleIds = DBService.getUsers()
+                .filter(u => {
+                  const sbId = u.supabaseUserId || (uuidRx.test(String(u.id || '')) ? u.id : '');
+                  return sbId && !activeRemoteIds.has(sbId);
+                })
+                .map(u => u.id);
+              if (staleIds.length) DBService.deleteUsers(staleIds);
+            }
             list.forEach(p => {
               const u = this._mapSupabaseProfile(p);
               if (!u) return;
@@ -8802,6 +8821,41 @@ Object.assign(App, {
           </div>
         `);
       },
+      async _pruneStaleLocalMobileUser(mobile) {
+        const digits = String(mobile || '').replace(/\D/g, '').slice(-10);
+        if (digits.length < 10) return;
+        if (typeof DBService.isSupabaseActive !== 'function' || !DBService.isSupabaseActive()) return;
+        const sb = DBService.getSupabase();
+        const client = sb && typeof sb.getClient === 'function' ? sb.getClient() : null;
+        if (!sb || !client) return;
+        const matches = DBService.getUsers().filter(u =>
+          [u.phone, u.mobile, u.loginId].some(v => String(v || '').replace(/\D/g, '').slice(-10) === digits)
+        );
+        if (!matches.length) return;
+        try {
+          const existsRemote = typeof sb.checkMobileExistsRemote === 'function'
+            ? await sb.checkMobileExistsRemote(digits)
+            : false;
+          if (existsRemote) return;
+          const uuidRx = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+          const staleIds = [];
+          for (const u of matches) {
+            const sbId = u.supabaseUserId || (uuidRx.test(String(u.id || '')) ? u.id : '');
+            if (!sbId) continue;
+            const { data, error } = await client
+              .from('profiles')
+              .select('id')
+              .eq('id', sbId)
+              .maybeSingle();
+            if (!error && !data) {
+              staleIds.push(u.id);
+            }
+          }
+          if (staleIds.length) {
+            DBService.deleteUsers(staleIds);
+          }
+        } catch (_) {}
+      },
       checkQuickRegMobileLive(inputEl) {
         const msgEl = document.getElementById('qreg-mobile-msg');
         if (!inputEl) return;
@@ -8823,6 +8877,18 @@ Object.assign(App, {
           msgEl.textContent = isMr()
             ? '✕ हा मोबाईल नंबर आधीच नोंदणीकृत आहे! कृपया लॉगिन करा.'
             : '✕ This mobile number is already registered! Please log in.';
+          if (sbOn) {
+            this._pruneStaleLocalMobileUser(digits).then(() => {
+              const stillDup = DBService.getUsers().find(u =>
+                (!!u.supabaseUserId || String(u.id || '').includes('-')) &&
+                [u.phone, u.mobile, u.loginId].some(v => String(v || '').replace(/\D/g, '').slice(-10) === digits)
+              );
+              if (!stillDup && String(inputEl.value || '').replace(/\D/g, '').slice(-10) === digits) {
+                msgEl.className = 'text-[11px] mt-1 font-bold text-emerald-700';
+                msgEl.textContent = isMr() ? '✓ हा मोबाईल नंबर उपलब्ध आहे.' : '✓ Mobile number is available.';
+              }
+            });
+          }
         } else {
           msgEl.className = 'text-[11px] mt-1 font-bold text-emerald-700';
           msgEl.textContent = isMr() ? '✓ हा मोबाईल नंबर उपलब्ध आहे.' : '✓ Mobile number is available.';
@@ -8857,6 +8923,7 @@ Object.assign(App, {
           toast(isMr() ? 'वय किमान 18 वर्षे असणे आवश्यक आहे.' : 'Age must be between 18 and 80 years.', 'error');
           return;
         }
+        await this._pruneStaleLocalMobileUser(mobile);
         const sbOnLocal = typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive();
         const dup = DBService.getUsers().find(u =>
           (!sbOnLocal || !!u.supabaseUserId || String(u.id || '').includes('-')) &&
@@ -8976,6 +9043,21 @@ Object.assign(App, {
           msgEl.textContent = isMr()
             ? '✕ हा मोबाईल नंबर आधीच नोंदणीकृत आहे! कृपया लॉगिन करा (१ नंबर = १ ID).'
             : '✕ This mobile number is already registered! Please log in (1 Number = 1 ID).';
+          if (sbOn) {
+            this._pruneStaleLocalMobileUser(digits).then(() => {
+              const stillDup = DBService.getUsers().find(u => {
+                if (!u.supabaseUserId && !String(u.id || '').includes('-')) return false;
+                const vals = [u.phone, u.mobile, u.loginId];
+                return vals.some(v => String(v || '').replace(/\D/g, '').slice(-10) === digits);
+              });
+              if (!stillDup && String(inputEl.value || '').replace(/\D/g, '').slice(-10) === digits) {
+                msgEl.className = 'text-[11px] mt-1 font-bold text-emerald-700';
+                msgEl.textContent = isMr()
+                  ? '✓ हा मोबाईल नंबर उपलब्ध आहे.'
+                  : '✓ Mobile number is available.';
+              }
+            });
+          }
         } else {
           msgEl.className = 'text-[11px] mt-1 font-bold text-emerald-700';
           msgEl.textContent = isMr()
@@ -9102,6 +9184,7 @@ Object.assign(App, {
         const otherDocFiles = Array.from(document.getElementById('reg-otherdocs')?.files || []);
         const regEPinCode = (document.getElementById('reg-epin')?.value || '').trim().toUpperCase();
 
+        await this._pruneStaleLocalMobileUser(mobile);
         const check = this.checkUniqueIdentity({ mobile });
         if (!check.ok) {
           toast(check.msg, 'error');
@@ -20916,13 +20999,14 @@ Object.assign(App, {
         `);
       },
 
-      submitAgentRegStep1(e, planId) {
+      async submitAgentRegStep1(e, planId) {
         e.preventDefault();
         const mobile = (document.getElementById('ag-reg-mobile')?.value || '').trim();
         if (!/^[0-9]{10}$/.test(mobile)) {
           toast(isMr() ? 'कृपया वैध १० अंकी मोबाईल नंबर टाका.' : 'Please enter a valid 10-digit mobile number.', 'error');
           return;
         }
+        await this._pruneStaleLocalMobileUser(mobile);
         const check = this.checkUniqueIdentity({ mobile });
         if (!check.ok) {
           toast(check.msg, 'error');
@@ -26732,9 +26816,16 @@ if (typeof App !== 'undefined' && typeof App.loadMoreProfilesFromSupabase !== 'f
       if (!ok) return;
 
       try {
-        await sb.from('profile_private_contacts').delete().eq('profile_id', userId);
-        const { error } = await sb.from('profiles').delete().eq('id', userId);
-        if (error) throw error;
+        if (typeof DBService !== 'undefined' && typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          await DBService.getSupabase().adminDeleteProfiles([userId], 'Admin deleted');
+        } else if (typeof sb !== 'undefined' && sb) {
+          await sb.from('profile_private_contacts').delete().eq('user_id', userId);
+          const { error } = await sb.from('profiles').delete().eq('id', userId);
+          if (error) throw error;
+        }
+        if (typeof DBService !== 'undefined' && typeof DBService.deleteUsers === 'function') {
+          DBService.deleteUsers([userId]);
+        }
 
         if (typeof toast === 'function') toast(`"${userName}" chi profile successfully delete zali!`, 'success');
         setTimeout(() => location.reload(), 600);
