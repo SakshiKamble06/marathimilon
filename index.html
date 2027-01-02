@@ -11108,7 +11108,7 @@ Object.assign(App, {
                       const isSentByMe = m.fromId === me.id;
                       const partnerId = isSentByMe ? m.toId : m.fromId;
                       const partner = DBService.getUser(partnerId) || DBService.getUser(m.fromId);
-                      return `
+                  return `
                         <button onclick="State.chatWithId='${esc(partnerId || '')}'; App.navigate('chat')" class="w-full py-2.5 flex items-center gap-3 text-left hover:bg-cream/60 rounded-xl px-1 transition">
                           <img src="${esc(getUserPhoto(partner))}" alt="" class="w-10 h-10 rounded-full object-cover object-top border border-saffron-400/50 shrink-0${shouldBlurMatchPhoto(me, partner) ? ' blur-sm select-none pointer-events-none' : ''}" />
                           <div class="min-w-0 flex-1">
@@ -11459,7 +11459,7 @@ Object.assign(App, {
                     <div class="space-y-1.5 pt-2 border-t border-gray-100">
                       ${comments.map(c => {
                         const cFirst = String(c.authorName || 'Member').trim().split(/\s+/)[0] || 'Member';
-                        return `<div class="text-xs bg-gray-50 rounded-xl px-3 py-1.5"><span class="font-bold text-brand-800">${esc(cFirst)}:</span> <span class="text-gray-700">${esc(c.text)}</span></div>`;
+                  return `<div class="text-xs bg-gray-50 rounded-xl px-3 py-1.5"><span class="font-bold text-brand-800">${esc(cFirst)}:</span> <span class="text-gray-700">${esc(c.text)}</span></div>`;
                       }).join('')}
                       <form onsubmit="App.submitMomentComment(event, '${esc(p.id)}')" class="flex gap-1.5 pt-1">
                         <input name="comment" required maxlength="300" placeholder="${mr ? 'कमेंट लिहा...' : 'Write a comment...'}" class="flex-1 px-3 py-1.5 rounded-xl border border-gray-300 text-xs focus:outline-none focus:ring-2 focus:ring-brand-700" />
@@ -12049,7 +12049,7 @@ Object.assign(App, {
                     const leftSec = expTs ? Math.max(0, Math.ceil((expTs - Date.now()) / 1000)) : 180;
                     const isExpired = already && st !== 'accepted' && expTs > 0 && leftSec <= 0;
                     const mut = isMutual(u);
-                    return `
+                  return `
                       <div class="flex items-center justify-between gap-2 p-3 rounded-xl border bg-cream/60">
                         <div class="flex items-center gap-2.5 min-w-0">
                           <img src="${esc(getUserPhoto(u))}" alt="" class="w-9 h-9 rounded-full object-cover object-top" />
@@ -13824,7 +13824,7 @@ Object.assign(App, {
                     : `<div class="space-y-1 max-h-36 overflow-y-auto hide-scrollbar">
                         ${videoPlaylist.map((v, idx) => {
                           const isPlaying = curVideo && curVideo.id === v.id;
-                          return `
+                  return `
                             <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl ${isPlaying ? 'bg-saffron-500/25 border border-saffron-400/50' : 'bg-white/10'}">
                               <button type="button" onclick="App.selectPrivateVideo('${pr.id}', '${esc(v.id)}')" class="flex items-center gap-2 min-w-0 flex-1 text-left">
                                 <span class="w-6 h-6 rounded-full ${isPlaying ? 'bg-saffron-500 text-brand-950' : 'bg-white/15 text-white'} flex items-center justify-center shrink-0 text-[10px]"><i class="fa-solid fa-play"></i></span>
@@ -15230,16 +15230,34 @@ Object.assign(App, {
           }
           return { no, role: defaultRole, name: '', photo: '', speaking: false, muted: false, isMe: false, open: true };
         };
-        const seats = [
-          seatFor(1, 'HOST'),
-          seatFor(2, 'CO-HOST'),
-          seatFor(3),
-          seatFor(4),
-          seatFor(5),
-          seatFor(6),
-          seatFor(7),
-          seatFor(8)
-        ];
+        const isAiRoom = !!r.isAiHostRoom;
+        const seats = isAiRoom
+          ? [
+              {
+                no: 1,
+                userId: 'ai_host_bot',
+                role: 'AI HOST',
+                name: r.hostMr || (isMr() ? 'AI सूत्रसंचालक' : 'AI Host'),
+                photo: '',
+                speaking: !!State._aiHostSpeaking,
+                muted: false,
+                isMe: false,
+                isAiHost: true,
+                open: false,
+                badgeCls: 'bg-gradient-to-r from-amber-400 to-yellow-300 text-brand-950'
+              },
+              seatFor(2, isMr() ? 'पाहुणे' : 'GUEST')
+            ]
+          : [
+              seatFor(1, 'HOST'),
+              seatFor(2, 'CO-HOST'),
+              seatFor(3),
+              seatFor(4),
+              seatFor(5),
+              seatFor(6),
+              seatFor(7),
+              seatFor(8)
+            ];
         if (!State.tempPublicRoomMsgs || typeof State.tempPublicRoomMsgs !== 'object') {
           State.tempPublicRoomMsgs = {};
         }
@@ -15403,7 +15421,7 @@ Object.assign(App, {
                 </div>
               `;
             })()}
-            <div id="pub-room-stage-${r.id}" class="relative px-2.5 sm:px-4 pt-3 sm:pt-4 pb-2 grid grid-cols-4 gap-x-1.5 sm:gap-x-2 gap-y-3 sm:gap-y-4 overflow-hidden">
+            <div id="pub-room-stage-${r.id}" class="relative px-2.5 sm:px-4 pt-3 sm:pt-4 pb-2 ${r.isAiHostRoom ? 'grid grid-cols-2 max-w-xs sm:max-w-sm mx-auto gap-4' : 'grid grid-cols-4 gap-x-1.5 sm:gap-x-2 gap-y-3 sm:gap-y-4'} overflow-hidden">
               ${(() => {
                 const seatReqs = Array.isArray(r.seatRequests) ? r.seatRequests : [];
                 const lockedArr = Array.isArray(r.lockedSeats) ? r.lockedSeats.map(Number) : [];
@@ -15419,7 +15437,7 @@ Object.assign(App, {
                       : (seatLocked
                           ? `toast('${isMr() ? 'ही सीट लॉक आहे! बोलण्यासाठी Raise Hand करा.' : 'Seat is locked! Please Raise Hand.'}','warn')`
                           : `App.applyForPublicSeat('${r.id}', ${canSpeak}, ${s.no})`);
-                    return `
+                  return `
                       <button type="button" onclick="${emptyClick}" class="flex flex-col items-center gap-1.5 group relative"
                         title="${seatLocked ? (isMr() ? 'सीट लॉक आहे' : 'Seat Locked') : (myReq ? (isMr() ? 'अर्ज रद्द करा' : 'Cancel Seat Request') : (canManage ? (isMr() ? 'सीट मॅनेज / लॉक / बसा' : 'Manage / Sit') : (isMr() ? 'सीटसाठी अर्ज करा' : 'Apply for Seat')))}">
                         <div class="relative w-14 h-14 rounded-full border-2 ${seatLocked ? 'border-amber-400/80 bg-amber-500/20 text-amber-300' : (myReq ? 'border-saffron-400 bg-saffron-500/20 text-saffron-300' : 'border-dashed border-white/30 bg-white/5 group-hover:border-saffron-400 text-white/60 group-hover:text-saffron-400')} flex items-center justify-center transition">
@@ -15430,6 +15448,24 @@ Object.assign(App, {
                           ${seatLocked ? (isMr() ? `लॉक (${s.no})` : `Locked (${s.no})`) : (myReq ? (isMr() ? `अर्ज केला (${s.no})` : `Applied (${s.no})`) : (isMr() ? `सीट ${s.no}` : `Seat ${s.no}`))}
                         </span>
                       </button>
+                    `;
+                  }
+                  if (s.isAiHost) {
+                    return `
+                      <div class="flex flex-col items-center gap-1.5 cursor-pointer" onclick="App.triggerAiHostTopic('${r.id}')" title="${isMr() ? 'AI सूत्रसंचालकाकडून नवीन प्रश्न/संवाद सुरू करा' : 'Ask AI Host for a new topic'}">
+                        <div class="relative">
+                          <div class="absolute -inset-1.5 rounded-full border-2 border-amber-400/70 ${State._aiHostSpeaking ? 'animate-ping' : 'opacity-40'} pointer-events-none"></div>
+                          <div class="relative w-16 h-16 rounded-full p-0.5 bg-gradient-to-tr from-amber-400 via-yellow-300 to-emerald-400 overflow-hidden shadow-lg">
+                            <div class="w-full h-full rounded-full bg-gradient-to-br from-brand-900 via-purple-900 to-brand-800 text-amber-300 flex items-center justify-center text-2xl">
+                              <i class="fa-solid fa-robot"></i>
+                            </div>
+                          </div>
+                          ${s.badgeCls ? `<span class="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full text-[8px] font-extrabold shadow whitespace-nowrap ${s.badgeCls}">${s.role}</span>` : ''}
+                          <span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-emerald-500 text-white text-[9px] flex items-center justify-center shadow"><i class="fa-solid fa-microphone"></i></span>
+                        </div>
+                        <span class="text-[11px] font-extrabold truncate max-w-[96px] text-amber-200">${esc(s.name)}</span>
+                        <span class="text-[9px] text-emerald-300 font-semibold">${r.aiHostVoice === 'male' ? (isMr() ? '👨 जेंट्स AI होस्ट' : '👨 Gents AI Host') : (isMr() ? '👩 लेडीज AI होस्ट' : '👩 Ladies AI Host')}</span>
+                      </div>
                     `;
                   }
                   return `
@@ -15613,7 +15649,7 @@ Object.assign(App, {
                     const uName = isMr() ? (u.name || u.nameEn || 'User') : (u.nameEn || u.name || 'User');
                     const uCity = isMr() ? (u.city || u.cityEn || '') : (u.cityEn || u.city || '');
                     const isMe = u.id === State.currentUserId;
-                    return `
+                  return `
                       <div class="flex items-center justify-between gap-2 p-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition">
                         <div class="flex items-center gap-2 min-w-0">
                           <img src="${esc(getUserPhoto(u))}" alt="${esc(uName)}" class="w-8 h-8 rounded-full object-cover object-top border border-white/30 shrink-0" onerror="this.style.opacity='0.6'" />
@@ -15831,11 +15867,102 @@ Object.assign(App, {
           setTimeout(() => card.remove(), 2500);
         }
       },
+      _playBrowserMarathiTts(text, voiceGender = 'female') {
+        if (typeof window === 'undefined' || !('speechSynthesis' in window) || State.roomSpeakerMuted) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utt = new SpeechSynthesisUtterance(String(text));
+          const voices = window.speechSynthesis.getVoices() || [];
+          const langVoices = voices.filter(v => /mr[-_]IN/i.test(v.lang))
+            .concat(voices.filter(v => /hi[-_]IN/i.test(v.lang)))
+            .concat(voices.filter(v => /en[-_]IN/i.test(v.lang)));
+          const isMale = String(voiceGender).toLowerCase() === 'male';
+          const genderRx = isMale
+            ? /male|man|hemant|madhur|prabhat|rishi|dev/i
+            : /female|woman|kalpana|swara|aarohi|heera|lekha|neerja/i;
+          const picked = langVoices.find(v => genderRx.test(v.name || '')) || langVoices[0];
+          if (picked) utt.voice = picked;
+          utt.lang = picked ? picked.lang : 'mr-IN';
+          utt.rate = 0.96;
+          utt.pitch = isMale ? 0.88 : 1.06;
+          State._aiHostSpeaking = true;
+          utt.onend = () => { State._aiHostSpeaking = false; };
+          utt.onerror = () => { State._aiHostSpeaking = false; };
+          window.speechSynthesis.speak(utt);
+        } catch (_) {}
+      },
+      async aiHostSpeak(roomId, text) {
+        const r = DBService.getVoiceRooms().find(x => x.id === roomId);
+        if (!r || !text) return;
+        const voiceGender = r.aiHostVoice === 'male' ? 'male' : 'female';
+        const messages = Array.isArray(r.messages) ? [...r.messages] : [];
+        messages.push({
+          from: 'ai_host',
+          senderName: r.hostMr || (isMr() ? 'AI सूत्रसंचालक' : 'AI Host'),
+          text: String(text)
+        });
+        DBService.updateVoiceRoom(roomId, { messages: messages.slice(-30) });
+        if (typeof this._broadcastPublicRoomSync === 'function') this._broadcastPublicRoomSync(roomId);
+        if (State.activePublicRoomId === roomId) {
+          this.openPublicVoiceRoom(roomId, !!State._activePubCanSpeak);
+        }
+        if (State.roomSpeakerMuted) return;
+
+        let playedGemini = false;
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          try {
+            const client = DBService.getSupabase().getClient();
+            if (client && client.functions) {
+              const { data, error } = await client.functions.invoke('ai-host-tts', {
+                body: {
+                  text: String(text),
+                  voiceGender,
+                  voice: voiceGender === 'male' ? 'Charon' : 'Fola',
+                  style: voiceGender === 'male'
+                    ? 'warm, confident, respectful male Marathi wedding host'
+                    : 'warm, welcoming, cheerful female Marathi wedding host'
+                }
+              });
+              if (!error && data && data.ok && data.audioBase64) {
+                if (this._aiHostAudioEl) {
+                  try { this._aiHostAudioEl.pause(); } catch (_) {}
+                }
+                const audio = new Audio(`data:${data.mimeType || 'audio/mp3'};base64,${data.audioBase64}`);
+                this._aiHostAudioEl = audio;
+                State._aiHostSpeaking = true;
+                audio.onended = () => { State._aiHostSpeaking = false; };
+                audio.onerror = () => { State._aiHostSpeaking = false; };
+                await audio.play();
+                playedGemini = true;
+              }
+            }
+          } catch (_) {}
+        }
+        if (!playedGemini) {
+          this._playBrowserMarathiTts(text, voiceGender);
+        }
+      },
+      triggerAiHostTopic(roomId) {
+        const topicsMr = [
+          'नमस्कार! आजचा विषय: तुमच्या जोडीदाराकडून तुमच्या प्रमुख ३ अपेक्षा कोणत्या आहेत?',
+          'छान संवाद सुरू ठेवूया! तुमचे शिक्षण, करिअर आणि मूळ गाव याबद्दल थोडक्यात सांगा.',
+          'मजेदार प्रश्न: सुट्टीच्या दिवशी तुम्हाला कुटुंबासोबत काय करायला सर्वात जास्त आवडते?',
+          'लग्नानंतर करिअर आणि कौटुंबिक जबाबदाऱ्या यांचा समतोल कसा असावा असे तुम्हाला वाटते?'
+        ];
+        const topicsEn = [
+          'Welcome! Today’s topic: What are your top 3 expectations from your life partner?',
+          'Let’s keep the conversation going! Tell us briefly about your education, career, and hometown.',
+          'Fun question: How do you love spending a weekend with family?'
+        ];
+        const list = isMr() ? topicsMr : topicsEn;
+        const msg = list[Math.floor(Math.random() * list.length)];
+        this.aiHostSpeak(roomId, msg);
+      },
       async applyForPublicSeat(roomId, canSpeak, seatNo = 6) {
         const r = DBService.getVoiceRooms().find(x => x.id === roomId);
         const me = DBService.getUser(State.currentUserId);
         if (!r) return;
-        if (!canSpeak && !this.canManagePublicRoom(r)) {
+        if (!canSpeak && !r.isAiHostRoom && !this.canManagePublicRoom(r)) {
           toast(isMr() ? 'सीटसाठी अर्ज करण्यासाठी Silver+ प्लॅन आवश्यक आहे.' : 'Upgrade to Silver+ to apply for a speaker seat.', 'warn');
           return;
         }
@@ -15847,6 +15974,37 @@ Object.assign(App, {
         if (!me) {
           toast(isMr() ? 'कृपया आधी लॉगिन करा.' : 'Please log in first.', 'warn');
           return;
+        }
+        if (r.isAiHostRoom) {
+          const targetSeat = 2;
+          const activeSeats = { ...(r.activeSeats || {}) };
+          const lockedArr = Array.isArray(r.lockedSeats) ? r.lockedSeats.map(Number) : [];
+          if (!r.allSeatsLocked && !lockedArr.includes(targetSeat) && !activeSeats[String(targetSeat)]) {
+            const firstName = ((me.name || (isMr() ? 'सदस्य' : 'Member')).split(' ')[0]);
+            activeSeats[String(targetSeat)] = {
+              userId: me.id,
+              name: firstName,
+              photo: getUserPhoto(me),
+              muted: false,
+              role: isMr() ? 'पाहुणे' : 'GUEST'
+            };
+            State.pubRoomSeated = State.pubRoomSeated || {};
+            State.pubRoomSeated[roomId] = true;
+            State.pubRoomSeatNo = State.pubRoomSeatNo || {};
+            State.pubRoomSeatNo[roomId] = targetSeat;
+            State.pubRoomMuted = State.pubRoomMuted || {};
+            State.pubRoomMuted[roomId] = false;
+            if (typeof WebRTCAudio !== 'undefined') WebRTCAudio.setMuted(false);
+            DBService.updateVoiceRoom(roomId, { activeSeats });
+            toast(isMr() ? 'AI सूत्रसंचालकाने तुम्हाला सीट २ वर आमंत्रित केले आहे!' : 'AI Host invited you onto Seat 2!', 'success');
+            this.aiHostSpeak(
+              roomId,
+              isMr()
+                ? `नमस्कार ${firstName} जी! मराठी मिलनच्या स्पेशल AI होस्ट रूममध्ये तुमचे मनःपूर्वक स्वागत आहे. कृपया तुमची ओळख आणि तुमच्या आवडीनिवडी सांगा.`
+                : `Welcome ${firstName}! You are now live on Seat 2 with our AI Host. Please introduce yourself!`
+            );
+            return;
+          }
         }
         // Already seated on another seat -> switch directly or ask to leave first
         if (State.pubRoomSeated && State.pubRoomSeated[roomId]) {
@@ -16543,7 +16701,7 @@ Object.assign(App, {
                   ${(() => {
                     const rtc = (typeof WebRTCAudio !== 'undefined' && WebRTCAudio.getStatus) ? WebRTCAudio.getStatus() : { mode: 'idle', peersCount: 0 };
                     const cls = rtc.mode === 'p2p' ? 'bg-emerald-100 text-emerald-800' : rtc.mode === 'local' ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-600';
-                    return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${cls}"><i class="fa-solid fa-signal mr-0.5"></i>RTC: ${esc(String(rtc.mode).toUpperCase())} (${rtc.peersCount || 0})</span>`;
+                  return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${cls}"><i class="fa-solid fa-signal mr-0.5"></i>RTC: ${esc(String(rtc.mode).toUpperCase())} (${rtc.peersCount || 0})</span>`;
                   })()}
                 </div>
                 <h3 class="font-extrabold text-brand-900 text-base mt-1">${isMr() ? 'इन-रूम व ऑडिओ सेटिंग्ज' : 'In-Room & Voice Settings'}</h3>
@@ -18372,7 +18530,7 @@ Object.assign(App, {
                   <div class="flex items-center gap-1 shrink-0">
                     ${(() => {
                       const ts = App.calcUserTrustScore(u);
-                      return `<button type="button" onclick="App.openUserTrustRulesModal('${u.id}')" class="px-1.5 py-0.5 rounded-full text-[9px] font-bold ${ts.badgeCls}" title="Trust Score">Trust ${ts.score}</button>`;
+                  return `<button type="button" onclick="App.openUserTrustRulesModal('${u.id}')" class="px-1.5 py-0.5 rounded-full text-[9px] font-bold ${ts.badgeCls}" title="Trust Score">Trust ${ts.score}</button>`;
                     })()}
                     ${(() => {
                       const pid = String(u.planId || 'free').toLowerCase();
@@ -18384,7 +18542,7 @@ Object.assign(App, {
                             ? 'bg-sky-100 text-sky-800 border border-sky-300'
                             : 'bg-slate-200 text-slate-700 border border-slate-300';
                       const planIcon = pid === 'platinum' ? 'fa-gem' : (pid === 'gold' ? 'fa-crown' : (pid === 'silver' ? 'fa-award' : 'fa-user'));
-                      return `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${planCls}"><i class="fa-solid ${planIcon} text-[8px]"></i>${esc(pid)}</span>`;
+                  return `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${planCls}"><i class="fa-solid ${planIcon} text-[8px]"></i>${esc(pid)}</span>`;
                     })()}
                   </div>
                 </div>
@@ -18396,7 +18554,7 @@ Object.assign(App, {
                   </button>
                   ${(() => {
                     const interestSent = !!(me && Array.isArray(me.interestSentIds) && me.interestSentIds.includes(u.id));
-                    return `<button onclick="App.sendInterest('${u.id}')" class="flex-1 min-w-[82px] py-2 px-2 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1 ${interestSent ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-brand-900'}">
+                  return `<button onclick="App.sendInterest('${u.id}')" class="flex-1 min-w-[82px] py-2 px-2 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1 ${interestSent ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-brand-900'}">
                       <i class="fa-solid ${interestSent ? 'fa-check text-emerald-600' : 'fa-paper-plane'} text-[10px]"></i>
                       <span>${interestSent ? (isMr() ? 'पाठवले' : 'Sent') : 'Interest'}</span>
                     </button>`;
@@ -19005,19 +19163,19 @@ Object.assign(App, {
                     </button>
                     ${(() => {
                       const interestSent = !!(meProfile && Array.isArray(meProfile.interestSentIds) && meProfile.interestSentIds.includes(u.id));
-                      return `<button type="button" onclick="App.sendInterest('${u.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 shadow-xs ${interestSent ? 'bg-brand-800 hover:bg-brand-900 border-brand-800 text-saffron-300' : 'bg-saffron-100 hover:bg-saffron-200 border-saffron-400 text-brand-950'}">
+                  return `<button type="button" onclick="App.sendInterest('${u.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 shadow-xs ${interestSent ? 'bg-brand-800 hover:bg-brand-900 border-brand-800 text-saffron-300' : 'bg-saffron-100 hover:bg-saffron-200 border-saffron-400 text-brand-950'}">
                         <i class="fa-solid ${interestSent ? 'fa-check' : 'fa-paper-plane'}"></i>
                         <span>${interestSent ? (isMr() ? 'Interest पाठवले' : 'Interest Sent') : (isMr() ? 'Interest पाठवा' : 'Send Interest')}</span>
                       </button>`;
                     })()}
                     ${(() => {
                       if (isMutualLike) {
-                        return `<button type="button" onclick="App.openInboxWith('${u.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs"><i class="fa-solid fa-comment-dots mr-1"></i>${isMr() ? 'संदेश' : 'Message'}</button>`;
+                  return `<button type="button" onclick="App.openInboxWith('${u.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs"><i class="fa-solid fa-comment-dots mr-1"></i>${isMr() ? 'संदेश' : 'Message'}</button>`;
                       }
                       const lim = this._getPlanMsgLimits(meProfile?.planId || 'free');
                       const sentCnt = meProfile ? DBService.getChats().filter(m => m.fromId === meProfile.id && m.toId === u.id).length : 0;
                       const leftCnt = Math.max(0, lim.nonMutualLimit - sentCnt);
-                      return `<button type="button" onclick="App.openInboxWith('${u.id}')" class="px-3.5 py-2 rounded-xl ${leftCnt > 0 ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-gray-500 hover:bg-gray-600'} text-white text-xs font-bold shadow-xs"><i class="fa-solid fa-comment-dots mr-1"></i>${isMr() ? `संदेश (${leftCnt}/${lim.nonMutualLimit})` : `Message (${leftCnt}/${lim.nonMutualLimit})`}</button>`;
+                  return `<button type="button" onclick="App.openInboxWith('${u.id}')" class="px-3.5 py-2 rounded-xl ${leftCnt > 0 ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-gray-500 hover:bg-gray-600'} text-white text-xs font-bold shadow-xs"><i class="fa-solid fa-comment-dots mr-1"></i>${isMr() ? `संदेश (${leftCnt}/${lim.nonMutualLimit})` : `Message (${leftCnt}/${lim.nonMutualLimit})`}</button>`;
                     })()}
                   </div>
                 ` : ''}
@@ -19208,7 +19366,7 @@ Object.assign(App, {
                     const active = (mobileOpen || isDesktop) && u.id === partner.id;
                     const last = DBService.getChats().filter(m => (m.fromId === me.id && m.toId === u.id) || (m.fromId === u.id && m.toId === me.id)).slice(-1)[0];
                     const unread = DBService.getChats().filter(m => m.fromId === u.id && m.toId === me.id && m.status !== 'read').length;
-                    return `
+                  return `
                       <button onclick="State.chatWithId='${u.id}'; State.chatMobileOpen=true; App.render();" class="w-full p-3.5 flex items-center gap-3 text-left transition ${active ? 'bg-brand-800 text-white' : 'hover:bg-cream'}">
                         <div class="relative shrink-0">
                           <img src="${esc(getUserPhoto(u))}" alt="" class="w-12 h-12 rounded-full object-cover object-top border ${active ? 'border-saffron-400' : 'border-gray-200'}${shouldBlurMatchPhoto(me, u) ? ' blur-sm select-none pointer-events-none' : ''}" />
@@ -19271,7 +19429,7 @@ Object.assign(App, {
                               ? `<span class="text-white/70 font-bold ml-1" title="Received / Delivered">✓✓</span>`
                               : `<span class="text-white/70 ml-1" title="Sent">✓</span>`)
                         : '';
-                      return `
+                  return `
                         <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
                           <div class="max-w-[80%] px-3.5 py-2 rounded-2xl text-sm shadow-sm ${isMe ? 'bg-brand-800 text-white rounded-br-sm' : 'bg-white border border-gray-200 text-gray-800 rounded-bl-sm'}">
                             <div>${esc(m.text)}</div>
@@ -19678,7 +19836,7 @@ Object.assign(App, {
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   ${DBService.getPlans().map(p => {
                     const isGold = p.id === 'gold' || p.featured;
-                    return `
+                  return `
                       <div class="rounded-2xl border-2 ${isGold ? 'border-saffron-500 bg-amber-50/40' : 'border-gray-200 bg-gray-50/50'} p-4 flex flex-col justify-between gap-3">
                         <div class="space-y-1">
                           <div class="flex items-center justify-between gap-1">
@@ -19710,12 +19868,12 @@ Object.assign(App, {
                   ${(() => {
                     const invitedRooms = rooms.filter(r => Array.isArray(r.invitedStaffIds) && r.invitedStaffIds.includes(me.id));
                     if (!invitedRooms.length) {
-                      return `<div class="p-4 text-xs text-gray-500">${isMr() ? 'अद्याप अ‍ॅडमिनकडून कोणतेही Community Room निमंत्रण आलेले नाही.' : 'No Community Room invitations from Admin yet.'}</div>`;
+                  return `<div class="p-4 text-xs text-gray-500">${isMr() ? 'अद्याप अ‍ॅडमिनकडून कोणतेही Community Room निमंत्रण आलेले नाही.' : 'No Community Room invitations from Admin yet.'}</div>`;
                     }
                     return invitedRooms.map(r => {
                       const invLink = r.inviteLink || App.getRoomInviteLink(r.id);
                       const waUrl = App.getRoomWhatsAppUrl(r);
-                      return `
+                  return `
                         <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                           <div class="space-y-0.5 min-w-0">
                             <div class="font-bold text-brand-900">${esc(isMr() ? r.titleMr : r.titleEn)} <span class="ml-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px]">${esc(r.status || (r.active ? 'LIVE' : 'SCHEDULED'))}</span></div>
@@ -24638,7 +24796,7 @@ Object.assign(App, {
                   : `<div class="divide-y divide-gray-100">
                       ${payouts.map(p => {
                         const rpt = reports.find(x => x.payoutId === p.id);
-                        return `
+                  return `
                           <div class="p-2.5 flex items-center justify-between gap-2">
                             <div class="min-w-0">
                               <div class="font-bold text-gray-900">${esc(p.id)} • ${formatDate(p.paidAt || p.createdAt)} ${p.txRef ? `• Ref: <span class="font-mono">${esc(p.txRef)}</span>` : ''}</div>
@@ -24927,7 +25085,7 @@ Object.assign(App, {
                     const cat = this._getActivityCategory(l.action);
                     const dt = l.time ? new Date(l.time) : null;
                     const timeStr = dt && !isNaN(dt) ? dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-                    return `
+                  return `
                       <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between text-xs gap-2 hover:bg-cream/40">
                         <div class="space-y-0.5 min-w-0">
                           <div class="flex items-center gap-2 flex-wrap">
@@ -25186,6 +25344,14 @@ Object.assign(App, {
                 <input name="host" required placeholder="${isMr() ? 'Host नाव (उदा. सुनील देशपांडे)' : 'Host Name'}" class="px-3 py-2 rounded-lg border" />
                 <input name="coHost" placeholder="${isMr() ? 'Co-host नाव (पर्यायी)' : 'Co-host Name (optional)'}" class="px-3 py-2 rounded-lg border" />
                 <input name="startTime" placeholder="${isMr() ? 'वेळ (उदा. 08:30 PM किंवा रविवार)' : 'Start Time (e.g. 08:30 PM)'}" value="08:30 PM" class="px-3 py-2 rounded-lg border" />
+                <select name="roomType" onchange="const h=this.form.host; const v=this.form.aiHostVoice; if(this.value==='ai_host_2'){h.value=h.value||'AI सूत्रसंचालक'; if(v)v.disabled=false;}else{if(v)v.disabled=true;}" class="px-3 py-2 rounded-lg border bg-amber-50 border-amber-300 font-bold text-brand-900">
+                  <option value="standard">${isMr() ? 'सामान्य ८-सीट रूम (8 Seats)' : 'Standard 8-Seat Room'}</option>
+                  <option value="ai_host_2">${isMr() ? '🤖 स्पेशल २-चेअर AI Host रूम (AI + पाहुणा)' : '🤖 Special 2-Chair AI Host Room'}</option>
+                </select>
+                <select name="aiHostVoice" disabled class="px-3 py-2 rounded-lg border bg-white disabled:opacity-50 font-semibold text-brand-900" title="${isMr() ? 'AI सूत्रसंचालकाचा आवाज निवडा' : 'Select AI Host Voice'}">
+                  <option value="female">${isMr() ? '👩 लेडीज AI आवाज (Ladies Voice)' : '👩 Ladies AI Voice'}</option>
+                  <option value="male">${isMr() ? '👨 जेंट्स AI आवाज (Gents Voice)' : '👨 Gents AI Voice'}</option>
+                </select>
                 <select name="status" class="px-3 py-2 rounded-lg border bg-white">
                   <option value="LIVE">${isMr() ? 'तात्काळ सुरू करा (LIVE)' : 'Start Now (LIVE)'}</option>
                   <option value="SCHEDULED">${isMr() ? 'नियोजित करा (SCHEDULED)' : 'Schedule Later (SCHEDULED)'}</option>
@@ -25234,6 +25400,7 @@ Object.assign(App, {
                       <div class="space-y-1">
                         <div class="flex items-center gap-2 flex-wrap">
                           <span class="font-bold text-sm text-brand-900">${esc(isMr() ? r.titleMr : r.titleEn)}</span>
+                          ${r.isAiHostRoom ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold"><i class="fa-solid fa-robot mr-1"></i>${r.aiHostVoice === 'male' ? (isMr() ? '👨 जेंट्स AI Host (2 Seats)' : '👨 Gents AI Host (2 Seats)') : (isMr() ? '👩 लेडीज AI Host (2 Seats)' : '👩 Ladies AI Host (2 Seats)')}</span>` : ''}
                           <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${stCls}">${esc(stLabel)}</span>
                           <span class="px-2 py-0.5 rounded-full bg-cream border border-saffron-500/30 text-brand-800 text-[10px] font-semibold">${esc(r.category || 'Marathi Mingle')}</span>
                         </div>
@@ -25319,6 +25486,9 @@ Object.assign(App, {
         const f = e.target;
         const title = f.title.value.trim();
         const isLive = f.status.value === 'LIVE';
+        const isAiHostRoom = !!(f.roomType && f.roomType.value === 'ai_host_2');
+        const aiHostVoice = (f.aiHostVoice && f.aiHostVoice.value === 'male') ? 'male' : 'female';
+        const hostName = f.host.value.trim() || (isAiHostRoom ? (isMr() ? 'AI सूत्रसंचालक' : 'AI Host') : '');
         const roomId = 'vr_' + Date.now();
         const invitedStaffIds = Array.from(f.querySelectorAll('input[name="invitedStaffIds"]:checked')).map(el => el.value);
         const inviteLink = this.getRoomInviteLink(roomId);
@@ -25327,8 +25497,8 @@ Object.assign(App, {
           titleMr: title,
           titleEn: title,
           category: f.category.value,
-          hostMr: f.host.value.trim(),
-          hostEn: f.host.value.trim(),
+          hostMr: hostName,
+          hostEn: hostName,
           coHost: (f.coHost.value || '').trim(),
           startTime: (f.startTime.value || '08:30 PM').trim(),
           listeners: isLive ? 1 : 0,
@@ -25336,6 +25506,9 @@ Object.assign(App, {
           reportedCount: 0,
           active: isLive,
           status: f.status.value,
+          isAiHostRoom,
+          aiHostVoice,
+          seatCount: isAiHostRoom ? 2 : 8,
           invitedStaffIds,
           inviteLink
         });
