@@ -1024,6 +1024,35 @@ main, #app, .dashboard-container {
             madhyasthiAssistance: 'yes',
             dedicatedSupport: true
           }
+        },
+        {
+          id: 'vip',
+          nameMr: 'व्हीआयपी मध्यस्थ (VIP Assisted)',
+          nameEn: 'VIP Assisted',
+          price: 4999,
+          durationDays: 180,
+          durationLabelMr: '६ महिने',
+          durationLabelEn: '6 Months',
+          featured: false,
+          commission: 750,
+          color: 'brand',
+          limits: {
+            dailyMatches: -1,
+            interestsPerDay: -1,
+            profileViewsPerDay: -1,
+            boosts: 12
+          },
+          features: {
+            profileCreation: true,
+            personalChat: 'yes',
+            voiceRooms: 'speak',
+            advancedFilters: 'yes',
+            whoLikedMe: true,
+            whoViewedMe: true,
+            kundaliMatching: 'detailed',
+            madhyasthiAssistance: 'yes',
+            dedicatedSupport: true
+          }
         }
       ],
       addons: [
@@ -1032,7 +1061,7 @@ main, #app, .dashboard-container {
           nameMr: '७-दिवस प्रोफाइल बूस्ट',
           nameEn: '7-Day Profile Boost',
           price: 199,
-          commission: 0,
+          commission: 20,
           icon: 'fa-rocket',
           descMr: 'तुमची प्रोफाइल शोध परिणामांत ७ दिवस वर दिसेल.',
           descEn: 'Highlight your profile at the top of search results for 7 days.'
@@ -1042,7 +1071,7 @@ main, #app, .dashboard-container {
           nameMr: 'अतिरिक्त कुंडली रिपोर्ट',
           nameEn: 'Extra Kundali Report',
           price: 149,
-          commission: 0,
+          commission: 15,
           icon: 'fa-sun',
           descMr: 'गुणमिलन व सविस्तर पत्रिका विश्लेषण.',
           descEn: 'Detailed Guna-Milan and compatibility report.'
@@ -1052,7 +1081,7 @@ main, #app, .dashboard-container {
           nameMr: 'वैयक्तिक मध्यस्थ सत्र',
           nameEn: 'Personal Matchmaker Session',
           price: 299,
-          commission: 0,
+          commission: 30,
           icon: 'fa-user-tie',
           descMr: 'अनुभवी समुपदेशकासोबत १-ऑन-१ मार्गदर्शन सत्र.',
           descEn: '1-on-1 consultation with an experienced Marathi matchmaker.'
@@ -1062,7 +1091,7 @@ main, #app, .dashboard-container {
           nameMr: 'कौटुंबिक परिचय सत्र',
           nameEn: 'Family Introduction Session',
           price: 199,
-          commission: 0,
+          commission: 20,
           icon: 'fa-people-group',
           descMr: 'दोन्ही कुटुंबांची संमतीने ऑनलाइन भेट घडवून आणणे.',
           descEn: 'Moderated consent-based online meeting between both families.'
@@ -1072,7 +1101,7 @@ main, #app, .dashboard-container {
           nameMr: 'व्यावसायिक प्रोफाइल सहाय्य',
           nameEn: 'Professional Profile Assistance',
           price: 199,
-          commission: 0,
+          commission: 20,
           icon: 'fa-pen-nib',
           descMr: 'आकर्षक व अचूक बायोडाटा तयार करण्यात मदत.',
           descEn: 'Expert help writing a clear, attractive matrimony biodata.'
@@ -1090,6 +1119,7 @@ main, #app, .dashboard-container {
         }
       ],
       coupons: [
+        { code: 'LAUNCH50', type: 'percent', value: 50, active: true, minAmount: 499, note: 'Early Bird 50% off (first 500 KYC users)' },
         { code: 'MILAN10', type: 'percent', value: 10, active: true, minAmount: 499, note: '10% off on paid plans' },
         { code: 'GOLD150', type: 'flat', value: 150, active: true, minAmount: 999, note: '₹150 off Gold & above' },
         { code: 'SHUBH20', type: 'percent', value: 20, active: false, minAmount: 999, note: 'Festival offer (paused)' }
@@ -2055,6 +2085,21 @@ main, #app, .dashboard-container {
         this.logActivity(`Updated online payment settings (${this._data.paymentConfig.gateway})`);
         this.save();
       },
+      getTeamWorkflowConfig() {
+        if (!this._data.teamWorkflowConfig || typeof this._data.teamWorkflowConfig !== 'object') {
+          this._data.teamWorkflowConfig = { enabled: true };
+        }
+        return this._data.teamWorkflowConfig;
+      },
+      isTeamWorkflowEnabled() {
+        return this.getTeamWorkflowConfig().enabled !== false;
+      },
+      updateTeamWorkflowConfig(patch) {
+        this._data.teamWorkflowConfig = { ...this.getTeamWorkflowConfig(), ...patch, updatedAt: new Date().toISOString() };
+        this.logActivity(`Admin ${this._data.teamWorkflowConfig.enabled ? 'ENABLED' : 'DISABLED'} Team Appointment & Promotion Workflow`);
+        this.save();
+        return this._data.teamWorkflowConfig;
+      },
       getAdminProfile() {
         if (!this._data.adminProfile) {
           this._data.adminProfile = {
@@ -2759,6 +2804,11 @@ main, #app, .dashboard-container {
           paid: Number(s.paid) || 0,
           assigned_room: s.assignedRoom || '',
           upi_id: s.upiId || '',
+          pending_role_request: s.pendingRoleRequest || null,
+          pending_status_request: s.pendingStatusRequest || null,
+          pending_requested_by: s.pendingRequestedBy || null,
+          appointed_by_id: s.appointedById || null,
+          appointed_by_name: s.appointedByName || null,
           appointed_at: s.appointedAt || new Date().toISOString(),
           updated_at: new Date().toISOString()
         }).select().single();
@@ -5975,6 +6025,11 @@ main, #app, .dashboard-container {
                     paid: Number(ss.paid) || 0,
                     assignedRoom: ss.assigned_room || '',
                     upiId: ss.upi_id || '',
+                    pendingRoleRequest: ss.pending_role_request || '',
+                    pendingStatusRequest: ss.pending_status_request || '',
+                    pendingRequestedBy: ss.pending_requested_by || '',
+                    appointedById: ss.appointed_by_id || '',
+                    appointedByName: ss.appointed_by_name || '',
                     appointedAt: ss.appointed_at || new Date().toISOString()
                   };
                   const idx = localStaff.findIndex(x => x.id === ss.id);
@@ -7112,7 +7167,7 @@ Object.assign(App, {
             <form onsubmit="App.submitDistrictManagerApply(event)" class="space-y-3 text-xs">
               <label class="block font-semibold">${isMr() ? 'अर्ज करण्याचे पद *' : 'Position / Role *'}
                 <select name="role" class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-300 bg-white">
-                  ${['District Manager', 'Agent', 'Voice Host', 'Madhyasth'].map(r => `<option value="${r}" ${r === defaultRole ? 'selected' : ''}>${r}</option>`).join('')}
+                  ${['District Manager', 'Taluka Manager', 'Agent', 'Voice Host', 'Madhyasth'].map(r => `<option value="${r}" ${r === defaultRole ? 'selected' : ''}>${r}</option>`).join('')}
                 </select>
               </label>
               <label class="block font-semibold">${isMr() ? 'जिल्हा निवडा (सर्व ३६ जिल्हे) *' : 'Select District (All 36 Districts) *'}
@@ -7980,6 +8035,14 @@ Object.assign(App, {
           const matched = matchedStaff || matchedAgent;
           if (!matched) {
             toast(isMr() ? 'Staff / Agent Login ID किंवा मोबाईल नंबर चुकीचा आहे.' : 'Invalid Staff / Agent Login ID or mobile number.', 'error');
+            return;
+          }
+          if (matchedStaff && matchedStaff.status === 'Pending Approval') {
+            toast(isMr() ? 'तुमची नियुक्ती अद्याप Admin मंजुरीच्या प्रतीक्षेत आहे.' : 'Your appointment is pending Admin approval.', 'warn');
+            return;
+          }
+          if (matchedStaff && matchedStaff.status === 'Rejected') {
+            toast(isMr() ? 'तुमची नियुक्ती विनंती Admin ने नाकारली आहे.' : 'Your appointment request was rejected by Admin.', 'error');
             return;
           }
           if (matchedStaff && matchedStaff.status === 'Suspended') {
@@ -9394,10 +9457,11 @@ Object.assign(App, {
        * SUBSCRIPTION PLANS UI (Public & User)
        * ------------------------------------------------------------------- */
       renderPlanCardsGrid() {
-        const plans = DBService.getPlans();
+        const plans = DBService.getPlans().filter(p => p.showOnSite !== false);
         const currentUser = State.role === 'user' ? DBService.getUser(State.currentUserId) : null;
+        const lgCols = plans.length <= 2 ? 'lg:grid-cols-2' : (plans.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4');
         return `
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 ${lgCols} gap-3.5">
             ${plans.map(p => {
               const isCurrent = currentUser && currentUser.planId === p.id;
               const isGold = p.featured;
@@ -9493,7 +9557,7 @@ Object.assign(App, {
         toast(isMr() ? res.errorMr : res.errorEn, 'error');
       },
       viewPlans() {
-        const plans = DBService.getPlans();
+        const plans = DBService.getPlans().filter(p => p.showOnSite !== false);
         const addons = DBService.getAddons();
         const rows = [
           { labelMr: 'प्रोफाइल निर्मिती', labelEn: 'Profile Creation', fn: p => featureLabel(p.features.profileCreation) },
@@ -17597,6 +17661,30 @@ Object.assign(App, {
           isVerified: status === 'approved',
           ...(kycDoc ? { kycDoc } : {})
         });
+        if (status === 'approved' && !u.earlyBirdBoostAwarded) {
+          const awardedTotal = DBService.getUsers().filter(x => x.earlyBirdBoostAwarded).length;
+          if (awardedTotal < 500) {
+            const curUsage = u.usage || { matchesUsed: 0, interestsUsed: 0, viewsUsed: 0, boostsLeft: 0 };
+            DBService.updateUser(userId, {
+              earlyBirdBoostAwarded: true,
+              usage: { ...curUsage, boostsLeft: (Number(curUsage.boostsLeft) || 0) + 1 }
+            });
+            DBService.addNotification({
+              toUserId: u.id,
+              toName: u.nameEn || u.name,
+              toNameMr: u.name,
+              fromUserId: 'system',
+              fromName: 'Marathi Milan',
+              fromNameMr: 'मराठी मिलन',
+              type: 'promo',
+              titleMr: '🎁 KYC बक्षीस: १ मोफत प्रोफाइल बूस्ट!',
+              titleEn: '🎁 KYC Reward: 1 Free Profile Boost!',
+              messageMr: 'अभिनंदन! तुमचे KYC पूर्ण झाल्याबद्दल तुम्हाला १ मोफत Profile Boost मिळाला आहे. Silver प्लॅनवर 50% सूटसाठी LAUNCH50 कूपन वापरा.',
+              messageEn: 'Congrats! You received 1 Free Profile Boost on KYC approval. Use coupon LAUNCH50 for 50% off Silver.'
+            });
+            DBService.logActivity(`Early Bird KYC Reward: +1 Free Boost awarded to ${u.name}`);
+          }
+        }
         if (status === 'approved' && typeof this._processReferralRewardOnKycApproval === 'function') {
           this._processReferralRewardOnKycApproval(userId);
         }
@@ -19659,6 +19747,35 @@ Object.assign(App, {
           </div>
         `;
       },
+      _sameGeoPlace(a, b) {
+        const x = String(a || '').trim().toLowerCase();
+        const y = String(b || '').trim().toLowerCase();
+        if (!x || !y) return false;
+        if (x === y) return true;
+        if (typeof window !== 'undefined' && window.MHLocations && Array.isArray(window.MHLocations.DISTRICTS)) {
+          const findPair = (val) => window.MHLocations.DISTRICTS.find(d =>
+            (d.mr && d.mr.toLowerCase() === val) || (d.en && d.en.toLowerCase() === val)
+          );
+          const dx = findPair(x);
+          const dy = findPair(y);
+          if (dx && dy && dx === dy) return true;
+        }
+        return false;
+      },
+      _nextStaffSeq() {
+        const list = DBService.getStaff ? DBService.getStaff() : [];
+        let maxNum = 1004;
+        list.forEach(s => {
+          [s.id, s.refCode].forEach(val => {
+            const m = String(val || '').match(/(\d+)$/);
+            if (m) {
+              const n = Number(m[1]);
+              if (n > maxNum && n < 999999) maxNum = n;
+            }
+          });
+        });
+        return maxNum + 1;
+      },
       _renderStaffTargetsTeamRenewals(me, staffList, clientList) {
         // 1. Monthly Target & Bonus
         const premSales = Number(me.premium || 0);
@@ -19666,13 +19783,49 @@ Object.assign(App, {
         const bonusAmt = target === 20 ? 2500 : 1000;
         const pct = Math.min(100, Math.round((premSales / target) * 100));
 
-        // 2. District Manager (DM) Team View
+        // 2. District Manager (DM) & Taluka Manager (TM) Team View & Team Appointment
         const myDist = String(me.district || '').trim().toLowerCase();
-        const isDm = String(me.role || '').toLowerCase().includes('district') || String(me.role || '').toLowerCase().includes('dm');
-        const team = staffList.filter(s => s.id !== me.id && (isDm ? (!myDist || String(s.district || '').trim().toLowerCase() === myDist) : (myDist && String(s.district || '').trim().toLowerCase() === myDist)));
+        const myTaluka = String(me.taluka || '').trim().toLowerCase();
+        const myRoleLow = String(me.role || '').toLowerCase();
+        const isDm = myRoleLow.includes('district') || myRoleLow.includes('dm');
+        const isTm = !isDm && (myRoleLow.includes('taluka') || String(me.id || '').startsWith('MM-TM'));
+        const canAppointTeam = isDm || isTm;
+        const team = staffList.filter(s => {
+          if (s.id === me.id) return false;
+          if (isDm) {
+            return s.appointedById === me.id || !myDist || this._sameGeoPlace(s.district, me.district);
+          }
+          if (isTm) {
+            const sRoleLow = String(s.role || '').toLowerCase();
+            if (sRoleLow.includes('district') || sRoleLow.includes('taluka')) return false;
+            if (s.appointedById === me.id) return true;
+            const sameTaluka = myTaluka && this._sameGeoPlace(s.taluka, me.taluka);
+            const sameDist = !myDist || this._sameGeoPlace(s.district, me.district);
+            return sameTaluka && sameDist;
+          }
+          return myDist && this._sameGeoPlace(s.district, me.district);
+        });
+        const talukaMgrCount = team.filter(s => String(s.role || '').toLowerCase().includes('taluka')).length;
         const teamRefs = team.reduce((acc, s) => acc + (Number(s.referrals) || 0), 0);
         const teamPrem = team.reduce((acc, s) => acc + (Number(s.premium) || 0), 0);
-        const teamComm = teamPrem * 200;
+        const overridePerSale = isTm ? 50 : 80; // Sustainable <=30% total team commission cap
+        const teamComm = teamPrem * overridePerSale;
+
+        const teamWorkflowOn = DBService.isTeamWorkflowEnabled ? DBService.isTeamWorkflowEnabled() : true;
+        const isAgentRole = !isDm && !isTm;
+        const tmRep = this.calcStaffReputation(me);
+        const tmReqPrem = 10;
+        const tmReqTrust = 65;
+        const tmEligible = isAgentRole && premSales >= tmReqPrem && tmRep.trustScore >= tmReqTrust;
+        const tmPromoPct = Math.min(100, Math.round(((Math.min(premSales, tmReqPrem) / tmReqPrem) * 60) + ((Math.min(tmRep.trustScore, tmReqTrust) / tmReqTrust) * 40)));
+
+        const dmReqAgents = 3;
+        const dmReqTeamPrem = 30;
+        const dmReqTrust = 80;
+        const tmActiveAgents = team.filter(s => (s.status || 'Active') === 'Active').length;
+        const tmTeamPremTotal = teamPrem + premSales;
+        const dmEligible = isTm && tmActiveAgents >= dmReqAgents && tmTeamPremTotal >= dmReqTeamPrem && tmRep.trustScore >= dmReqTrust;
+        const dmPromoPct = Math.min(100, Math.round(((Math.min(tmActiveAgents, dmReqAgents) / dmReqAgents) * 35) + ((Math.min(tmTeamPremTotal, dmReqTeamPrem) / dmReqTeamPrem) * 40) + ((Math.min(tmRep.trustScore, dmReqTrust) / dmReqTrust) * 25)));
 
         // 3. Instant Renewal Alert (plans expiring within 7 days or expired)
         const renewals = clientList.filter(u => {
@@ -19700,16 +19853,93 @@ Object.assign(App, {
             </div>
           </section>
 
-          <!-- District Manager (DM) Team View -->
+          ${teamWorkflowOn && isAgentRole ? `
+            <!-- Agent Performance Promotion to Taluka Manager -->
+            <section class="bg-gradient-to-r from-purple-50 to-amber-50 rounded-2xl border border-purple-200 p-4 sm:p-5 shadow-sm space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-extrabold text-sm text-purple-950"><i class="fa-solid fa-arrow-up-right-dots text-purple-700 mr-1.5"></i>${isMr() ? 'कामगिरीवर आधारित पदोन्नती: Taluka Manager (MM-TM)' : 'Performance Promotion: Taluka Manager'}</h3>
+                  <p class="text-[11px] text-purple-900">${isMr() ? `पात्रता: किमान ${tmReqPrem} Premium विक्री व ${tmReqTrust}+ Trust Score (Admin मंजुरीसह).` : `Eligibility: ${tmReqPrem}+ Premium sales & ${tmReqTrust}+ Trust Score (with Admin approval).`}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${tmEligible ? 'bg-emerald-100 text-emerald-800' : 'bg-white border border-purple-200 text-purple-900'}">
+                  Prem: ${premSales}/${tmReqPrem} • Trust: ${tmRep.trustScore}/${tmReqTrust}
+                </span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-white/80 border border-purple-100 overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r from-purple-600 to-saffron-500 transition-all" style="width:${tmPromoPct}%"></div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span class="font-semibold text-purple-900">${tmPromoPct}% ${isMr() ? 'पदोन्नती प्रगती' : 'promotion progress'}</span>
+                ${me.pendingRoleRequest ? `
+                  <span class="px-3 py-1 rounded-xl bg-amber-100 text-amber-900 font-bold">
+                    <i class="fa-solid fa-clock mr-1"></i>${isMr() ? `Admin मंजुरी प्रतीक्षेत (${esc(me.pendingRoleRequest)})` : `Pending Admin Approval (${esc(me.pendingRoleRequest)})`}
+                  </span>
+                ` : tmEligible ? `
+                  <button type="button" onclick="App.requestAgentTmPromotion()" class="px-3.5 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold shadow">
+                    <i class="fa-solid fa-award mr-1"></i>${isMr() ? 'Taluka Manager पदोन्नतीसाठी अर्ज करा' : 'Apply for Taluka Manager'}
+                  </button>
+                ` : `
+                  <span class="text-purple-800 font-semibold">${isMr() ? 'लक्ष्य पूर्ण केल्यावर पदोन्नतीसाठी अर्ज खुला होईल.' : 'Complete targets to unlock promotion.'}</span>
+                `}
+              </div>
+            </section>
+          ` : ''}
+
+          ${teamWorkflowOn && isTm ? `
+            <!-- Taluka Manager Performance Promotion to District Manager -->
+            <section class="bg-gradient-to-r from-amber-50 to-rose-50 rounded-2xl border border-amber-300 p-4 sm:p-5 shadow-sm space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-extrabold text-sm text-brand-950"><i class="fa-solid fa-crown text-saffron-600 mr-1.5"></i>${isMr() ? 'कामगिरीवर आधारित पदोन्नती: District Manager (MM-DM)' : 'Performance Promotion: District Manager'}</h3>
+                  <p class="text-[11px] text-gray-700">${isMr() ? `पात्रता: किमान ${dmReqAgents} सक्रिय Agents, ${dmReqTeamPrem}+ टीम+स्वतःची Premium विक्री व ${dmReqTrust}+ Trust Score (Admin मंजुरीसह).` : `Eligibility: ${dmReqAgents}+ Active Agents, ${dmReqTeamPrem}+ Team+Own Premium sales & ${dmReqTrust}+ Trust Score (Admin approval).`}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${dmEligible ? 'bg-emerald-100 text-emerald-800' : 'bg-white border border-amber-300 text-brand-900'}">
+                  Agents: ${tmActiveAgents}/${dmReqAgents} • Prem: ${tmTeamPremTotal}/${dmReqTeamPrem} • Trust: ${tmRep.trustScore}/${dmReqTrust}
+                </span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-white/80 border border-amber-200 overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r from-saffron-500 to-brand-700 transition-all" style="width:${dmPromoPct}%"></div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span class="font-semibold text-brand-900">${dmPromoPct}% ${isMr() ? 'DM पदोन्नती प्रगती' : 'DM promotion progress'}</span>
+                ${me.pendingRoleRequest ? `
+                  <span class="px-3 py-1 rounded-xl bg-amber-100 text-amber-900 font-bold">
+                    <i class="fa-solid fa-clock mr-1"></i>${isMr() ? `Admin मंजुरी प्रतीक्षेत (${esc(me.pendingRoleRequest)})` : `Pending Admin Approval (${esc(me.pendingRoleRequest)})`}
+                  </span>
+                ` : dmEligible ? `
+                  <button type="button" onclick="App.requestTmDmPromotion()" class="px-3.5 py-1.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold shadow">
+                    <i class="fa-solid fa-award mr-1"></i>${isMr() ? 'District Manager पदोन्नतीसाठी अर्ज करा' : 'Apply for District Manager'}
+                  </button>
+                ` : `
+                  <span class="text-amber-900 font-semibold">${isMr() ? 'टीम व विक्री लक्ष्य पूर्ण केल्यावर DM पदोन्नतीसाठी अर्ज खुला होईल.' : 'Complete team & sales targets to unlock DM promotion.'}</span>
+                `}
+              </div>
+            </section>
+          ` : ''}
+
+          <!-- District Manager (DM) & Taluka Manager (TM) Team View & Appointment -->
           <section class="bg-white rounded-2xl border border-brand-200 shadow-sm overflow-hidden">
             <div class="p-4 bg-rose-50 border-b border-brand-200 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-sitemap text-brand-700 mr-1.5"></i>${isMr() ? `टीम व्ह्यू — जिल्हा: ${esc(me.district || 'सर्व')}` : `Team View — District: ${esc(me.district || 'All')}`}</h3>
-                <p class="text-[11px] text-gray-600">${isMr() ? 'तुमच्या जिल्ह्याखालील सर्व Agents / Hosts / मध्यस्थ व टीमची एकूण विक्री.' : 'Agents, Hosts & Madhyasthis under your district and team sales.'}</p>
+                <h3 class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-sitemap text-brand-700 mr-1.5"></i>${isTm
+                  ? (isMr() ? `टीम व्ह्यू व नियुक्ती — तालुका: ${esc(me.taluka || me.district || 'सर्व')}` : `Team View & Appointment — Taluka: ${esc(me.taluka || me.district || 'All')}`)
+                  : (isMr() ? `टीम व्ह्यू व नियुक्ती — जिल्हा: ${esc(me.district || 'सर्व')}` : `Team View & Appointment — District: ${esc(me.district || 'All')}`)}</h3>
+                <p class="text-[11px] text-gray-600">${isDm
+                  ? (isMr() ? 'तुम्ही तुमच्या जिल्ह्यासाठी Taluka Manager व टीम सदस्य नियुक्त करू शकता (Admin मंजुरी आवश्यक).' : 'Appoint Taluka Managers and team members in your district (Admin approval required).')
+                  : isTm
+                    ? (isMr() ? 'तुम्ही तुमच्या तालुक्यासाठी Agents व टीम सदस्य नियुक्त करू शकता (Admin मंजुरी आवश्यक).' : 'Appoint Agents and team members in your taluka (Admin approval required).')
+                    : (isMr() ? 'तुमच्या जिल्ह्याखालील सर्व Taluka Manager / Agents / Hosts / मध्यस्थ.' : 'Taluka Managers, Agents, Hosts & Madhyasths under your district.')}</p>
               </div>
-              <div class="flex flex-wrap gap-2 text-xs font-bold">
-                <span class="px-2.5 py-1 rounded-full bg-white border text-brand-900">${team.length} ${isMr() ? 'सदस्य' : 'Team'}</span>
+              <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                <span class="px-2.5 py-1 rounded-full bg-white border text-brand-900">${team.length} ${isMr() ? 'सदस्य' : 'Team'}${talukaMgrCount > 0 ? ` (${talukaMgrCount} TM)` : ''}</span>
                 <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">${isMr() ? `टीम कमिशन: ${formatINR(teamComm)}` : `Team Comm: ${formatINR(teamComm)}`}</span>
+                ${teamWorkflowOn && canAppointTeam ? `
+                  <button type="button" onclick="App.openDmAppointModal()" class="px-3 py-1.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold shadow">
+                    <i class="fa-solid fa-user-plus mr-1"></i>${isTm
+                      ? (isMr() ? 'Agent नियुक्त करा' : 'Appoint Agent')
+                      : (isMr() ? 'Taluka Manager नियुक्त करा' : 'Appoint Taluka Manager')}
+                  </button>
+                ` : ''}
               </div>
             </div>
             <div class="grid grid-cols-3 gap-2 p-3 border-b bg-gray-50 text-center text-xs">
@@ -19721,12 +19951,24 @@ Object.assign(App, {
               ${team.length === 0 ? `<div class="p-4 text-xs text-gray-500">${isMr() ? 'तुमच्या जिल्ह्यामध्ये अद्याप इतर टीम सदस्य नियुक्त नाहीत.' : 'No other team members in your district yet.'}</div>` : team.map(s => `
                 <div class="p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div>
-                    <div class="font-bold text-brand-900">${esc(s.name)} <span class="font-normal text-gray-500">(${esc(s.role)})</span></div>
-                    <div class="text-[11px] text-gray-500 font-mono">${esc(s.id)} • ${esc(s.taluka || s.district || '')} • Ref: ${esc(s.refCode)}</div>
+                    <div class="font-bold text-brand-900 flex flex-wrap items-center gap-1.5">
+                      <span>${esc(s.name)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${String(s.role || '').includes('Taluka') ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-700'}">${esc(s.role)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${s.status === 'Pending Approval' ? 'bg-amber-100 text-amber-800' : s.status === 'Suspended' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${esc(s.status || 'Active')}</span>
+                      ${s.pendingStatusRequest ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 border border-amber-300 text-amber-800">${isMr() ? `प्रतीक्षेत: ${esc(s.pendingStatusRequest)}` : `Pending: ${esc(s.pendingStatusRequest)}`}</span>` : ''}
+                    </div>
+                    <div class="text-[11px] text-gray-500 font-mono mt-0.5">${esc(s.id)} • ${esc(s.taluka || s.district || '')} • Ref: ${esc(s.refCode)}</div>
                   </div>
-                  <div class="text-right font-semibold">
-                    <div>${s.referrals || 0} refs • <b class="text-saffron-700">${s.premium || 0} prem</b></div>
-                    <div class="text-emerald-700">${formatINR(s.earnings || 0)}</div>
+                  <div class="flex items-center gap-2">
+                    <div class="text-right font-semibold">
+                      <div>${s.referrals || 0} refs • <b class="text-saffron-700">${s.premium || 0} prem</b></div>
+                      <div class="text-emerald-700">${formatINR(s.earnings || 0)}</div>
+                    </div>
+                    ${teamWorkflowOn && canAppointTeam && !String(s.role || '').toLowerCase().includes('district') && !(isTm && String(s.role || '').toLowerCase().includes('taluka')) && s.status !== 'Pending Approval' && !s.pendingStatusRequest ? `
+                      <button type="button" onclick="App.toggleDmTeamMemberStatus('${esc(s.id)}')" class="px-2.5 py-1 rounded-lg border text-[10px] font-bold ${s.status === 'Suspended' ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-700'}">
+                        ${s.status === 'Suspended' ? (isMr() ? 'सक्रिय विनंती' : 'Req. Activate') : (isMr() ? 'थांबवा विनंती' : 'Req. Suspend')}
+                      </button>
+                    ` : ''}
                   </div>
                 </div>
               `).join('')}
@@ -23067,11 +23309,40 @@ Object.assign(App, {
         const staff = allStaff.filter(s => !roleF || s.role === roleF);
         const commEvents = DBService.getAll().eventCommissions || {
           approvedProfile: 20, premiumPurchase: 150, premiumRenewal: 50, hostedSession: 100, successfulIntro: 500,
-          dmCommission: 200, agentCommission: 150, hostCommission: 100, madhyasthCommission: 450
+          dmCommission: 80, tmCommission: 50, agentCommission: 150, hostCommission: 50, madhyasthCommission: 250
         };
         const jobApps = DBService.getJobApplications();
         return `
           <div class="space-y-4">
+            <!-- Admin Toggle for DM/TM Team Appointment & Performance Promotion Workflow -->
+            ${(() => {
+              const wfOn = DBService.isTeamWorkflowEnabled ? DBService.isTeamWorkflowEnabled() : true;
+              return `
+                <div class="rounded-2xl border ${wfOn ? 'border-emerald-300 bg-emerald-50/70' : 'border-rose-200 bg-rose-50/70'} p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                  <div class="space-y-0.5">
+                    <div class="flex items-center gap-2">
+                      <span class="font-extrabold text-sm text-brand-950">
+                        <i class="fa-solid fa-sitemap text-brand-700 mr-1"></i>
+                        ${isMr() ? 'टीम नियुक्ती व पदोन्नती वर्कफ्लो (DM → TM → Agent)' : 'Team Appointment & Promotion Workflow (DM → TM → Agent)'}
+                      </span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${wfOn ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
+                        ${wfOn ? (isMr() ? 'ON • चालू' : 'ON • ACTIVE') : (isMr() ? 'OFF • बंद' : 'OFF • DISABLED')}
+                      </span>
+                    </div>
+                    <p class="text-[11px] text-gray-700">
+                      ${wfOn
+                        ? (isMr() ? 'सध्या DM आणि TM टीम नियुक्त करू शकतात व Agents/TM कामगिरीवर आधारित पदोन्नतीसाठी अर्ज करू शकतात (Admin मंजुरीसह).' : 'DM & TM can appoint team members and request performance promotions (subject to Admin approval).')
+                        : (isMr() ? 'हा वर्कफ्लो सध्या बंद (OFF) आहे. फक्त Admin स्वतः येथून नवीन Staff नियुक्त करू शकतात.' : 'Workflow is currently OFF. Only Admin can directly appoint staff here.')}
+                    </p>
+                  </div>
+                  <button type="button" onclick="App.toggleTeamWorkflowEnabled()" class="px-4 py-2 rounded-xl font-bold text-xs shadow transition ${wfOn ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
+                    <i class="fa-solid ${wfOn ? 'fa-power-off' : 'fa-circle-check'} mr-1"></i>
+                    ${wfOn ? (isMr() ? 'वर्कफ्लो बंद (OFF) करा' : 'Turn Workflow OFF') : (isMr() ? 'वर्कफ्लो चालू (ON) करा' : 'Turn Workflow ON')}
+                  </button>
+                </div>
+              `;
+            })()}
+
             <!-- Admin Appointment Form -->
             <form onsubmit="App.appointStaff(event)" class="bg-white rounded-2xl border border-saffron-500/30 p-4 shadow-sm space-y-3">
               <h2 class="font-bold text-sm text-brand-900"><i class="fa-solid fa-user-plus text-saffron-600 mr-1.5"></i>${isMr() ? 'नवीन Agent / मध्यस्थ / Host नियुक्ती फॉर्म' : 'Appoint Agent / Madhyasth / Voice Host'}</h2>
@@ -23083,6 +23354,7 @@ Object.assign(App, {
                   <option value="Voice Host">Voice Host (MM-HS)</option>
                   <option value="Co-host">Co-host (MM-CH)</option>
                   <option value="District Manager">District Manager (MM-DM)</option>
+                  <option value="Taluka Manager">Taluka Manager (MM-TM)</option>
                 </select>
                 <input name="district" required placeholder="${isMr() ? 'जिल्हा (उदा. पुणे)' : 'District (e.g. Pune)'}" class="px-3 py-2 rounded-lg border" />
                 <input name="taluka" placeholder="${isMr() ? 'तालुका' : 'Taluka'}" class="px-3 py-2 rounded-lg border" />
@@ -23103,7 +23375,7 @@ Object.assign(App, {
             <form onsubmit="App.saveEventCommissions(event)" class="bg-white rounded-2xl border border-saffron-500/25 p-4 shadow-sm space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="font-bold text-sm text-brand-900"><i class="fa-solid fa-coins text-saffron-600 mr-1.5"></i>${isMr() ? 'कमिशन नियम (Commission Plans — संपादनयोग्य)' : 'Event Commission Plans (Editable)'}</h3>
-                <span class="text-[10px] text-gray-500">${isMr() ? 'थेट विक्री व पूर्ण सत्रावर आधारित' : 'Based on real sales & completed sessions'}</span>
+                <span class="text-[10px] text-emerald-700 font-semibold">${isMr() ? 'टीप: एकूण टीम कमिशन ३०% पेक्षा कमी ठेवल्यास नफा सुरक्षित राहतो.' : 'Tip: Keep total team payout under 30% for healthy unit economics.'}</span>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
                 <label class="font-semibold">${isMr() ? 'Approved Profile (₹)' : 'Approved Profile (₹)'}<input name="approvedProfile" type="number" min="0" value="${commEvents.approvedProfile}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" /></label>
@@ -23111,10 +23383,11 @@ Object.assign(App, {
                 <label class="font-semibold">${isMr() ? 'Renewal (₹)' : 'Renewal (₹)'}<input name="premiumRenewal" type="number" min="0" value="${commEvents.premiumRenewal}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" /></label>
                 <label class="font-semibold">${isMr() ? 'Hosted Session (₹)' : 'Hosted Session (₹)'}<input name="hostedSession" type="number" min="0" value="${commEvents.hostedSession}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" /></label>
                 <label class="font-semibold">${isMr() ? 'Successful Intro (₹)' : 'Successful Intro (₹)'}<input name="successfulIntro" type="number" min="0" value="${commEvents.successfulIntro}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" /></label>
-                <label class="font-semibold">${isMr() ? 'District Manager (₹)' : 'District Manager (₹)'}<input name="dmCommission" type="number" min="0" value="${commEvents.dmCommission ?? 200}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" /></label>
+                <label class="font-semibold">${isMr() ? 'District Manager (₹)' : 'District Manager (₹)'}<input name="dmCommission" type="number" min="0" value="${commEvents.dmCommission ?? 80}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" /></label>
+                <label class="font-semibold">${isMr() ? 'Taluka Manager (₹)' : 'Taluka Manager (₹)'}<input name="tmCommission" type="number" min="0" value="${commEvents.tmCommission ?? 50}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" /></label>
                 <label class="font-semibold">${isMr() ? 'Agent Default (₹)' : 'Agent Default (₹)'}<input name="agentCommission" type="number" min="0" value="${commEvents.agentCommission ?? 150}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" /></label>
-                <label class="font-semibold">${isMr() ? 'Voice Host (₹)' : 'Voice Host (₹)'}<input name="hostCommission" type="number" min="0" value="${commEvents.hostCommission ?? 100}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" /></label>
-                <label class="font-semibold">${isMr() ? 'Madhyasth (₹)' : 'Madhyasth (₹)'}<input name="madhyasthCommission" type="number" min="0" value="${commEvents.madhyasthCommission ?? 450}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" /></label>
+                <label class="font-semibold">${isMr() ? 'Voice Host (₹)' : 'Voice Host (₹)'}<input name="hostCommission" type="number" min="0" value="${commEvents.hostCommission ?? 50}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" /></label>
+                <label class="font-semibold">${isMr() ? 'Madhyasth (₹)' : 'Madhyasth (₹)'}<input name="madhyasthCommission" type="number" min="0" value="${commEvents.madhyasthCommission ?? 250}" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" /></label>
               </div>
               <button class="px-4 py-1.5 rounded-lg bg-saffron-500 text-brand-950 text-xs font-bold">${isMr() ? 'दर जतन करा' : 'Save Commission Rates'}</button>
             </form>
@@ -23122,12 +23395,57 @@ Object.assign(App, {
             <!-- Weekly / Monthly Targets, Offers & Win Rewards (Admin Manager) -->
             ${this._renderAdminStaffTargetsSection(allStaff)}
 
+            <!-- Pending Admin Approval Requests from District Managers / Performance Promotions -->
+            ${(() => {
+              const pendingReqs = allStaff.filter(s => s.status === 'Pending Approval' || s.pendingStatusRequest || s.pendingRoleRequest);
+              if (!pendingReqs.length) return '';
+              return `
+                <div class="bg-amber-50 rounded-2xl border-2 border-amber-300 p-4 shadow-sm space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <h3 class="font-extrabold text-sm text-amber-950">
+                      <i class="fa-solid fa-user-clock text-amber-700 mr-1.5"></i>
+                      ${isMr() ? `Admin मंजुरी प्रतीक्षेत (विनंत्या: ${pendingReqs.length})` : `Pending Admin Approval (Requests: ${pendingReqs.length})`}
+                    </h3>
+                  </div>
+                  <div class="space-y-2">
+                    ${pendingReqs.map(s => `
+                      <div class="bg-white rounded-xl border border-amber-200 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div>
+                          <div class="font-bold text-brand-900">
+                            ${esc(s.name)} <span class="font-normal text-gray-600">(${esc(s.role)})</span>
+                            <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${s.pendingRoleRequest ? 'bg-purple-100 text-purple-900' : 'bg-amber-100 text-amber-900'}">
+                              ${s.status === 'Pending Approval'
+                                ? (isMr() ? 'नवीन नियुक्ती विनंती' : 'New Appointment')
+                                : s.pendingRoleRequest
+                                  ? (isMr() ? `पदोन्नती: ${esc(s.role)} → ${esc(s.pendingRoleRequest)}` : `Promotion: ${esc(s.role)} → ${esc(s.pendingRoleRequest)}`)
+                                  : (isMr() ? `स्थिती बदल: ${esc(s.pendingStatusRequest)}` : `Status -> ${esc(s.pendingStatusRequest)}`)}
+                            </span>
+                          </div>
+                          <div class="text-[11px] text-gray-500">
+                            ${esc(s.district || '')}${s.taluka ? ` • ${esc(s.taluka)}` : ''} • ${s.referrals || 0} Refs / ${s.premium || 0} Prem • ${isMr() ? 'विनंती:' : 'By:'} <b>${esc(s.pendingRequestedBy || s.appointedByName || 'Manager')}</b>
+                          </div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                          <button type="button" onclick="App.approveDmTeamAction('${esc(s.id)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px]">
+                            <i class="fa-solid fa-check mr-1"></i>${isMr() ? 'मंजूर करा' : 'Approve'}
+                          </button>
+                          <button type="button" onclick="App.rejectDmTeamAction('${esc(s.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px]">
+                            <i class="fa-solid fa-xmark mr-1"></i>${isMr() ? 'नाकारा' : 'Reject'}
+                          </button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            })()}
+
             <!-- Staff List with Role Filters & CSV Export -->
             <div class="bg-white rounded-2xl border border-saffron-500/20 shadow-sm overflow-hidden">
               <div class="p-4 bg-cream border-b flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="font-bold text-sm text-brand-900 mr-2">${isMr() ? 'टीम व Referral कामगिरी' : 'Staff & Referral Performance'}</span>
-                  ${['', 'Agent', 'Madhyasth', 'Voice Host', 'District Manager'].map(r => `
+                  ${['', 'Agent', 'Madhyasth', 'Voice Host', 'Taluka Manager', 'District Manager'].map(r => `
                     <button onclick="State.staffRoleFilter='${r}'; App.render();" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${roleF === r ? 'bg-brand-800 text-white' : 'bg-white border text-gray-700'}">${r || (isMr() ? 'सर्व' : 'All')}</button>
                   `).join('')}
                 </div>
@@ -23227,10 +23545,11 @@ Object.assign(App, {
           premiumRenewal: Number(f.premiumRenewal.value),
           hostedSession: Number(f.hostedSession.value),
           successfulIntro: Number(f.successfulIntro.value),
-          dmCommission: Number(f.dmCommission?.value ?? 200),
+          dmCommission: Number(f.dmCommission?.value ?? 80),
+          tmCommission: Number(f.tmCommission?.value ?? 50),
           agentCommission: Number(f.agentCommission?.value ?? 150),
-          hostCommission: Number(f.hostCommission?.value ?? 100),
-          madhyasthCommission: Number(f.madhyasthCommission?.value ?? 450)
+          hostCommission: Number(f.hostCommission?.value ?? 50),
+          madhyasthCommission: Number(f.madhyasthCommission?.value ?? 250)
         };
         DBService.logActivity('Updated event commission rates');
         DBService.save();
@@ -23315,7 +23634,7 @@ Object.assign(App, {
         const a = DBService.getJobApplications().find(x => x.id === appId);
         if (!a) return;
         const prefix = a.role === 'Agent' ? 'AG' : a.role === 'Madhyasth' ? 'MD' : (a.role === 'Voice Host' || a.role === 'Host') ? 'HS' : 'DM';
-        const num = 1004 + DBService.getStaff().length;
+        const num = this._nextStaffSeq();
         const defaultStaffId = a.staffId || `MM-${prefix}-${num}`;
         const defaultLoginId = a.loginId || a.mobile || defaultStaffId;
         const existingStaff = DBService.getStaff().find(s => s.id === defaultStaffId || s.loginId === defaultLoginId);
@@ -23382,7 +23701,7 @@ Object.assign(App, {
         const password = f.password.value.trim();
         const kycDocType = f.kycDocType.value;
         const kycNumber = f.kycNumber.value.trim();
-        const num = 1004 + DBService.getStaff().length;
+        const num = this._nextStaffSeq();
         const refCode = `MILON${num}`;
         DBService.updateJobApplicationStatus(appId, 'approved', {
           kycStatus: 'verified',
@@ -23462,6 +23781,306 @@ Object.assign(App, {
           </div>
         `);
       },
+      toggleTeamWorkflowEnabled() {
+        if (State.role !== 'admin') {
+          toast(isMr() ? 'फक्त Admin हा वर्कफ्लो चालू/बंद करू शकतात.' : 'Admin permission required.', 'error');
+          return;
+        }
+        const next = !DBService.isTeamWorkflowEnabled();
+        const cfg = DBService.updateTeamWorkflowConfig({ enabled: next });
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.getClient === 'function' && sb.getClient()) {
+            sb.getClient().from('app_settings')
+              .upsert({ key: 'team_workflow_config', value: cfg, is_public: true }, { onConflict: 'key' })
+              .then(() => {}).catch(() => {});
+          }
+        }
+        toast(next
+          ? (isMr() ? 'टीम नियुक्ती व पदोन्नती वर्कफ्लो चालू (ON) केला!' : 'Team Appointment & Promotion Workflow turned ON!')
+          : (isMr() ? 'टीम नियुक्ती व पदोन्नती वर्कफ्लो बंद (OFF) केला!' : 'Team Appointment & Promotion Workflow turned OFF!'),
+          next ? 'success' : 'warn');
+        this.render();
+      },
+      openDmAppointModal() {
+        if (!DBService.isTeamWorkflowEnabled()) {
+          toast(isMr() ? 'हा टीम नियुक्ती वर्कफ्लो सध्या Admin ने बंद (OFF) ठेवला आहे.' : 'Team appointment workflow is currently turned OFF by Admin.', 'warn');
+          return;
+        }
+        const me = DBService.getStaff().find(s => s.id === State.currentAgentId);
+        if (!me) return;
+        const rLow = String(me.role || '').toLowerCase();
+        const isDm = rLow.includes('district') || rLow.includes('dm');
+        const isTm = !isDm && (rLow.includes('taluka') || String(me.id || '').startsWith('MM-TM'));
+        if (!isDm && !isTm) {
+          toast(isMr() ? 'फक्त District Manager किंवा Taluka Manager टीम नियुक्ती करू शकतात.' : 'Only District or Taluka Managers can appoint team members.', 'error');
+          return;
+        }
+        openModal(`
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between border-b pb-2.5">
+              <h3 class="font-extrabold text-brand-900 text-base">
+                <i class="fa-solid fa-user-plus text-saffron-600 mr-1.5"></i>
+                ${isTm
+                  ? (isMr() ? 'Agent / टीम नियुक्ती (Admin मंजुरीसह)' : 'Appoint Agent / Team (Admin Approval)')
+                  : (isMr() ? 'Taluka Manager / टीम नियुक्ती (Admin मंजुरीसह)' : 'Appoint Taluka Manager / Team (Admin Approval)')}
+              </h3>
+              <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="App.submitDmTeamAppoint(event)" class="space-y-3 text-xs">
+              <div class="rounded-xl bg-rose-50 border border-brand-200 px-3 py-2 text-[11px] text-brand-900 font-semibold">
+                ${isMr()
+                  ? `जिल्हा: <b>${esc(me.district || 'सर्व')}</b>${me.taluka ? ` • तालुका: <b>${esc(me.taluka)}</b>` : ''} • नियुक्ती प्रमुख: <b>${esc(me.name)}</b> (${esc(me.role)})`
+                  : `District: <b>${esc(me.district || 'All')}</b>${me.taluka ? ` • Taluka: <b>${esc(me.taluka)}</b>` : ''} • By: <b>${esc(me.name)}</b> (${esc(me.role)})`}
+              </div>
+              <label class="block font-semibold text-gray-700">${isMr() ? 'पद (Role)' : 'Role'}
+                <select name="role" class="mt-1 w-full px-3 py-2 rounded-xl border bg-white">
+                  ${isDm ? '<option value="Taluka Manager">Taluka Manager (MM-TM)</option>' : ''}
+                  <option value="Agent">Agent (MM-AG)</option>
+                  <option value="Madhyasth">Madhyasth / Matchmaker (MM-MD)</option>
+                  <option value="Voice Host">Voice Host (MM-HS)</option>
+                </select>
+              </label>
+              <label class="block font-semibold text-gray-700">${isMr() ? 'पूर्ण नाव' : 'Full Name'}
+                <input name="name" required placeholder="${isMr() ? 'उदा. राहुल पाटील' : 'Full Name'}" class="mt-1 w-full px-3 py-2 rounded-xl border" />
+              </label>
+              <label class="block font-semibold text-gray-700">${isMr() ? 'तालुका (Taluka)' : 'Taluka'}
+                <input name="taluka" required value="${esc(isTm ? (me.taluka || '') : '')}" placeholder="${isMr() ? 'उदा. बारामती / हवेली' : 'e.g. Baramati'}" class="mt-1 w-full px-3 py-2 rounded-xl border" />
+              </label>
+              <label class="block font-semibold text-gray-700">${isMr() ? 'मोबाईल नंबर (Login ID बनेल)' : 'Mobile Number (Login ID)'}
+                <input name="contact" required placeholder="98XXXXXXXX" class="mt-1 w-full px-3 py-2 rounded-xl border" />
+              </label>
+              <label class="block font-semibold text-gray-700">${isMr() ? 'लॉगिन पासवर्ड (ऐच्छिक)' : 'Login Password (Optional)'}
+                <input name="password" placeholder="${isMr() ? 'रिकामे ठेवल्यास आपोआप तयार होईल' : 'Auto-generated if blank'}" class="mt-1 w-full px-3 py-2 rounded-xl border font-mono" />
+              </label>
+              <div class="flex gap-2 pt-1">
+                <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl border border-gray-300 text-gray-700 font-bold">${isMr() ? 'रद्द करा' : 'Cancel'}</button>
+                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-bold">${isMr() ? 'मंजुरीसाठी पाठवा' : 'Send for Approval'}</button>
+              </div>
+            </form>
+          </div>
+        `);
+      },
+      submitDmTeamAppoint(e) {
+        e.preventDefault();
+        if (!DBService.isTeamWorkflowEnabled()) {
+          toast(isMr() ? 'हा टीम नियुक्ती वर्कफ्लो सध्या Admin ने बंद (OFF) ठेवला आहे.' : 'Team appointment workflow is currently turned OFF by Admin.', 'warn');
+          return;
+        }
+        const me = DBService.getStaff().find(s => s.id === State.currentAgentId);
+        if (!me) return;
+        const rLow = String(me.role || '').toLowerCase();
+        const isDm = rLow.includes('district') || rLow.includes('dm');
+        const isTm = !isDm && (rLow.includes('taluka') || String(me.id || '').startsWith('MM-TM'));
+        if (!isDm && !isTm) return;
+        const f = e.target;
+        let role = f.role.value || (isTm ? 'Agent' : 'Taluka Manager');
+        if (isTm && (role === 'Taluka Manager' || role === 'District Manager')) role = 'Agent';
+        const prefix = role === 'Agent' ? 'AG' : role === 'Madhyasth' ? 'MD' : role === 'Voice Host' ? 'HS' : 'TM';
+        const num = this._nextStaffSeq();
+        const id = `MM-${prefix}-${num}`;
+        const contact = f.contact.value.trim();
+        const password = (f.password && f.password.value.trim()) ? f.password.value.trim() : `mm@${num}`;
+        const loginId = contact || id;
+        const name = f.name.value.trim();
+        const refCode = `MILON${num}`;
+        const staffObj = {
+          id,
+          loginId,
+          password,
+          name,
+          role,
+          district: me.district || '',
+          taluka: f.taluka.value.trim(),
+          contact,
+          refCode,
+          appointedById: me.id,
+          appointedByName: me.name,
+          commissionPlan: role === 'Taluka Manager' ? 'Taluka Manager (Team + Direct)' : 'Standard (₹75 Silver / ₹150 Gold / ₹300 Plat.)',
+          customCommission: '',
+          status: 'Pending Approval',
+          adminApproved: false,
+          pendingRequestedBy: me.name,
+          appointedAt: new Date().toISOString(),
+          referrals: 0, approved: 0, premium: 0, earnings: 0, paid: 0, assignedRoom: ''
+        };
+        DBService.addStaff(staffObj);
+        DBService.logActivity(`DM ${me.name} requested appointment for ${role}: ${name} (${id}) [Pending Admin Approval]`);
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.upsertStaffPortalAccount === 'function') {
+            sb.upsertStaffPortalAccount(staffObj).catch(err => console.warn('Supabase DM team sync skipped:', err?.message || err));
+          }
+        }
+        closeModal();
+        toast(isMr()
+          ? `${role} नियुक्ती विनंती Admin मंजुरीसाठी पाठवली आहे! मंजुरीनंतरच Login सक्रिय होईल.`
+          : `${role} appointment sent for Admin approval! Login activates after approval.`, 'info');
+        this.render();
+      },
+      toggleDmTeamMemberStatus(staffId) {
+        if (!DBService.isTeamWorkflowEnabled()) {
+          toast(isMr() ? 'हा टीम वर्कफ्लो सध्या Admin ने बंद (OFF) ठेवला आहे.' : 'Team workflow is currently turned OFF by Admin.', 'warn');
+          return;
+        }
+        const me = DBService.getStaff().find(s => s.id === State.currentAgentId);
+        const s = DBService.getStaff().find(x => x.id === staffId);
+        if (!s || !me) return;
+        const next = s.status === 'Suspended' ? 'Active' : 'Suspended';
+        s.pendingStatusRequest = next;
+        s.pendingRequestedBy = me.name;
+        s.pendingRequestedAt = new Date().toISOString();
+        DBService.logActivity(`DM ${me.name} requested status change for ${s.name} (${s.id}) -> ${next} [Pending Admin Approval]`);
+        DBService.save();
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.upsertStaffPortalAccount === 'function') {
+            sb.upsertStaffPortalAccount(s).catch(() => {});
+          }
+        }
+        toast(isMr()
+          ? `${s.name} यांची स्थिती बदलण्याची विनंती (${next}) Admin मंजुरीसाठी पाठवली आहे.`
+          : `Status change request (${next}) for ${s.name} sent for Admin approval.`, 'info');
+        this.render();
+      },
+      requestAgentTmPromotion() {
+        if (!DBService.isTeamWorkflowEnabled()) {
+          toast(isMr() ? 'पदोन्नती वर्कफ्लो सध्या Admin ने बंद (OFF) ठेवला आहे.' : 'Promotion workflow is currently turned OFF by Admin.', 'warn');
+          return;
+        }
+        const me = DBService.getStaff().find(s => s.id === State.currentAgentId);
+        if (!me) return;
+        const rep = this.calcStaffReputation(me);
+        if ((Number(me.premium) || 0) < 10 || rep.trustScore < 65) {
+          toast(isMr() ? 'पदोन्नतीसाठी किमान १० Premium विक्री आणि ६५+ Trust Score आवश्यक आहे.' : 'Requires 10+ Premium sales and 65+ Trust Score.', 'warn');
+          return;
+        }
+        me.pendingRoleRequest = 'Taluka Manager';
+        me.pendingRequestedBy = `${me.name} (Performance)`;
+        me.pendingRequestedAt = new Date().toISOString();
+        DBService.logActivity(`Agent ${me.name} (${me.id}) applied for Taluka Manager promotion [Pending Admin Approval]`);
+        DBService.save();
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.upsertStaffPortalAccount === 'function') {
+            sb.upsertStaffPortalAccount(me).catch(() => {});
+          }
+        }
+        toast(isMr() ? 'Taluka Manager पदोन्नतीचा अर्ज Admin मंजुरीसाठी पाठवला आहे!' : 'Taluka Manager promotion request sent for Admin approval!', 'success');
+        this.render();
+      },
+      requestTmDmPromotion() {
+        if (!DBService.isTeamWorkflowEnabled()) {
+          toast(isMr() ? 'पदोन्नती वर्कफ्लो सध्या Admin ने बंद (OFF) ठेवला आहे.' : 'Promotion workflow is currently turned OFF by Admin.', 'warn');
+          return;
+        }
+        const me = DBService.getStaff().find(s => s.id === State.currentAgentId);
+        if (!me) return;
+        const staffList = DBService.getStaff();
+        const myDist = String(me.district || '').trim().toLowerCase();
+        const myTaluka = String(me.taluka || '').trim().toLowerCase();
+        const team = staffList.filter(s => {
+          if (s.id === me.id) return false;
+          const sRoleLow = String(s.role || '').toLowerCase();
+          if (sRoleLow.includes('district') || sRoleLow.includes('taluka')) return false;
+          if (s.appointedById === me.id) return true;
+          const sameTaluka = myTaluka && String(s.taluka || '').trim().toLowerCase() === myTaluka;
+          const sameDist = !myDist || String(s.district || '').trim().toLowerCase() === myDist;
+          return sameTaluka && sameDist;
+        });
+        const activeAgents = team.filter(s => (s.status || 'Active') === 'Active').length;
+        const teamPremTotal = team.reduce((acc, s) => acc + (Number(s.premium) || 0), 0) + (Number(me.premium) || 0);
+        const rep = this.calcStaffReputation(me);
+        if (activeAgents < 3 || teamPremTotal < 30 || rep.trustScore < 80) {
+          toast(isMr() ? 'DM पदोन्नतीसाठी किमान ३ सक्रिय Agents, ३०+ टीम विक्री आणि ८०+ Trust Score आवश्यक आहे.' : 'Requires 3+ active Agents, 30+ team sales & 80+ Trust Score.', 'warn');
+          return;
+        }
+        me.pendingRoleRequest = 'District Manager';
+        me.pendingRequestedBy = `${me.name} (TM Performance)`;
+        me.pendingRequestedAt = new Date().toISOString();
+        DBService.logActivity(`Taluka Manager ${me.name} (${me.id}) applied for District Manager promotion [Pending Admin Approval]`);
+        DBService.save();
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.upsertStaffPortalAccount === 'function') {
+            sb.upsertStaffPortalAccount(me).catch(() => {});
+          }
+        }
+        toast(isMr() ? 'District Manager पदोन्नतीचा अर्ज Admin मंजुरीसाठी पाठवला आहे!' : 'District Manager promotion request sent for Admin approval!', 'success');
+        this.render();
+      },
+      approveDmTeamAction(staffId) {
+        if (State.role !== 'admin') {
+          toast(isMr() ? 'फक्त Admin मंजुरी देऊ शकतात.' : 'Admin permission required.', 'error');
+          return;
+        }
+        const s = DBService.getStaff().find(x => x.id === staffId);
+        if (!s) return;
+        const wasNew = s.status === 'Pending Approval';
+        if (wasNew) {
+          s.status = 'Active';
+          s.adminApproved = true;
+          delete s.pendingRequestedBy;
+          DBService.logActivity(`Admin approved appointment: ${s.role} ${s.name} (${s.id})`);
+        } else if (s.pendingRoleRequest) {
+          const oldRole = s.role;
+          s.role = s.pendingRoleRequest;
+          if (s.role === 'Taluka Manager') s.commissionPlan = 'Taluka Manager (Team + Direct)';
+          if (s.role === 'District Manager') s.commissionPlan = 'District Manager (₹200 / Team Sale)';
+          DBService.logActivity(`Admin approved performance promotion: ${s.name} (${s.id}) ${oldRole} -> ${s.role}`);
+          delete s.pendingRoleRequest;
+          delete s.pendingRequestedBy;
+          delete s.pendingRequestedAt;
+        } else if (s.pendingStatusRequest) {
+          s.status = s.pendingStatusRequest;
+          DBService.logActivity(`Admin approved status change: ${s.name} (${s.id}) -> ${s.status}`);
+          delete s.pendingStatusRequest;
+          delete s.pendingRequestedBy;
+          delete s.pendingRequestedAt;
+        }
+        DBService.save();
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.upsertStaffPortalAccount === 'function') {
+            sb.upsertStaffPortalAccount(s).catch(() => {});
+          }
+        }
+        toast(isMr() ? `${s.name} यांची विनंती Admin ने मंजूर केली!` : `Approved request for ${s.name}!`, 'success');
+        this.render();
+        if (wasNew) this._showStaffCredentialsModal(s);
+      },
+      rejectDmTeamAction(staffId) {
+        if (State.role !== 'admin') {
+          toast(isMr() ? 'फक्त Admin ही विनंती नाकारू शकतात.' : 'Admin permission required.', 'error');
+          return;
+        }
+        const s = DBService.getStaff().find(x => x.id === staffId);
+        if (!s) return;
+        if (s.status === 'Pending Approval') {
+          s.status = 'Rejected';
+          s.adminApproved = false;
+          DBService.logActivity(`Admin rejected appointment: ${s.role} ${s.name} (${s.id})`);
+        } else if (s.pendingRoleRequest) {
+          DBService.logActivity(`Admin rejected promotion request for ${s.name} (${s.id})`);
+          delete s.pendingRoleRequest;
+          delete s.pendingRequestedBy;
+          delete s.pendingRequestedAt;
+        } else if (s.pendingStatusRequest) {
+          DBService.logActivity(`Admin rejected status change for ${s.name} (${s.id})`);
+          delete s.pendingStatusRequest;
+          delete s.pendingRequestedBy;
+          delete s.pendingRequestedAt;
+        }
+        DBService.save();
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.upsertStaffPortalAccount === 'function') {
+            sb.upsertStaffPortalAccount(s).catch(() => {});
+          }
+        }
+        toast(isMr() ? `${s.name} यांची विनंती नाकारली.` : `Rejected request for ${s.name}.`, 'warn');
+        this.render();
+      },
       appointStaff(e) {
         e.preventDefault();
         if (State.role !== 'admin') {
@@ -23470,8 +24089,8 @@ Object.assign(App, {
         }
         const f = e.target;
         const role = f.role.value;
-        const prefix = role === 'Agent' ? 'AG' : role === 'Madhyasth' ? 'MD' : role === 'Voice Host' ? 'HS' : role === 'Co-host' ? 'CH' : 'DM';
-        const num = 1004 + DBService.getStaff().length;
+        const prefix = role === 'Agent' ? 'AG' : role === 'Madhyasth' ? 'MD' : role === 'Voice Host' ? 'HS' : role === 'Co-host' ? 'CH' : role === 'Taluka Manager' ? 'TM' : 'DM';
+        const num = this._nextStaffSeq();
         const id = `MM-${prefix}-${num}`;
         const contact = f.contact.value.trim();
         const password = (f.password && f.password.value.trim()) ? f.password.value.trim() : `mm@${num}`;
@@ -25301,15 +25920,33 @@ Object.assign(App, {
       _adminPlansEditor() {
         const plans = DBService.getPlans();
         return `
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            ${plans.map(p => `
-              <form onsubmit="App.savePlanEdit(event,'${p.id}')" class="bg-white rounded-2xl border ${p.featured ? 'border-saffron-400' : 'border-gray-200'} p-4 shadow-sm space-y-3">
-                <div class="flex items-center justify-between">
-                  <h3 class="font-extrabold text-brand-900">${esc(isMr() ? p.nameMr : p.nameEn)}</h3>
-                  <label class="text-xs flex items-center gap-1.5 font-semibold text-amber-800">
-                    <input type="checkbox" name="featured" ${p.featured ? 'checked' : ''} class="accent-amber-500" />
-                    ${t('featured')}
-                  </label>
+          <div class="space-y-3">
+            <div class="rounded-xl bg-rose-50 border border-brand-200 px-3.5 py-2.5 text-xs text-brand-900 flex flex-wrap items-center justify-between gap-2">
+              <span><i class="fa-solid fa-eye text-brand-700 mr-1.5"></i>${isMr() ? 'मुख्य ऑनलाइन साइटवर कोणते प्लॅन्स दिसावेत ते "मुख्य साइटवर दाखवा" चेकबॉक्सने निवडा.' : 'Use "Show on Site" on each plan to choose which subscription plans appear on the main online site.'}</span>
+              <span class="font-bold text-emerald-700">${plans.filter(p => p.showOnSite !== false).length} / ${plans.length} ${isMr() ? 'साइटवर सक्रिय' : 'visible on site'}</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${plans.map(p => {
+              const isShown = p.showOnSite !== false;
+              return `
+              <form onsubmit="App.savePlanEdit(event,'${p.id}')" class="bg-white rounded-2xl border ${!isShown ? 'border-gray-200 opacity-85' : p.featured ? 'border-saffron-400' : 'border-gray-200'} p-4 shadow-sm space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <h3 class="font-extrabold text-brand-900">${esc(isMr() ? p.nameMr : p.nameEn)}</h3>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isShown ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-600'}">
+                      ${isShown ? (isMr() ? 'साइटवर चालू' : 'ON SITE') : (isMr() ? 'लपवलेले' : 'HIDDEN')}
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <label class="text-xs flex items-center gap-1.5 font-semibold text-emerald-800 cursor-pointer">
+                      <input type="checkbox" name="showOnSite" ${isShown ? 'checked' : ''} onchange="App.togglePlanShowOnSite('${p.id}', this.checked)" class="accent-emerald-600" />
+                      ${isMr() ? 'मुख्य साइटवर दाखवा' : 'Show on Site'}
+                    </label>
+                    <label class="text-xs flex items-center gap-1.5 font-semibold text-amber-800 cursor-pointer">
+                      <input type="checkbox" name="featured" ${p.featured ? 'checked' : ''} class="accent-amber-500" />
+                      ${t('featured')}
+                    </label>
+                  </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 text-xs">
                   <label class="block">${isMr() ? 'किंमत (₹)' : 'Price (₹)'}
@@ -25335,9 +25972,27 @@ Object.assign(App, {
                   <i class="fa-solid fa-floppy-disk mr-1"></i>${isMr() ? 'बदल जतन करा' : 'Save Plan Changes'}
                 </button>
               </form>
-            `).join('')}
+            `;}).join('')}
+            </div>
           </div>
         `;
+      },
+      togglePlanShowOnSite(planId, show) {
+        DBService.updatePlan(planId, { showOnSite: !!show });
+        if (typeof DBService.isSupabaseActive === 'function' && DBService.isSupabaseActive()) {
+          const sb = DBService.getSupabase();
+          if (sb && typeof sb.getClient === 'function' && sb.getClient()) {
+            const visMap = {};
+            DBService.getPlans().forEach(pl => { visMap[pl.id] = pl.showOnSite !== false; });
+            sb.getClient().from('app_settings')
+              .upsert({ key: 'plan_visibility', value: visMap, is_public: true }, { onConflict: 'key' })
+              .then(() => {}).catch(() => {});
+          }
+        }
+        toast(show
+          ? (isMr() ? 'प्लॅन मुख्य साइटवर दाखवला गेला!' : 'Plan is now visible on main site!')
+          : (isMr() ? 'प्लॅन मुख्य साइटवरून लपवला गेला!' : 'Plan is now hidden from main site!'), 'info');
+        this.render();
       },
       savePlanEdit(e, planId) {
         e.preventDefault();
@@ -25347,6 +26002,7 @@ Object.assign(App, {
           price: Number(f.price.value),
           durationDays: Number(f.durationDays.value),
           featured: f.featured.checked,
+          showOnSite: f.showOnSite ? !!f.showOnSite.checked : (plan.showOnSite !== false),
           limits: {
             ...plan.limits,
             dailyMatches: Number(f.dailyMatches.value),
