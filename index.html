@@ -10321,17 +10321,17 @@ Object.assign(App, {
 
         return `
           <div class="space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="bg-white rounded-2xl border border-saffron-500/20 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h1 class="text-xl sm:text-2xl font-extrabold text-brand-900">${isMr() ? 'माझे सदस्यत्व डॅशबोर्ड' : 'My Subscription Dashboard'}</h1>
-                <p class="text-xs text-gray-600">${esc(user.name)} • ${esc(user.city)} • KYC: <b class="${user.kycStatus === 'approved' ? 'text-emerald-700' : 'text-amber-700'}">${esc((user.kycStatus || 'pending').toUpperCase())}</b></p>
+                <h1 class="text-xl sm:text-2xl font-extrabold text-brand-900 tracking-tight">${isMr() ? 'माझे सदस्यत्व डॅशबोर्ड' : 'My Subscription Dashboard'}</h1>
+                <p class="text-xs text-gray-600 mt-0.5">${esc(user.name)} • ${esc(user.city)} • KYC: <b class="${user.kycStatus === 'approved' ? 'text-emerald-700' : 'text-amber-700'}">${esc((user.kycStatus || 'pending').toUpperCase())}</b></p>
               </div>
-              <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                <button type="button" onclick="App.openMyWelcomeLetter()" class="flex-1 sm:flex-none px-3.5 py-2.5 min-h-[42px] rounded-xl bg-white border border-brand-200 hover:bg-brand-50 text-brand-900 font-bold text-xs shadow-sm">
-                  <i class="fa-solid fa-envelope-open-text mr-1 text-saffron-600"></i>${isMr() ? 'स्वागत पत्र व तपशील' : 'Welcome Letter'}
+              <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
+                <button type="button" onclick="App.openMyWelcomeLetter()" class="min-h-[42px] px-3.5 py-2.5 rounded-xl bg-cream hover:bg-amber-50 border border-brand-200 text-brand-900 font-bold text-xs shadow-xs inline-flex items-center justify-center gap-1.5 transition">
+                  <i class="fa-solid fa-envelope-open-text text-amber-600"></i><span class="truncate">${isMr() ? 'स्वागत पत्र' : 'Welcome Letter'}</span>
                 </button>
-                <button onclick="App.navigate('plans')" class="flex-1 sm:flex-none px-4 py-2.5 min-h-[42px] rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-bold text-xs shadow">
-                  <i class="fa-solid fa-crown mr-1"></i>${t('upgrade')}
+                <button onclick="App.navigate('plans')" class="min-h-[42px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-105 text-brand-950 font-extrabold text-xs shadow-sm inline-flex items-center justify-center gap-1.5 transition">
+                  <i class="fa-solid fa-crown"></i><span class="truncate">${t('upgrade')}</span>
                 </button>
               </div>
             </div>
@@ -10352,8 +10352,8 @@ Object.assign(App, {
                       <div class="text-xl font-extrabold">${formatINR(wBal)} <span class="text-xs font-semibold text-emerald-300 ml-1">(${isMr() ? 'एकूण कमाई:' : 'Total:'} ${formatINR(wEarned)})</span></div>
                     </div>
                   </div>
-                  <button type="button" onclick="App.navigate('refer')" class="px-4 py-2 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 font-extrabold text-xs shrink-0 shadow">
-                    <i class="fa-solid fa-gift mr-1"></i>${isMr() ? 'वॉलेट व Payout पहा' : 'Open Wallet & Refer'}
+                  <button type="button" onclick="App.navigate('refer')" class="w-full sm:w-auto min-h-[42px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-105 text-brand-950 font-extrabold text-xs shrink-0 shadow-sm inline-flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-solid fa-gift"></i><span>${isMr() ? 'वॉलेट व Payout पहा' : 'Open Wallet & Refer'}</span>
                   </button>
                 </div>
               `;
@@ -10431,16 +10431,16 @@ Object.assign(App, {
 
             <!-- 30-Second Audio Intro Recorder (Voice Intro) -->
             <section class="bg-white rounded-2xl border border-saffron-500/30 p-4 shadow-sm space-y-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <div class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-microphone-lines text-saffron-600 mr-1.5"></i>${isMr() ? '३० सेकंद आवाज परिचय (Audio Intro)' : '30-Sec Voice Intro'}</div>
-                  <p class="text-[11px] text-gray-500">${isMr() ? 'तुमचा छोटा आवाज परिचय जोडा — इतर सदस्यांना प्रोफाइलवर ऐकता येईल.' : 'Record a short 30-second voice intro to make your profile stand out.'}</p>
+                  <div class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-microphone-lines text-amber-600 mr-1.5"></i>${isMr() ? '३० सेकंद आवाज परिचय (Audio Intro)' : '30-Sec Voice Intro'}</div>
+                  <p class="text-[11px] text-gray-500 mt-0.5">${isMr() ? 'तुमचा छोटा आवाज परिचय जोडा — इतर सदस्यांना प्रोफाइलवर ऐकता येईल.' : 'Record a short 30-second voice intro to make your profile stand out.'}</p>
                 </div>
-                <div class="flex items-center gap-2">
-                  <button type="button" onclick="App.toggleRecordVoiceIntro('${me.id}')" class="px-3.5 py-2 rounded-xl ${State._recordingVoiceIntro ? 'bg-rose-600 text-white animate-pulse' : 'bg-brand-800 hover:bg-brand-900 text-white'} text-xs font-bold shadow-xs">
-                    <i class="fa-solid ${State._recordingVoiceIntro ? 'fa-stop' : 'fa-microphone'} mr-1"></i>${State._recordingVoiceIntro ? (isMr() ? 'थांबवा (Stop)' : 'Stop') : (me.voiceIntroUrl ? (isMr() ? 'पुन्हा रेकॉर्ड करा' : 'Re-record') : (isMr() ? 'रेकॉर्ड करा (30s)' : 'Record (30s)'))}
+                <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                  <button type="button" onclick="App.toggleRecordVoiceIntro('${me.id}')" class="flex-1 sm:flex-none min-h-[40px] px-4 py-2 rounded-xl ${State._recordingVoiceIntro ? 'bg-rose-600 text-white animate-pulse' : 'bg-brand-800 hover:bg-brand-900 text-white'} text-xs font-bold shadow-sm inline-flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-solid ${State._recordingVoiceIntro ? 'fa-stop' : 'fa-microphone'}"></i><span>${State._recordingVoiceIntro ? (isMr() ? 'थांबवा (Stop)' : 'Stop') : (me.voiceIntroUrl ? (isMr() ? 'पुन्हा रेकॉर्ड करा' : 'Re-record') : (isMr() ? 'रेकॉर्ड करा (30s)' : 'Record (30s)'))}</span>
                   </button>
-                  ${me.voiceIntroUrl ? `<button type="button" onclick="App.clearVoiceIntro('${me.id}')" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold"><i class="fa-solid fa-trash"></i></button>` : ''}
+                  ${me.voiceIntroUrl ? `<button type="button" onclick="App.clearVoiceIntro('${me.id}')" class="min-h-[40px] w-10 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold inline-flex items-center justify-center transition" title="${isMr() ? 'काढून टाका' : 'Delete'}"><i class="fa-solid fa-trash"></i></button>` : ''}
                 </div>
               </div>
               ${me.voiceIntroUrl ? `<audio controls src="${esc(me.voiceIntroUrl)}" class="w-full h-9 mt-1"></audio>` : ''}
@@ -10460,7 +10460,7 @@ Object.assign(App, {
                       <div class="font-extrabold text-sm text-brand-900"><i class="fa-solid fa-eye text-saffron-600 mr-1.5"></i>${isMr() ? 'तुमची प्रोफाइल कोणी पाहिली / आवडली' : 'Profile Visitors & Admirers'}</div>
                       <p class="text-[11px] text-gray-500">${isMr() ? `${visitorUsers.length} जणांनी पाहिले • ${admirers.length} जणांनी लाइक केले` : `${visitorUsers.length} viewed • ${admirers.length} liked you`}</p>
                     </div>
-                    ${!isVipViewer ? `<button type="button" onclick="App.navigate('plans')" class="px-3 py-1.5 rounded-xl bg-saffron-500 hover:bg-saffron-400 text-brand-950 text-[11px] font-extrabold shadow-xs"><i class="fa-solid fa-crown mr-1"></i>${isMr() ? 'Gold/Platinum अनलॉक करा' : 'Unlock with Gold+'}</button>` : `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold"><i class="fa-solid fa-crown mr-1"></i>VIP UNLOCKED</span>`}
+                    ${!isVipViewer ? `<button type="button" onclick="App.navigate('plans')" class="w-full sm:w-auto min-h-[38px] px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-105 text-brand-950 text-xs font-extrabold shadow-sm inline-flex items-center justify-center gap-1.5 transition"><i class="fa-solid fa-crown"></i><span>${isMr() ? 'Gold/Platinum अनलॉक करा' : 'Unlock with Gold+'}</span></button>` : `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold inline-flex items-center gap-1"><i class="fa-solid fa-crown"></i>VIP UNLOCKED</span>`}
                   </div>
                   ${totalCount === 0
                     ? `<div class="text-xs text-gray-500 py-2">${isMr() ? 'अद्याप कोणीही प्रोफाइल पाहिलेली नाही.' : 'No profile visitors yet.'}</div>`
@@ -10509,8 +10509,8 @@ Object.assign(App, {
                         </div>
                         <div class="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pt-1 sm:pt-0">
                           <span class="font-extrabold text-brand-800">${formatINR(p.amount)}</span>
-                          <button onclick="App.openInvoice('${p.id}')" class="px-3 py-2 min-h-[38px] rounded-lg border border-brand-200 text-brand-700 hover:bg-brand-50 text-xs font-semibold">
-                            <i class="fa-solid fa-file-invoice mr-1"></i>${t('downloadInvoice')}
+                          <button onclick="App.openInvoice('${p.id}')" class="min-h-[38px] px-3.5 py-2 rounded-xl border border-brand-200 bg-white text-brand-800 hover:bg-brand-50 text-xs font-bold shadow-xs inline-flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-file-invoice"></i><span>${t('downloadInvoice')}</span>
                           </button>
                         </div>
                       </div>
@@ -13135,12 +13135,12 @@ Object.assign(App, {
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="App.shareMyReferralWhatsApp()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-extrabold text-xs shadow flex items-center justify-center gap-1.5">
-                <i class="fa-brands fa-whatsapp text-sm"></i>${isMr() ? 'WhatsApp वर शेअर करा' : 'Share on WhatsApp'}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button type="button" onclick="App.shareMyReferralWhatsApp()" class="min-h-[42px] px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-1.5 transition">
+                <i class="fa-brands fa-whatsapp text-sm"></i><span>${isMr() ? 'WhatsApp वर शेअर करा' : 'Share on WhatsApp'}</span>
               </button>
-              <button type="button" onclick="App.copyMyReferralLink()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/20 flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-copy"></i>${isMr() ? 'लिंक कॉपी करा' : 'Copy Referral Link'}
+              <button type="button" onclick="App.copyMyReferralLink()" class="min-h-[42px] px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/25 flex items-center justify-center gap-1.5 transition">
+                <i class="fa-solid fa-copy"></i><span>${isMr() ? 'लिंक कॉपी करा' : 'Copy Referral Link'}</span>
               </button>
             </div>
           </section>
@@ -17009,7 +17009,7 @@ Object.assign(App, {
                           </div>
                         </div>`
                       : `<button type="button" onclick="App.openBioEditorModal('${me.id}')" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-dashed border-brand-300 bg-cream/50 hover:bg-cream text-brand-800 text-xs font-bold transition">
-                          <i class="fa-solid fa-plus text-saffron-600"></i>${isMr() ? 'बायो जोडा (Instagram सारखा)' : 'Add a short bio'}
+                          <i class="fa-solid fa-plus text-saffron-600"></i>${isMr() ? 'बायो जोडा' : 'Add a short bio'}
                         </button>`;
                   })()}
                   <div class="grid grid-cols-2 gap-2.5 text-xs">
@@ -17574,7 +17574,7 @@ Object.assign(App, {
             <div class="flex items-start justify-between gap-2 border-b pb-3">
               <div>
                 <h3 class="font-extrabold text-brand-900 text-base"><i class="fa-solid fa-quote-left text-saffron-600 mr-1.5"></i>${isMr() ? 'तुमचा बायो लिहा (Bio)' : 'Edit Profile Bio'}</h3>
-                <p class="text-[11px] text-gray-500">${isMr() ? 'Instagram सारखा छोटा, आकर्षक बायो — ओळी बदलून (Enter) व इमोजी वापरता येतात.' : 'Write a short, expressive bio — supports line breaks and emojis.'}</p>
+                <p class="text-[11px] text-gray-500">${isMr() ? 'छोटा, आकर्षक बायो — ओळी बदलून (Enter) व इमोजी वापरता येतात.' : 'Write a short, expressive bio — supports line breaks and emojis.'}</p>
               </div>
               <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-xmark"></i></button>
             </div>
