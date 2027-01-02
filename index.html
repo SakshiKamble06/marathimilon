@@ -6704,6 +6704,19 @@ main, #app, .dashboard-container {
           root.innerHTML = window.UIKit.SkeletonGrid(3);
           return;
         }
+        // Preserve active chat input draft & cursor when re-rendering chat view (e.g. presence/read-receipt updates)
+        let _chatDraft = null;
+        if (State.view === 'chat') {
+          const prevChatEl = document.getElementById('chat-input');
+          if (prevChatEl) {
+            _chatDraft = {
+              value: prevChatEl.value || '',
+              focused: document.activeElement === prevChatEl,
+              selStart: prevChatEl.selectionStart,
+              selEnd: prevChatEl.selectionEnd
+            };
+          }
+        }
         switch (State.view) {
           case 'landing': root.innerHTML = this.viewLanding(); break;
           case 'about': root.innerHTML = this.viewAbout(); break;
@@ -6733,6 +6746,20 @@ main, #app, .dashboard-container {
           case 'admin': root.innerHTML = this.viewAdmin(); break;
           case 'privacy': root.innerHTML = this.viewPrivacyPage(false); break;
           default: root.innerHTML = State.role === 'user' ? this.viewHome() : this.viewLanding();
+        }
+        if (_chatDraft && State.view === 'chat') {
+          const nextChatEl = document.getElementById('chat-input');
+          if (nextChatEl) {
+            if (_chatDraft.value) nextChatEl.value = _chatDraft.value;
+            if (_chatDraft.focused) {
+              try {
+                nextChatEl.focus({ preventScroll: true });
+                if (typeof _chatDraft.selStart === 'number' && typeof _chatDraft.selEnd === 'number') {
+                  nextChatEl.setSelectionRange(_chatDraft.selStart, _chatDraft.selEnd);
+                }
+              } catch (e) {}
+            }
+          }
         }
         if (typeof window.MM_updateMobileMenu === 'function') window.MM_updateMobileMenu();
         if (typeof this._renderPrivateVideoDock === 'function') this._renderPrivateVideoDock();
@@ -18035,10 +18062,39 @@ Object.assign(App, {
         }
         return cardsHtml;
       },
+      MESSAGE_NOTIFY_COOLDOWN_MS: 5 * 60 * 1000, // Standard 5-minute cooldown per thread for offline email/push
+      _canDispatchMessageAlert(senderId, targetId) {
+        if (!senderId || !targetId) return false;
+        const key = `${senderId}->${targetId}`;
+        const now = Date.now();
+        let store = {};
+        try {
+          store = JSON.parse(localStorage.getItem('mm_msg_notify_cooldowns_v1') || '{}') || {};
+        } catch (e) { store = {}; }
+        const lastTs = Number(store[key]) || 0;
+        if (lastTs && (now - lastTs) < this.MESSAGE_NOTIFY_COOLDOWN_MS) {
+          return false;
+        }
+        // Prune expired entries & record new dispatch timestamp
+        const pruned = {};
+        Object.keys(store).forEach(k => {
+          if (now - (Number(store[k]) || 0) < this.MESSAGE_NOTIFY_COOLDOWN_MS * 2) pruned[k] = store[k];
+        });
+        pruned[key] = now;
+        try { localStorage.setItem('mm_msg_notify_cooldowns_v1', JSON.stringify(pruned)); } catch (e) {}
+        return true;
+      },
       dispatchProfileNotification(targetId, type, extraText = '') {
         const sender = DBService.getUser(State.currentUserId);
         const target = DBService.getUser(targetId);
         if (!sender || !target || sender.id === target.id) return;
+
+        // Suppress Email, Push, and repetitive In-App alerts for chat messages when recipient is online,
+        // and apply a 5-minute per-thread cooldown when recipient is offline.
+        if (type === 'message') {
+          if (isUserOnline(target)) return;
+          if (!this._canDispatchMessageAlert(sender.id, target.id)) return;
+        }
 
         const senderNameMr = sender.name || 'एक सदस्य';
         const senderNameEn = sender.nameEn || sender.name || 'A member';
@@ -18147,12 +18203,14 @@ Object.assign(App, {
             });
         }
 
-        toast(
-          isMr()
-            ? `🔔 ${target.name} यांना इन-अ‍ॅप + ${canCallLiveEmail ? 'लाइव्ह ईमेल' : 'ईमेल'} + ${canCallLiveFcm ? 'FCM पुश' : 'मोबाईल नोटिफिकेशन'} पाठवले!`
-            : `🔔 Sent In-App + ${canCallLiveEmail ? 'Live Email' : 'Email'} + ${canCallLiveFcm ? 'FCM Push' : 'Mobile Push'} alert to ${target.nameEn || target.name}!`,
-          'info'
-        );
+        if (type !== 'message') {
+          toast(
+            isMr()
+              ? `🔔 ${target.name} यांना इन-अ‍ॅप + ${canCallLiveEmail ? 'लाइव्ह ईमेल' : 'ईमेल'} + ${canCallLiveFcm ? 'FCM पुश' : 'मोबाईल नोटिफिकेशन'} पाठवले!`
+              : `🔔 Sent In-App + ${canCallLiveEmail ? 'Live Email' : 'Email'} + ${canCallLiveFcm ? 'FCM Push' : 'Mobile Push'} alert to ${target.nameEn || target.name}!`,
+            'info'
+          );
+        }
       },
 
       enableBrowserPush() {
@@ -18970,13 +19028,14 @@ Object.assign(App, {
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         };
         DBService.addChatMessage(msgObj);
+        if (el) el.value = '';
         if (typeof this.broadcastDirectChatMessage === 'function') {
           this.broadcastDirectChatMessage(msgObj, recipient);
         }
         this.dispatchProfileNotification(toId, 'message', txt);
-        toast(isOnline
-          ? (isMr() ? '✓ संदेश पाठवला (Sent)' : '✓ Message Sent')
-          : (isMr() ? '✓ ऑफलाइन सदस्यासाठी संदेश जतन केला — ऑनलाइन आल्यावर पोहोचेल.' : '✓ Saved for offline user — will deliver when online.'), 'info');
+        if (!isOnline) {
+          toast(isMr() ? '✓ ऑफलाइन सदस्यासाठी संदेश जतन केला — ऑनलाइन आल्यावर पोहोचेल.' : '✓ Saved for offline user — will deliver when online.', 'info');
+        }
         this.render();
         // WhatsApp-style progression ONLY when recipient is online; offline stays single tick (✓)
         if (isOnline) {
@@ -18986,10 +19045,7 @@ Object.assign(App, {
           }, 1000);
           setTimeout(() => {
             DBService.updateChatStatus(msgId, 'read');
-            if (State.view === 'chat') {
-              this.render();
-              toast(isMr() ? '✓✓ संदेश वाचला गेला (Read)' : '✓✓ Message Read', 'success');
-            }
+            if (State.view === 'chat') this.render();
           }, 2800);
         }
       },
@@ -21214,12 +21270,12 @@ Object.assign(App, {
 
               <form onsubmit="App.saveSupabaseConfig(event)" class="space-y-3 text-xs">
                 <label class="block font-semibold text-gray-700">Supabase Project URL
-                  <input id="sb-url" name="url" type="url" required value="${esc(cfg.url)}" placeholder="https://xxxxxxxxxxxx.supabase.co"
-                    class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                  <input id="sb-url" name="url" type="url" required disabled value="${esc(cfg.url)}" placeholder="https://xxxxxxxxxxxx.supabase.co"
+                    class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed" />
                 </label>
                 <label class="block font-semibold text-gray-700">Supabase Anon Key (Public)
-                  <input id="sb-anon-key" name="anonKey" type="password" required value="${esc(cfg.anonKey)}" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                    class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                  <input id="sb-anon-key" name="anonKey" type="password" required disabled value="${esc(cfg.anonKey)}" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                    class="mt-1 w-full px-3 py-2.5 rounded-xl border border-gray-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed" />
                   <span class="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-normal text-gray-600 cursor-pointer">
                     <input type="checkbox" onchange="document.getElementById('sb-anon-key').type = this.checked ? 'text' : 'password';" class="accent-emerald-700" />
                     ${isMr() ? 'Anon Key दाखवा' : 'Show Anon Key'}
@@ -21238,14 +21294,14 @@ Object.assign(App, {
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border cursor-pointer">
-                      <input id="sb-live-email" type="checkbox" ${cfg.enableLiveEmail ? 'checked' : ''} class="accent-emerald-700 w-4 h-4" />
+                      <input id="sb-live-email" type="checkbox" disabled ${cfg.enableLiveEmail ? 'checked' : ''} class="accent-emerald-700 w-4 h-4 disabled:cursor-not-allowed" />
                       <div>
                         <div class="font-bold text-gray-900">${isMr() ? 'लाइव्ह Email सुरू करा' : 'Enable Live Email'}</div>
                         <div class="text-[10px] text-gray-500">Edge Function (SMTP / Resend)</div>
                       </div>
                     </label>
                     <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border cursor-pointer">
-                      <input id="sb-live-fcm" type="checkbox" ${cfg.enableLiveFcm ? 'checked' : ''} class="accent-emerald-700 w-4 h-4" />
+                      <input id="sb-live-fcm" type="checkbox" disabled ${cfg.enableLiveFcm ? 'checked' : ''} class="accent-emerald-700 w-4 h-4 disabled:cursor-not-allowed" />
                       <div>
                         <div class="font-bold text-gray-900">${isMr() ? 'लाइव्ह FCM पुश सुरू करा' : 'Enable Live FCM Push'}</div>
                         <div class="text-[10px] text-gray-500">Edge Function (Firebase HTTP v1)</div>
@@ -21254,24 +21310,24 @@ Object.assign(App, {
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <label class="block font-semibold text-gray-700">Email Edge Function
-                      <input id="sb-email-fn" type="text" value="${esc(cfg.emailFunctionName || 'send-notification-email')}" class="mt-1 w-full px-3 py-2 rounded-xl border bg-white font-mono text-xs" />
+                      <input id="sb-email-fn" type="text" disabled value="${esc(cfg.emailFunctionName || 'send-notification-email')}" class="mt-1 w-full px-3 py-2 rounded-xl border bg-white font-mono text-xs disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed" />
                     </label>
                     <label class="block font-semibold text-gray-700">FCM Push Edge Function
-                      <input id="sb-fcm-fn" type="text" value="${esc(cfg.fcmFunctionName || 'send-fcm-push')}" class="mt-1 w-full px-3 py-2 rounded-xl border bg-white font-mono text-xs" />
+                      <input id="sb-fcm-fn" type="text" disabled value="${esc(cfg.fcmFunctionName || 'send-fcm-push')}" class="mt-1 w-full px-3 py-2 rounded-xl border bg-white font-mono text-xs disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed" />
                     </label>
                   </div>
                   <label class="block font-semibold text-gray-700">Firebase Public VAPID Key (${isMr() ? 'पर्यायी' : 'Optional'})
-                    <input id="sb-vapid-key" type="text" value="${esc(cfg.firebaseVapidKey || '')}" placeholder="BNx..." class="mt-1 w-full px-3 py-2 rounded-xl border bg-white font-mono text-xs" />
+                    <input id="sb-vapid-key" type="text" disabled value="${esc(cfg.firebaseVapidKey || '')}" placeholder="BNx..." class="mt-1 w-full px-3 py-2 rounded-xl border bg-white font-mono text-xs disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed" />
                   </label>
                   <div class="pt-2 border-t border-gray-200 space-y-2">
                     <div class="font-bold text-gray-900 flex items-center gap-1.5">
                       <i class="fa-solid fa-tower-broadcast text-brand-700"></i>
                       ${isMr() ? 'WebRTC TURN सर्व्हर सेटिंग्ज (4G/5G स्पष्ट ऑडिओसाठी)' : 'WebRTC TURN Server Settings (For 4G/5G Mobile Audio)'}
                     </div>
-                    <input id="sb-turn-url" type="text" value="${esc(cfg.turnUrl || '')}" placeholder="turn:global.relay.metered.ca:80, turns:global.relay.metered.ca:443" class="w-full px-3 py-2 rounded-xl border bg-white font-mono text-xs" />
+                    <input id="sb-turn-url" type="text" disabled value="${esc(cfg.turnUrl || '')}" placeholder="turn:global.relay.metered.ca:80, turns:global.relay.metered.ca:443" class="w-full px-3 py-2 rounded-xl border bg-white font-mono text-xs disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed" />
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <input id="sb-turn-user" type="text" value="${esc(cfg.turnUsername || '')}" placeholder="TURN Username" class="px-3 py-2 rounded-xl border bg-white font-mono text-xs" />
-                      <input id="sb-turn-cred" type="password" value="${esc(cfg.turnCredential || '')}" placeholder="TURN Credential / Password" class="px-3 py-2 rounded-xl border bg-white font-mono text-xs" />
+                      <input id="sb-turn-user" type="text" disabled value="${esc(cfg.turnUsername || '')}" placeholder="TURN Username" class="px-3 py-2 rounded-xl border bg-white font-mono text-xs disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed" />
+                      <input id="sb-turn-cred" type="password" disabled value="${esc(cfg.turnCredential || '')}" placeholder="TURN Credential / Password" class="px-3 py-2 rounded-xl border bg-white font-mono text-xs disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed" />
                     </div>
                     <div class="flex flex-wrap items-center gap-2 pt-0.5">
                       <button type="button" onclick="App.testTurnServer()" class="px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-800 text-xs font-bold transition">
@@ -21416,10 +21472,16 @@ Object.assign(App, {
       },
       toggleSupabaseEditLock() {
         const checked = !!document.getElementById('sb-edit-unlock-check')?.checked;
-        const saveBtn = document.getElementById('sb-save-btn');
-        const clearBtn = document.getElementById('sb-clear-cfg-btn');
-        if (saveBtn) saveBtn.disabled = !checked;
-        if (clearBtn) clearBtn.disabled = !checked;
+        const fieldIds = [
+          'sb-url', 'sb-anon-key', 'sb-live-email', 'sb-live-fcm',
+          'sb-email-fn', 'sb-fcm-fn', 'sb-vapid-key',
+          'sb-turn-url', 'sb-turn-user', 'sb-turn-cred',
+          'sb-save-btn', 'sb-clear-cfg-btn'
+        ];
+        fieldIds.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.disabled = !checked;
+        });
       },
       getDemoDataCategories(mode) {
         const d = DBService.getAll() || {};
@@ -21677,6 +21739,24 @@ Object.assign(App, {
           toast(isMr() ? 'Supabase URL https:// ने सुरू झाला पाहिजे.' : 'Supabase URL must start with https://', 'error');
           return;
         }
+        const prevCfg = DBService.getSupabaseConfig() || {};
+        const changes = [];
+        if ((prevCfg.url || '') !== url) changes.push('Supabase URL');
+        if ((prevCfg.anonKey || '') !== anonKey) changes.push('Anon Key');
+        if (!!prevCfg.enableLiveEmail !== enableLiveEmail) changes.push(`Live Email: ${prevCfg.enableLiveEmail ? 'ON' : 'OFF'} -> ${enableLiveEmail ? 'ON' : 'OFF'}`);
+        if (!!prevCfg.enableLiveFcm !== enableLiveFcm) changes.push(`Live FCM Push: ${prevCfg.enableLiveFcm ? 'ON' : 'OFF'} -> ${enableLiveFcm ? 'ON' : 'OFF'}`);
+        if ((prevCfg.emailFunctionName || 'send-notification-email') !== emailFunctionName) changes.push(`Email Function: ${emailFunctionName}`);
+        if ((prevCfg.fcmFunctionName || 'send-fcm-push') !== fcmFunctionName) changes.push(`FCM Function: ${fcmFunctionName}`);
+        if ((prevCfg.firebaseVapidKey || '') !== firebaseVapidKey) changes.push('VAPID Key');
+        if ((prevCfg.turnUrl || '') !== turnUrl || (prevCfg.turnUsername || '') !== turnUsername || (prevCfg.turnCredential || '') !== turnCredential) changes.push('WebRTC TURN Settings');
+        if (!changes.length) {
+          toast(isMr() ? 'सेटिंग्जमध्ये कोणताही बदल आढळला नाही.' : 'No changes detected in settings.', 'info');
+          return;
+        }
+        const confirmMsg = isMr()
+          ? `खालील Supabase DB सेटिंग्ज बदलल्या जातील:\n• ${changes.join('\n• ')}\n\nनक्की जतन करायचे का?`
+          : `The following Supabase DB settings will be updated:\n• ${changes.join('\n• ')}\n\nProceed with saving?`;
+        if (!window.confirm(confirmMsg)) return;
         DBService.updateSupabaseConfig({
           url,
           anonKey,
